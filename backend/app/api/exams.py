@@ -7,6 +7,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.api.classes import ClassItem, class_item
 from app.api.deps import get_http_client, get_session
 from app.api.student import Credentials, load_student
 from app.config import Settings, get_settings
@@ -62,6 +63,7 @@ class ExamsResponse(BaseModel):
     exams: list[ExamItem]
     missing: list[MissingItem]
     documents: list[DocumentItem]
+    classes: list[ClassItem]
 
 
 def course_fields(entry):
@@ -128,6 +130,7 @@ async def exams(
         term=term,
         exams=found,
         missing=missing,
+        classes=[class_item(entry) for entry in entries],
         documents=[
             DocumentItem(
                 id=document.id,

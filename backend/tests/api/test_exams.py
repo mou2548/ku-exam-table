@@ -368,3 +368,31 @@ def test_courses_next_to_a_flagged_one_are_not_marked(api, database):
         ("01355304", False)
     ]
     assert [item["course_id"] for item in body["missing"] if item["needs_check"]] == ["01419211"]
+
+
+def test_returns_the_class_schedule_with_the_exams(api, database):
+    database([make_row()])
+    item = class_item("01419211-67", section="2", name="Calculus")
+    item["room_name_en"] = "LH4-506"
+    item["teacher_name"] = "A. Teacher"
+    body = post(api([item])).json()
+    entry = body["classes"][0]
+    assert entry["course_id"] == "01419211"
+    assert entry["course_suffix"] == "67"
+    assert entry["section_code"] == "2"
+    assert entry["section_type"] == "Lecture"
+    assert entry["day"] == "MON"
+    assert entry["room"] == "LH4-506"
+    assert entry["teacher"] == "A. Teacher"
+    assert entry["name_en"] == "Calculus"
+
+
+def test_classes_are_returned_even_when_no_exam_schedule_is_published(api):
+    body = post(api([class_item("01419211-67")])).json()
+    assert body["exams"] == []
+    assert len(body["classes"]) == 1
+
+
+def test_a_student_without_classes_gets_an_empty_list(api, database):
+    database([make_row()])
+    assert post(api([])).json()["classes"] == []

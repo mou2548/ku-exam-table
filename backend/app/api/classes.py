@@ -25,6 +25,22 @@ class ClassItem(BaseModel):
     teacher: str | None
 
 
+def class_item(entry):
+    return ClassItem(
+        course_id=entry.course_id,
+        course_suffix=entry.course_suffix,
+        section_code=entry.section_code,
+        section_type=entry.section_type_en,
+        day=entry.day,
+        time_from=entry.time_from,
+        time_to=entry.time_to,
+        room=entry.room_name_en,
+        name_en=entry.subject_name_en,
+        name_th=entry.subject_name_th,
+        teacher=entry.teacher_name,
+    )
+
+
 class ClassesResponse(BaseModel):
     student_code: str
     campus_code: str | None
@@ -39,22 +55,7 @@ async def classes(
     client: Annotated[httpx.AsyncClient, Depends(get_http_client)],
 ):
     session, entries = await load_student(client, settings, body)
-    items = [
-        ClassItem(
-            course_id=entry.course_id,
-            course_suffix=entry.course_suffix,
-            section_code=entry.section_code,
-            section_type=entry.section_type_en,
-            day=entry.day,
-            time_from=entry.time_from,
-            time_to=entry.time_to,
-            room=entry.room_name_en,
-            name_en=entry.subject_name_en,
-            name_th=entry.subject_name_th,
-            teacher=entry.teacher_name,
-        )
-        for entry in entries
-    ]
+    items = [class_item(entry) for entry in entries]
     return ClassesResponse(
         student_code=session.student_code,
         campus_code=session.campus_code,
