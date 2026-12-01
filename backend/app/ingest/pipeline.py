@@ -35,6 +35,25 @@ def resolve(name, given, detected):
     return value
 
 
+def published_row_count(session, publisher, campus, term, exam_type):
+    previous = session.scalar(
+        select(Document)
+        .where(
+            Document.status == "published",
+            Document.publisher == publisher,
+            Document.campus == campus,
+            Document.term == term,
+            Document.exam_type == exam_type,
+        )
+        .order_by(Document.fetched_at.desc(), Document.id.desc())
+    )
+    if previous is None:
+        return None
+    return session.scalar(
+        select(func.count()).select_from(ExamRow).where(ExamRow.document_id == previous.id)
+    )
+
+
 def ingest_pdf(
     session,
     path,
@@ -63,7 +82,8 @@ def ingest_pdf(
     campus = resolve("campus", campus, facts.campus)
 
     parsed = PARSERS[publisher](path)
-    problems = checks(parsed, facts) if checks else ["no checks were run"]
+    previous_count = published_row_count(session, publisher, campus, term, exam_type)
+    problems = checks(parsed, facts, previous_count) if checks else ["no checks were run"]
     document = Document(
         url=url or path.resolve().as_uri(),
         sha256=digest,

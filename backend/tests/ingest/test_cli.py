@@ -43,3 +43,10 @@ def test_a_wrong_term_exits_with_an_error(engine, capsys):
 def test_a_file_and_force_publish_cannot_be_combined(engine):
     with pytest.raises(SystemExit):
         main(["--file", str(MIDTERM), "--force-publish", "1"], engine=engine)
+
+
+def test_a_quarantined_document_prints_what_is_wrong(engine, capsys):
+    main(["--file", str(MIDTERM)], engine=engine)
+    output = capsys.readouterr().out
+    assert "student ID restriction looks wrong" in output
+    assert "01417111" in output

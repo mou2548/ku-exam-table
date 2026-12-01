@@ -4,6 +4,7 @@ import sys
 from sqlalchemy.orm import Session
 
 from app.db.session import make_engine
+from app.ingest.checks import checks
 from app.ingest.pipeline import IngestError, ingest_pdf, publish_document
 
 
@@ -39,6 +40,7 @@ def main(argv=None, engine=None):
                 exam_type=args.exam_type,
                 url=args.url,
                 version_label=args.version_label,
+                checks=checks,
             )
         except IngestError as error:
             print(f"error: {error}", file=sys.stderr)

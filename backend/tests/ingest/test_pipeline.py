@@ -1,3 +1,4 @@
+from datetime import date, time
 from functools import cache
 from pathlib import Path
 
@@ -51,13 +52,18 @@ def test_without_checks_the_document_is_quarantined(session):
 
 
 def test_passing_checks_publish_the_document(session):
-    result = ingest_pdf(session, MIDTERM, publisher="registrar", checks=lambda parsed, facts: [])
+    result = ingest_pdf(
+        session, MIDTERM, publisher="registrar", checks=lambda parsed, facts, previous_count: []
+    )
     assert result.status == "published"
 
 
 def test_failing_checks_quarantine_the_document_and_report_why(session):
     result = ingest_pdf(
-        session, MIDTERM, publisher="registrar", checks=lambda parsed, facts: ["row count dropped"]
+        session,
+        MIDTERM,
+        publisher="registrar",
+        checks=lambda parsed, facts, previous_count: ["row count dropped"],
     )
     assert result.status == "quarantined"
     assert result.problems == ["row count dropped"]
@@ -66,7 +72,7 @@ def test_failing_checks_quarantine_the_document_and_report_why(session):
 def test_checks_receive_the_parse_result_and_document_facts(session):
     seen = {}
 
-    def checks(parsed, facts):
+    def checks(parsed, facts, previous_count):
         seen["rows"] = len(parsed.rows)
         seen["term"] = facts.term
         return []
@@ -117,3 +123,67 @@ def test_engineering_files_are_parsed_with_the_engineering_parser(session):
 def test_an_unknown_publisher_is_refused(session):
     with pytest.raises(IngestError, match="publisher"):
         ingest_pdf(session, MIDTERM, publisher="sci")
+
+
+def seed_document(session, status, row_count, **changes):
+    values = {
+        "url": "https://registrar.test/old.pdf",
+        "sha256": f"{status}{row_count}".ljust(64, "0"),
+        "publisher": "registrar",
+        "campus": "bangkhen",
+        "term": "2569/1",
+        "exam_type": "midterm",
+        "is_draft": True,
+        "status": status,
+    }
+    document = Document(**{**values, **changes})
+    session.add(document)
+    session.flush()
+    for _ in range(row_count):
+        session.add(
+            ExamRow(
+                document_id=document.id,
+                course_id="01419211",
+                sections=[],
+                id_years=[],
+                exam_date=date(2026, 8, 18),
+                start_time=time(9, 0),
+                end_time=time(11, 0),
+                dept_run=False,
+                online_in_room=False,
+                contact_instructor=False,
+                page=1,
+            )
+        )
+    session.commit()
+
+
+def previous_count_seen(session):
+    seen = []
+
+    def checks(parsed, facts, previous_count):
+        seen.append(previous_count)
+        return []
+
+    ingest_pdf(session, MIDTERM, publisher="registrar", checks=checks)
+    return seen[0]
+
+
+def test_checks_get_the_row_count_of_the_previous_published_version(session):
+    seed_document(session, "published", 5)
+    assert previous_count_seen(session) == 5
+
+
+def test_checks_get_nothing_when_there_is_no_previous_version(session):
+    assert previous_count_seen(session) is None
+
+
+def test_a_quarantined_version_is_not_the_previous_one(session):
+    seed_document(session, "quarantined", 5)
+    assert previous_count_seen(session) is None
+
+
+def test_another_term_or_publisher_is_not_the_previous_one(session):
+    seed_document(session, "published", 5, term="2568/2")
+    seed_document(session, "published", 6, publisher="eng")
+    assert previous_count_seen(session) is None
