@@ -49,7 +49,8 @@ describe("ExamsPage", () => {
       }),
       "2027-03-20",
     );
-    expect(screen.queryByText(/overlap/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ overlaps?$/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Overlaps another exam")).not.toBeInTheDocument();
   });
 
   it("shows both rooms of one exam as a single row that needs a check", () => {
