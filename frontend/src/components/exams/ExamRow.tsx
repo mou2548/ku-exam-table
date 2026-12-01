@@ -12,6 +12,7 @@ interface Props {
   entry: ExamEntry;
   lang: Lang;
   overlapping: boolean;
+  overlapNames: string[];
   next: boolean;
   draft: boolean;
   past: boolean;
@@ -24,7 +25,7 @@ const ICON = { className: "size-[15px]", strokeWidth: 1.75 } as const;
 function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
-  const small = "press min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2";
+  const small = "press min-h-11 min-w-12 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2";
   return (
     <div className="flex flex-wrap gap-3 pt-0.5">
       <button type="button" className={small} onClick={onEdit}>
@@ -42,7 +43,7 @@ function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () =
   );
 }
 
-export function ExamRow({ entry, lang, overlapping, next, draft, past, onEdit, onDelete }: Props) {
+export function ExamRow({ entry, lang, overlapping, overlapNames, next, draft, past, onEdit, onDelete }: Props) {
   const { t } = useTranslation();
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
@@ -52,29 +53,29 @@ export function ExamRow({ entry, lang, overlapping, next, draft, past, onEdit, o
   return (
     <li
       className={cn(
-        "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line px-4 py-3.5 first:border-t-0 md:grid-cols-[104px_minmax(0,1fr)_auto] md:items-start",
+        "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line px-4 py-3.5 first:border-t-0 @xl:grid-cols-[104px_minmax(0,1fr)_auto] @xl:items-start",
         !past && overlapping && "bg-[color-mix(in_srgb,var(--clash-bg)_45%,var(--surface))]",
         !past && !overlapping && check && "bg-[color-mix(in_srgb,var(--warn-bg)_45%,var(--surface))]",
         past && "text-muted",
       )}
     >
-      <div className="flex flex-col leading-[1.15] tabular-nums md:order-1">
+      <div className="flex flex-col leading-[1.15] tabular-nums @xl:order-1">
         <span className={cn("text-2xl font-bold tracking-tight", past && "font-semibold")}>{entry.start}</span>
         <span className="mt-[3px] text-sm text-muted">
           {t("exams.to")} {entry.end}
         </span>
       </div>
-      <div className="flex flex-col items-end text-right md:order-3 md:max-w-[260px]">
+      <div className="flex flex-col items-end text-right @xl:order-3 @xl:max-w-[260px]">
         {entry.rooms.length ? (
           <span className={cn("inline-flex items-center gap-1.5 text-xl font-bold tracking-tight tabular-nums", past && "font-semibold")}>
             <MapPin className="size-[18px] shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
             {entry.rooms.join(" / ")}
           </span>
         ) : (
-          <span className={cn("text-xl font-bold tracking-tight", past && "font-semibold")}>{t("row.noRoom")}</span>
+          <span className="font-medium text-muted">{t("row.noRoom")}</span>
         )}
       </div>
-      <div className="col-span-2 flex flex-col gap-1.5 md:order-2 md:col-span-1">
+      <div className="col-span-2 flex flex-col gap-1.5 @xl:order-2 @xl:col-span-1">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           {entry.code && <CourseChip code={entry.code} tint={entry.tint} />}
           <span className="font-semibold">{courseName(entry, lang, entry.code)}</span>
@@ -91,7 +92,11 @@ export function ExamRow({ entry, lang, overlapping, next, draft, past, onEdit, o
           {overlapping && (
             <Badge tone="clash">
               <CircleAlert {...ICON} aria-hidden />
-              {t("row.overlap")}
+              {overlapNames.length === 1
+                ? t("row.overlapWith", { name: overlapNames[0] })
+                : overlapNames.length > 1
+                  ? t("row.overlapMany", { count: overlapNames.length })
+                  : t("row.overlap")}
             </Badge>
           )}
           {entry.checkAgain && !twoRooms && (

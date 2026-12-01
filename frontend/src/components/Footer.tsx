@@ -11,8 +11,8 @@ export function Footer({ withSource = true, wide = false }: { withSource?: boole
           : "mx-auto max-w-[380px] px-4 pb-8 text-center text-sm text-muted"
       }
     >
-      {withSource && <p>{t("footer.source")}</p>}
-      <p className={withSource ? "mt-1" : undefined}>{t("footer.disclaimer")}</p>
+      {withSource && <p className="text-pretty">{t("footer.source")}</p>}
+      <p className={withSource ? "mt-1 text-pretty" : "text-pretty"}>{t("footer.disclaimer")}</p>
     </footer>
   );
 }

@@ -158,3 +158,12 @@ export function visibleMissing(missing: MissingItem[], selected: DocumentItem[])
     .filter(({ item, count }) => count === perType.get(item.exam_type))
     .map(({ item }) => item);
 }
+
+export function overlapPartners(overlaps: Overlaps) {
+  const partners = new Map<string, ExamEntry[]>();
+  for (const [a, b] of overlaps.pairs) {
+    partners.set(a.key, [...(partners.get(a.key) ?? []), b]);
+    partners.set(b.key, [...(partners.get(b.key) ?? []), a]);
+  }
+  return partners;
+}

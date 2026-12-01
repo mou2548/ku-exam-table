@@ -6,8 +6,8 @@ import { OwnExamForm } from "./OwnExamForm";
 function setup(props: Partial<React.ComponentProps<typeof OwnExamForm>> = {}) {
   const onSave = vi.fn();
   const onCancel = vi.fn();
-  render(<OwnExamForm defaultType="final" today="2027-03-16" monthHint="2027-03-15" lang="en" onSave={onSave} onCancel={onCancel} {...props} />);
-  return { onSave, onCancel, user: userEvent.setup() };
+  const view = render(<OwnExamForm defaultType="final" today="2027-03-16" monthHint="2027-03-15" lang="en" onSave={onSave} onCancel={onCancel} {...props} />);
+  return { onSave, onCancel, user: userEvent.setup(), unmount: view.unmount };
 }
 
 const LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -140,6 +140,24 @@ describe("OwnExamForm", () => {
     await user.type(screen.getByLabelText("Starts"), "9");
     await user.tab();
     expect(screen.getByLabelText("Ends")).toHaveValue("15:00");
+  });
+
+  it("tells the page when something has been typed, and when it has not", async () => {
+    const onDirty = vi.fn();
+    const { user } = setup({ onDirty });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+    await user.type(screen.getByLabelText(/Course or exam name/), "Q");
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    await user.clear(screen.getByLabelText(/Course or exam name/));
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it("clears the busy signal when the form goes away", async () => {
+    const onDirty = vi.fn();
+    const { user, unmount } = setup({ onDirty });
+    await user.type(screen.getByLabelText(/Course or exam name/), "Q");
+    unmount();
+    expect(onDirty).toHaveBeenLastCalledWith(false);
   });
 
   it("cancels without saving", async () => {

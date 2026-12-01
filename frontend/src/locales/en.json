@@ -18,7 +18,7 @@
     "expired": "Session expired. Please log in again.",
     "storesTitle": "What does this site store?",
     "stores": {
-      "server": "On our server: nothing about you. Your password and MyKU’s access tokens stay in memory for the few seconds the login takes.",
+      "server": "On our server: nothing about you. Your password is held in memory only for the few seconds the login takes.",
       "browser": "In this browser: your schedule for 30 minutes, and any exams you add yourself until you delete them. No cookies and no third-party scripts."
     },
     "showPassword": "Show password",
@@ -55,7 +55,10 @@
       "1": "First semester",
       "2": "Second semester",
       "3": "Summer"
-    }
+    },
+    "showEarlier_one": "Show {{count}} earlier day",
+    "showEarlier_other": "Show {{count}} earlier days",
+    "hideEarlier": "Hide earlier days"
   },
   "status": {
     "label": "Status of your schedule",
@@ -95,13 +98,15 @@
     "pdfDraft": "Draft PDF",
     "overlap": "Overlaps another exam",
     "check": "Check this exam",
-    "checkNote": "Some details could not be confirmed. Please check with your instructor.",
+    "checkNote": "Could not confirm. Please check with your instructor.",
     "twoRooms": "Two rooms listed",
-    "twoRoomsNote": "The schedule lists both rooms. Check the PDF.",
+    "twoRoomsNote": "Two rooms are listed for this exam. Please check with your instructor which one is yours.",
     "contact": "Contact the instructor",
     "deptRun": "Held by the department",
     "online": "Online, in the room",
-    "noRoom": "No room listed"
+    "noRoom": "No room listed",
+    "overlapWith": "Overlaps {{name}}",
+    "overlapMany": "Overlaps {{count}} other exams"
   },
   "calendar": {
     "label": "Calendar of your exam weeks",
@@ -116,7 +121,7 @@
     "add": "Add date and time"
   },
   "footer": {
-    "source": "Dates come from the registrar’s and Engineering’s exam PDFs. Please confirm with your instructor if anything looks wrong.",
+    "source": "Dates come from the exam PDFs. If something looks wrong, ask your instructor.",
     "disclaimer": "Independent student project, not affiliated with Kasetsart University."
   },
   "demo": "Demo mode: sample data, nothing is sent to a server.",

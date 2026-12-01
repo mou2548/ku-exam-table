@@ -1,7 +1,8 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { DateField } from "@/components/ui/date-field";
 import { TimeField } from "@/components/ui/time-field";
 import type { Lang } from "@/lib/dates";
@@ -25,6 +26,8 @@ interface Props {
   today: string;
   monthHint: string;
   lang: Lang;
+  embedded?: boolean;
+  onDirty?: (dirty: boolean) => void;
   onSave: (draft: OwnExamDraft) => void;
   onCancel: () => void;
 }
@@ -51,7 +54,7 @@ function Field({ id, label, optional, error, children }: { id: string; label: st
   );
 }
 
-export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, lang, onSave, onCancel }: Props) {
+export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, lang, embedded, onDirty, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -69,6 +72,13 @@ export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, l
     note: initial?.note ?? "",
   });
   const [errors, setErrors] = useState<OwnErrors>({});
+  const untouched = useRef(JSON.stringify(draft));
+
+  useEffect(() => {
+    onDirty?.(JSON.stringify(draft) !== untouched.current);
+  }, [draft, onDirty]);
+
+  useEffect(() => () => onDirty?.(false), [onDirty]);
 
   const id = (name: string) => `${uid}-${name}`;
   const set = (name: keyof OwnExamDraft) => (value: string) => setDraft((current) => ({ ...current, [name]: value }));
@@ -105,7 +115,10 @@ export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, l
       noValidate
       onSubmit={submit}
       aria-labelledby={id("heading")}
-      className="rise mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] rounded-[14px] border border-line bg-surface p-4 shadow-card md:p-5"
+      className={cn(
+        "rise scroll-mt-[calc(var(--topbar-h)+12px)] bg-surface p-4 md:p-5",
+        embedded ? "border-t border-line" : "mb-3.5 rounded-[14px] border border-line shadow-card",
+      )}
     >
       <h2 id={id("heading")} className="mb-3 text-lg font-bold">
         {initial ? t("own.editTitle") : prefill ? t("own.addDateTitle") : t("own.addTitle")}
@@ -167,7 +180,7 @@ export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, l
             describedBy={describe("date")}
           />
         </Field>
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <Field id={id("start")} label={t("own.start")} error={message("start")}>
             <TimeField
               id={id("start")}

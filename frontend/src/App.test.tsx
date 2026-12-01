@@ -193,6 +193,37 @@ describe("App", () => {
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
   });
 
+  it("does not end the session under a form with unsaved input, then ends it once the form is closed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    saveSession(response(), Date.now() - SESSION_MS + 20_000);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp();
+    await user.click(screen.getByRole("button", { name: "Add your own exam" }));
+    await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(45_000);
+    });
+    expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Make-up quiz");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
+  });
+
+  it("still ends the session when a form is open but nothing was typed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    saveSession(response(), Date.now() - SESSION_MS + 20_000);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp();
+    await user.click(screen.getByRole("button", { name: "Add your own exam" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(45_000);
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
+  });
+
   it("moves between the exam and class tabs and starts on exams", async () => {
     saveSession(response({ classes: [classItem({ name_en: "Networking" })] }));
     const user = userEvent.setup();

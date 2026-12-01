@@ -38,7 +38,8 @@ describe("ExamsPage", () => {
       }),
     );
     expect(screen.getByText("1 overlap")).toBeInTheDocument();
-    expect(screen.getAllByText("Overlaps another exam")).toHaveLength(2);
+    expect(screen.getByText("Overlaps Beta")).toBeInTheDocument();
+    expect(screen.getByText("Overlaps Alpha")).toBeInTheDocument();
   });
 
   it("does not count an overlap that is already in the past", () => {
@@ -52,7 +53,7 @@ describe("ExamsPage", () => {
       "2027-03-20",
     );
     expect(screen.queryByText(/^\d+ overlaps?$/)).not.toBeInTheDocument();
-    expect(screen.queryByText("Overlaps another exam")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Overlaps /)).not.toBeInTheDocument();
   });
 
   it("shows both rooms of one exam as a single row that needs a check", () => {
@@ -72,7 +73,7 @@ describe("ExamsPage", () => {
   it("flags an exam the schedule could not verify", () => {
     show(response({ exams: [exam({ check_again: true })] }));
     expect(screen.getByText("Check this exam")).toBeInTheDocument();
-    expect(screen.getByText(/could not be confirmed/)).toBeInTheDocument();
+    expect(screen.getByText(/Could not confirm/)).toBeInTheDocument();
   });
 
   it("says plainly when an exam has no room", () => {
@@ -262,6 +263,97 @@ describe("ExamsPage", () => {
       const day = document.getElementById("day-2027-03-20")!;
       expect(within(day).queryByText("Check this exam")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("ExamsPage list", () => {
+  const spread = () =>
+    response({
+      exams: [
+        exam({ course_id: "01000001", name_en: "Alpha", exam_date: "2027-03-15" }),
+        exam({ course_id: "01000002", name_en: "Beta", exam_date: "2027-03-17" }),
+      ],
+    });
+
+  it("names the exam it overlaps, and counts several", () => {
+    show(
+      response({
+        exams: [
+          exam({ course_id: "01000001", name_en: "Alpha", start_time: "09:00:00", end_time: "12:00:00" }),
+          exam({ course_id: "01000002", name_en: "Beta", start_time: "10:00:00", end_time: "12:00:00" }),
+          exam({ course_id: "01000003", name_en: "Gamma", start_time: "11:00:00", end_time: "13:00:00" }),
+        ],
+      }),
+    );
+    expect(screen.getAllByText("Overlaps 2 other exams")).toHaveLength(3);
+  });
+
+  it("marks today's day with a Today pill", () => {
+    show(response({ exams: [exam({ exam_date: "2027-03-16" })] }));
+    expect(within(document.getElementById("day-2027-03-16")!).getByText("Today")).toBeInTheDocument();
+  });
+
+  it("tucks days that already passed away and lets the student bring them back", async () => {
+    const user = userEvent.setup();
+    show(spread());
+    expect(document.getElementById("day-2027-03-15")).toBeNull();
+    expect(document.getElementById("day-2027-03-17")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show 1 earlier day" }));
+    expect(document.getElementById("day-2027-03-15")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Hide earlier days" }));
+    expect(document.getElementById("day-2027-03-15")).toBeNull();
+  });
+
+  it("shows every day when the whole exam period is over", () => {
+    show(spread(), "2027-04-01");
+    expect(document.getElementById("day-2027-03-15")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /earlier day/ })).not.toBeInTheDocument();
+  });
+
+  it("opens an earlier day when it is picked on the calendar", async () => {
+    const user = userEvent.setup();
+    show(spread());
+    const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
+    await user.click(within(group).getByRole("link", { name: /15 March 2027/ }));
+    expect(document.getElementById("day-2027-03-15")).not.toBeNull();
+  });
+});
+
+describe("ExamsPage add a date in place", () => {
+  const one = () => response({ exams: [], missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] });
+
+  it("opens the form under the course that was tapped, not at the top", async () => {
+    const user = userEvent.setup();
+    show(one());
+    await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
+    const panel = document.getElementById("missing")!;
+    expect(within(panel).getByRole("form", { name: "Add the exam date and time" })).toBeInTheDocument();
+    expect(screen.getAllByRole("form")).toHaveLength(1);
+  });
+
+  it("goes back to where the student was when the form is cancelled", async () => {
+    const user = userEvent.setup();
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    Object.defineProperty(window, "scrollY", { value: 1234, configurable: true });
+    show(one());
+    await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 1234, behavior: "instant" }));
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    vi.unstubAllGlobals();
+  });
+
+  it("shows an earlier day when the saved date is in the past", async () => {
+    const user = userEvent.setup();
+    show(one());
+    await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
+    await user.click(screen.getByRole("button", { name: /^Date/ }));
+    await user.click(screen.getByRole("button", { name: "Monday, 15 March 2027" }));
+    await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
+    await user.click(screen.getByRole("button", { name: "Add exam" }));
+    expect(document.getElementById("day-2027-03-15")).not.toBeNull();
   });
 });
 

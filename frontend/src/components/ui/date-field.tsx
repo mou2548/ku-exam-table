@@ -139,7 +139,7 @@ export function DateField({ id, name, value, onChange, lang, today, monthHint, i
                   onClick={() => choose(cell.iso)}
                   className={cn(
                     "press flex min-h-11 items-center justify-center rounded-lg tabular-nums hover:bg-surface-2",
-                    !cell.inMonth && "text-muted opacity-60",
+                    !cell.inMonth && "text-muted",
                     cell.iso === today && "font-bold shadow-[inset_0_0_0_1.5px_var(--field-line)]",
                     selected && "bg-accent font-bold text-accent-ink opacity-100 shadow-none hover:bg-accent",
                   )}

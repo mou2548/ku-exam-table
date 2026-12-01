@@ -36,8 +36,9 @@ export default function App() {
   const [ended, setEnded] = useState(hasEnded);
   const [lastUsername, setLastUsername] = useState("");
   const [homeKey, setHomeKey] = useState(0);
+  const [busy, setBusy] = useState(false);
   const now = useNow();
-  const lapsed = stored !== null && remainingMs(stored, now) <= 0;
+  const lapsed = stored !== null && remainingMs(stored, now) <= 0 && !busy;
   const session = lapsed ? null : stored;
 
   const login = useMutation({
@@ -93,7 +94,7 @@ export default function App() {
         <>
           <div key={`${tab}-${homeKey}`} className="rise">
             {tab === "exams" ? (
-              <ExamsPage session={session} today={currentDay()} />
+              <ExamsPage session={session} today={currentDay()} onBusy={setBusy} />
             ) : (
               <ClassesPage data={session.data} today={currentDay()} />
             )}

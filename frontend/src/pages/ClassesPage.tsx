@@ -32,7 +32,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
           days.map(({ day, entries: dayEntries }) => (
             <section
               key={day ?? "other"}
-              className="mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] overflow-clip rounded-[14px] border border-line bg-surface shadow-card"
+              className="@container mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] overflow-clip rounded-[14px] border border-line bg-surface shadow-card"
             >
               <div className="sticky top-[var(--topbar-h)] z-[5] flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3">
                 <h2 className="flex items-center gap-2.5 text-base font-bold">
