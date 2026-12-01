@@ -20,6 +20,7 @@ class ParsedRow:
     online_in_room: bool
     page: int
     contact_instructor: bool = False
+    problem: str | None = None
 
 
 @dataclass

@@ -5,6 +5,8 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from app.db.models import Document, ExamRow
+from app.ingest.checks import CheckReport
+from app.ingest.diff import Changes, changed_courses
 from app.ingest.parser.combined import parse_exam_pdf
 from app.ingest.parser.document import read_document_facts
 from app.ingest.parser.engineering import parse_engineering_pdf
@@ -24,6 +26,8 @@ class IngestResult:
     unparsed_count: int
     already_stored: bool
     problems: list[str] = field(default_factory=list)
+    flagged: list[str] = field(default_factory=list)
+    changes: Changes = field(default_factory=Changes)
 
 
 def resolve(name, given, detected):
@@ -35,7 +39,7 @@ def resolve(name, given, detected):
     return value
 
 
-def published_row_count(session, publisher, campus, term, exam_type):
+def previous_published_rows(session, publisher, campus, term, exam_type):
     previous = session.scalar(
         select(Document)
         .where(
@@ -49,9 +53,7 @@ def published_row_count(session, publisher, campus, term, exam_type):
     )
     if previous is None:
         return None
-    return session.scalar(
-        select(func.count()).select_from(ExamRow).where(ExamRow.document_id == previous.id)
-    )
+    return list(session.scalars(select(ExamRow).where(ExamRow.document_id == previous.id)))
 
 
 def ingest_pdf(
@@ -82,8 +84,11 @@ def ingest_pdf(
     campus = resolve("campus", campus, facts.campus)
 
     parsed = PARSERS[publisher](path)
-    previous_count = published_row_count(session, publisher, campus, term, exam_type)
-    problems = checks(parsed, facts, previous_count) if checks else ["no checks were run"]
+    previous_rows = previous_published_rows(session, publisher, campus, term, exam_type)
+    previous_count = None if previous_rows is None else len(previous_rows)
+    report = (
+        checks(parsed, facts, previous_count) if checks else CheckReport(["no checks were run"])
+    )
     document = Document(
         url=url or path.resolve().as_uri(),
         sha256=digest,
@@ -93,11 +98,16 @@ def ingest_pdf(
         exam_type=exam_type,
         version_label=version_label,
         is_draft=facts.is_draft,
-        status="quarantined" if problems else "published",
+        status="quarantined" if report.blocking else "published",
     )
     session.add(document)
     session.flush()
-    session.add_all(ExamRow(document_id=document.id, **asdict(row)) for row in parsed.rows)
+    session.add_all(
+        ExamRow(
+            document_id=document.id, **{**asdict(row), "problem": report.row_problems.get(index)}
+        )
+        for index, row in enumerate(parsed.rows)
+    )
     session.commit()
     return IngestResult(
         document.id,
@@ -105,7 +115,12 @@ def ingest_pdf(
         len(parsed.rows),
         len(parsed.unparsed),
         already_stored=False,
-        problems=problems,
+        problems=report.blocking,
+        flagged=[
+            f"page {parsed.rows[index].page} course {parsed.rows[index].course_id}: {problem}"
+            for index, problem in report.row_problems.items()
+        ],
+        changes=changed_courses(previous_rows or [], parsed.rows) if previous_rows else Changes(),
     )
 
 

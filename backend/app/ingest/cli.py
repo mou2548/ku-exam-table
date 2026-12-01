@@ -53,7 +53,17 @@ def main(argv=None, engine=None):
         f"{result.row_count} rows, {result.unparsed_count} unparsed"
     )
     for problem in result.problems:
-        print(f"  - {problem}")
+        print(f"  blocked: {problem}")
+    if result.flagged:
+        print(f"  {len(result.flagged)} rows flagged, students are told to check these courses:")
+        for line in result.flagged:
+            print(f"  - {line}")
+    if result.changes:
+        changes = result.changes
+        print(
+            f"  since the previous version: {len(changes.added)} courses added, "
+            f"{len(changes.removed)} removed, {len(changes.changed)} changed"
+        )
     return 0
 
 

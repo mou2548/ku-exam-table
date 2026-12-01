@@ -44,6 +44,7 @@ class ExamItem(CourseItem):
 
 class MissingItem(CourseItem):
     exam_type: str
+    needs_check: bool
 
 
 class DocumentItem(BaseModel):
@@ -103,7 +104,10 @@ def build_exams(session: Session, entries, student_code, term, campus_code):
                 )
             )
         for entry in result.missing:
-            missing.append(MissingItem(**course_fields(entry), exam_type=exam_type))
+            needs_check = (entry.course_id, entry.course_suffix) in result.unsure
+            missing.append(
+                MissingItem(**course_fields(entry), exam_type=exam_type, needs_check=needs_check)
+            )
     return exams, missing, documents
 
 

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db.base import Base
 from app.db.models import Document, ExamRow
 from app.ingest import pipeline
+from app.ingest.checks import CheckReport
 from app.ingest.pipeline import IngestError, ingest_pdf, publish_document
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -53,7 +54,10 @@ def test_without_checks_the_document_is_quarantined(session):
 
 def test_passing_checks_publish_the_document(session):
     result = ingest_pdf(
-        session, MIDTERM, publisher="registrar", checks=lambda parsed, facts, previous_count: []
+        session,
+        MIDTERM,
+        publisher="registrar",
+        checks=lambda parsed, facts, previous_count: CheckReport(),
     )
     assert result.status == "published"
 
@@ -63,7 +67,7 @@ def test_failing_checks_quarantine_the_document_and_report_why(session):
         session,
         MIDTERM,
         publisher="registrar",
-        checks=lambda parsed, facts, previous_count: ["row count dropped"],
+        checks=lambda parsed, facts, previous_count: CheckReport(["row count dropped"]),
     )
     assert result.status == "quarantined"
     assert result.problems == ["row count dropped"]
@@ -75,7 +79,7 @@ def test_checks_receive_the_parse_result_and_document_facts(session):
     def checks(parsed, facts, previous_count):
         seen["rows"] = len(parsed.rows)
         seen["term"] = facts.term
-        return []
+        return CheckReport()
 
     result = ingest_pdf(session, MIDTERM, publisher="registrar", checks=checks)
     assert seen == {"rows": result.row_count, "term": "2569/1"}
@@ -163,7 +167,7 @@ def previous_count_seen(session):
 
     def checks(parsed, facts, previous_count):
         seen.append(previous_count)
-        return []
+        return CheckReport()
 
     ingest_pdf(session, MIDTERM, publisher="registrar", checks=checks)
     return seen[0]
@@ -187,3 +191,40 @@ def test_another_term_or_publisher_is_not_the_previous_one(session):
     seed_document(session, "published", 5, term="2568/2")
     seed_document(session, "published", 6, publisher="eng")
     assert previous_count_seen(session) is None
+
+
+def test_flagged_rows_are_stored_with_their_reason_and_the_document_is_still_published(session):
+    def checks(parsed, facts, previous_count):
+        return CheckReport(row_problems={0: "range runs backwards", 2: "time looks wrong"})
+
+    result = ingest_pdf(session, MIDTERM, publisher="registrar", checks=checks)
+    assert result.status == "published"
+    assert result.problems == []
+    assert len(result.flagged) == 2
+    assert "range runs backwards" in result.flagged[0]
+    stored = session.scalars(select(ExamRow).order_by(ExamRow.id)).all()
+    assert [row.problem for row in stored if row.problem] == [
+        "range runs backwards",
+        "time looks wrong",
+    ]
+
+
+def test_a_blocking_problem_quarantines_even_when_rows_are_flagged(session):
+    def checks(parsed, facts, previous_count):
+        return CheckReport(blocking=["no rows"], row_problems={0: "bad"})
+
+    assert (
+        ingest_pdf(session, MIDTERM, publisher="registrar", checks=checks).status == "quarantined"
+    )
+
+
+def test_the_result_lists_what_changed_since_the_previous_version(session):
+    seed_document(session, "published", 3, sha256="b" * 64)
+    result = ingest_pdf(session, MIDTERM, publisher="registrar", checks=lambda *args: CheckReport())
+    assert "01419211" in result.changes.changed + result.changes.removed
+    assert len(result.changes.added) > 100
+
+
+def test_the_first_version_has_no_changes_to_report(session):
+    result = ingest_pdf(session, MIDTERM, publisher="registrar", checks=lambda *args: CheckReport())
+    assert not result.changes

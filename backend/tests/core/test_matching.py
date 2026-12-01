@@ -470,3 +470,47 @@ class TestCheckAgain:
         classes = [make_class("01419211"), make_class("01355304")]
         found = match_exams(classes, STUDENT, rows).found
         assert [match.check_again for match in found] == [False, False]
+
+
+class TestRowsThatFailedTheirChecks:
+    def test_a_flagged_row_is_never_shown_even_when_it_would_fit(self):
+        row = make_row(problem="student ID 691001684 is not 10 digits")
+        result = match_exams([make_class()], STUDENT, [row])
+        assert result.found == []
+
+    def test_the_student_is_told_to_check_that_course(self):
+        row = make_row(problem="range runs backwards")
+        result = match_exams([make_class()], STUDENT, [row])
+        assert [entry.course_id for entry in result.missing] == ["01419211"]
+        assert ("01419211", "67") in result.unsure
+
+    def test_good_rows_of_the_same_course_are_still_shown_but_marked_to_check(self):
+        rows = [
+            make_row(sections=[1], room="LH 1 - 331"),
+            make_row(sections=[2], room="LH 1 - 332", problem="time 09:00-09:00 looks wrong"),
+        ]
+        result = match_exams([make_class(section="1")], STUDENT, rows)
+        assert rooms(result) == ["LH 1 - 331"]
+        assert [match.check_again for match in result.found] == [True]
+
+    def test_other_courses_are_not_affected(self):
+        rows = [
+            make_row(course_id="01355304", room="LH 2 - 100"),
+            make_row(course_id="01419211", problem="bad"),
+        ]
+        classes = [make_class("01355304"), make_class("01419211")]
+        result = match_exams(classes, STUDENT, rows)
+        assert [match.check_again for match in result.found] == [False]
+        assert result.unsure == {("01419211", "67")}
+
+    def test_a_flagged_row_of_another_curriculum_does_not_affect_this_one(self):
+        rows = [
+            make_row(course_suffix="63", problem="bad"),
+            make_row(course_suffix="68", room="LH 2 - 100"),
+        ]
+        result = match_exams([make_class(suffix="68")], STUDENT, rows)
+        assert result.unsure == set()
+        assert [match.check_again for match in result.found] == [False]
+
+    def test_a_course_without_flagged_rows_is_not_unsure(self):
+        assert match_exams([make_class()], STUDENT, [make_row()]).unsure == set()

@@ -13,6 +13,7 @@ class ExamMatch:
 class ExamMatches:
     found: list[ExamMatch]
     missing: list
+    unsure: set
 
 
 def read_student_code(student_code):
@@ -89,13 +90,18 @@ def exam_key(row):
     return (row.course_id, row.exam_date, row.start_time, row.end_time, row.room)
 
 
-def flag_conflicts(found):
+def course_key(entry):
+    return (entry.course_id, entry.course_suffix)
+
+
+def flag_uncertain(found, unsure):
     slots = Counter(
         (match.row.course_id, match.row.exam_date, match.row.start_time) for match in found
     )
     for match in found:
         row = match.row
-        match.check_again = slots[(row.course_id, row.exam_date, row.start_time)] > 1
+        same_slot = slots[(row.course_id, row.exam_date, row.start_time)] > 1
+        match.check_again = same_slot or course_key(match.entry) in unsure
 
 
 def unique_classes(classes):
@@ -117,10 +123,15 @@ def match_exams(classes, student_code, rows):
     seen = set()
     first_entry = {}
     matched_courses = set()
+    unsure = set()
     for entry in unique_classes(classes):
-        course = (entry.course_id, entry.course_suffix)
+        course = course_key(entry)
         first_entry.setdefault(course, entry)
         for row in rows_by_course.get(entry.course_id, []):
+            if row.problem is not None:
+                if suffix_fits(row, entry):
+                    unsure.add(course)
+                continue
             if not row_applies(row, entry, student_code):
                 continue
             matched_courses.add(course)
@@ -129,6 +140,6 @@ def match_exams(classes, student_code, rows):
                 found.append(ExamMatch(entry, row))
 
     found.sort(key=lambda match: (match.row.exam_date, match.row.start_time, match.row.course_id))
-    flag_conflicts(found)
+    flag_uncertain(found, unsure)
     missing = [entry for course, entry in first_entry.items() if course not in matched_courses]
-    return ExamMatches(found, missing)
+    return ExamMatches(found, missing, unsure)

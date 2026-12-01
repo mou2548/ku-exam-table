@@ -333,3 +333,38 @@ def test_validation_errors_do_not_echo_the_input(api):
     response = client.post("/api/exams", json={"username": USERNAME, "password": [PASSWORD]})
     assert response.status_code == 422
     assert PASSWORD not in response.text
+
+
+def test_a_flagged_row_is_never_shown_and_its_course_must_be_checked(api, database):
+    database([make_row(problem="student ID 691001684 is not 10 digits")])
+    body = post(api([class_item("01419211-67")])).json()
+    assert body["exams"] == []
+    assert body["missing"][0]["course_id"] == "01419211"
+    assert body["missing"][0]["needs_check"] is True
+
+
+def test_a_course_with_no_exam_row_at_all_does_not_need_a_check(api, database):
+    database([make_row(course_id="01355304")])
+    missing = post(api([class_item("01419211-67")])).json()["missing"]
+    assert missing[0]["needs_check"] is False
+
+
+def test_other_rows_of_a_flagged_course_are_shown_marked_to_check(api, database):
+    database(
+        [
+            make_row(sections=[1], room="LH 1 - 331"),
+            make_row(sections=[2], room="LH 1 - 332", problem="time looks wrong"),
+        ]
+    )
+    body = post(api([class_item("01419211-67", section="1")])).json()
+    assert [(exam["room"], exam["check_again"]) for exam in body["exams"]] == [("LH 1 - 331", True)]
+
+
+def test_courses_next_to_a_flagged_one_are_not_marked(api, database):
+    database([make_row(course_id="01355304", room="LH 2 - 100"), make_row(problem="bad")])
+    classes = [class_item("01355304-67"), class_item("01419211-67")]
+    body = post(api(classes)).json()
+    assert [(exam["course_id"], exam["check_again"]) for exam in body["exams"]] == [
+        ("01355304", False)
+    ]
+    assert [item["course_id"] for item in body["missing"] if item["needs_check"]] == ["01419211"]

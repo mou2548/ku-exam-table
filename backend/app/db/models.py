@@ -60,3 +60,4 @@ class ExamRow(Base):
     online_in_room: Mapped[bool]
     contact_instructor: Mapped[bool]
     page: Mapped[int]
+    problem: Mapped[str | None] = mapped_column(Text)

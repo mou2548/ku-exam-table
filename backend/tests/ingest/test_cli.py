@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.db.base import Base
 from app.db.models import Document
+from app.ingest import cli
+from app.ingest.checks import CheckReport
 from app.ingest.cli import main
 
 MIDTERM = Path(__file__).resolve().parents[1] / "fixtures" / "registrar-2569-1-midterm.pdf"
@@ -18,7 +20,12 @@ def engine(tmp_path):
     return engine
 
 
-def test_ingest_then_force_publish(engine, capsys):
+def block_everything(parsed, facts, previous_count):
+    return CheckReport(blocking=["parser looks broken"])
+
+
+def test_ingest_then_force_publish(engine, capsys, monkeypatch):
+    monkeypatch.setattr(cli, "checks", block_everything)
     assert main(["--file", str(MIDTERM)], engine=engine) == 0
     assert "as quarantined" in capsys.readouterr().out
     with Session(engine) as session:
@@ -45,8 +52,16 @@ def test_a_file_and_force_publish_cannot_be_combined(engine):
         main(["--file", str(MIDTERM), "--force-publish", "1"], engine=engine)
 
 
-def test_a_quarantined_document_prints_what_is_wrong(engine, capsys):
+def test_a_blocked_document_prints_why(engine, capsys, monkeypatch):
+    monkeypatch.setattr(cli, "checks", block_everything)
+    main(["--file", str(MIDTERM)], engine=engine)
+    assert "blocked: parser looks broken" in capsys.readouterr().out
+
+
+def test_the_real_midterm_is_published_and_lists_the_courses_students_must_check(engine, capsys):
     main(["--file", str(MIDTERM)], engine=engine)
     output = capsys.readouterr().out
-    assert "student ID restriction looks wrong" in output
-    assert "01417111" in output
+    assert "as published" in output
+    assert "4 rows flagged" in output
+    for course in ("01417111", "01417116", "01422111"):
+        assert course in output
