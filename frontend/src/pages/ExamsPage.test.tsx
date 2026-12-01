@@ -248,6 +248,79 @@ describe("ExamsPage", () => {
   });
 });
 
+describe("ExamsPage versions", () => {
+  const versions = () =>
+    response({
+      exams: [
+        exam({ document_id: 1, room: "OLD 1", exam_date: "2027-03-16" }),
+        exam({ document_id: 2, room: "NEW 2", exam_date: "2027-03-17" }),
+      ],
+      documents: [
+        doc({ id: 1, is_latest: false, fetched_at: "2027-03-01T10:00:00Z" }),
+        doc({ id: 2, is_latest: true, fetched_at: "2027-03-10T10:00:00Z" }),
+      ],
+      missing: [],
+    });
+
+  it("shows the newest version first", () => {
+    show(versions());
+    expect(screen.getAllByText("NEW 2").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("OLD 1")).toHaveLength(0);
+  });
+
+  it("lets the student switch to an older version and says it is older", async () => {
+    show(versions());
+    await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
+    expect(screen.getAllByText("OLD 1").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("NEW 2")).toHaveLength(0);
+    expect(screen.getByText("Older version: Registrar")).toBeInTheDocument();
+  });
+
+  it("goes back to the newest version and clears the notice", async () => {
+    show(versions());
+    await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
+    await userEvent.selectOptions(screen.getByLabelText("Registrar"), "2");
+    expect(screen.getAllByText("NEW 2").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Older version: Registrar")).not.toBeInTheDocument();
+  });
+
+  it("lists only the course that no selected version has", async () => {
+    show(
+      response({
+        exams: [exam({ document_id: 2, room: "NEW 2" })],
+        documents: [
+          doc({ id: 1, is_latest: false }),
+          doc({ id: 2, is_latest: true }),
+        ],
+        missing: [missing({ document_id: 1, name_en: "Only in the new one" })],
+      }),
+    );
+    expect(screen.queryByText("Only in the new one")).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
+    expect(screen.getByText("Only in the new one")).toBeInTheDocument();
+  });
+
+  it("shows a plain line, not a dropdown, when a publisher has one version", () => {
+    show();
+    expect(screen.queryByLabelText("Registrar")).not.toBeInTheDocument();
+  });
+
+  it("exports the version the student is looking at", async () => {
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
+      Promise.resolve(new Response("BEGIN:VCALENDAR", { status: 200 })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
+    show(versions());
+    await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add to calendar (.ics)" })[0]);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.events.map((event: { location: string }) => event.location)).toEqual(["OLD 1"]);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("ExamsPage calendar download", () => {
   function stubDownload(reply: () => Promise<Response>) {
     const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(reply);

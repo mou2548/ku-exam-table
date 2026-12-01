@@ -78,10 +78,12 @@
     "seeList": "See list",
     "versions": "Versions",
     "versionsTitle": "PDF versions",
-    "versionsNote": "Only the newest published version of each PDF is used for now.",
+    "versionsNote": "The newest version is selected by default. Pick an older one to see the schedule as that PDF listed it.",
     "latest": "latest",
     "draftWord": "Draft",
-    "publishedWord": "Published"
+    "publishedWord": "Published",
+    "older": "Older version: {{who}}",
+    "olderLine": "You are looking at an older {{who}} PDF, dated {{date}}. A newer version exists."
   },
   "publisher": {
     "registrar": "Registrar",

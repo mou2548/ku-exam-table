@@ -12,7 +12,7 @@ from app.api.deps import get_http_client, get_session
 from app.api.student import Credentials, load_student
 from app.config import Settings, get_settings
 from app.core.matching import match_exams
-from app.db.queries import newest_published_documents, rows_of_documents
+from app.db.queries import latest_ids, published_documents, rows_of_documents
 
 router = APIRouter(prefix="/api")
 
@@ -46,6 +46,7 @@ class ExamItem(CourseItem):
 class MissingItem(CourseItem):
     exam_type: str
     needs_check: bool
+    document_id: int
 
 
 class DocumentItem(BaseModel):
@@ -54,6 +55,7 @@ class DocumentItem(BaseModel):
     publisher: str
     version_label: str | None
     is_draft: bool
+    is_latest: bool
     fetched_at: datetime
 
 
@@ -77,20 +79,20 @@ def course_fields(entry):
 
 def build_exams(session: Session, entries, student_code, term, campus_code):
     campus = CAMPUS_NAMES.get(campus_code)
-    documents = newest_published_documents(session, term, campus) if campus else []
+    documents = published_documents(session, term, campus) if campus else []
+    rows_by_document = {document.id: [] for document in documents}
+    for row in rows_of_documents(session, list(rows_by_document)):
+        rows_by_document[row.document_id].append(row)
     exams = []
     missing = []
-    for exam_type in EXAM_TYPES:
-        chosen = [document for document in documents if document.exam_type == exam_type]
-        if not chosen:
-            continue
-        rows = rows_of_documents(session, [document.id for document in chosen])
-        result = match_exams(entries, student_code, rows)
+    ordered = sorted(documents, key=lambda document: EXAM_TYPES.index(document.exam_type))
+    for document in ordered:
+        result = match_exams(entries, student_code, rows_by_document[document.id])
         for match in result.found:
             exams.append(
                 ExamItem(
                     **course_fields(match.entry),
-                    exam_type=exam_type,
+                    exam_type=document.exam_type,
                     section_code=match.entry.section_code,
                     section_type=match.entry.section_type_en,
                     exam_date=match.row.exam_date,
@@ -102,13 +104,18 @@ def build_exams(session: Session, entries, student_code, term, campus_code):
                     online_in_room=match.row.online_in_room,
                     contact_instructor=match.row.contact_instructor,
                     check_again=match.check_again,
-                    document_id=match.row.document_id,
+                    document_id=document.id,
                 )
             )
         for entry in result.missing:
             needs_check = (entry.course_id, entry.course_suffix) in result.unsure
             missing.append(
-                MissingItem(**course_fields(entry), exam_type=exam_type, needs_check=needs_check)
+                MissingItem(
+                    **course_fields(entry),
+                    exam_type=document.exam_type,
+                    needs_check=needs_check,
+                    document_id=document.id,
+                )
             )
     return exams, missing, documents
 
@@ -125,6 +132,7 @@ async def exams(
     found, missing, documents = await run_in_threadpool(
         build_exams, session, entries, student.student_code, term, student.campus_code
     )
+    newest = latest_ids(documents)
     return ExamsResponse(
         student_code=student.student_code,
         term=term,
@@ -138,6 +146,7 @@ async def exams(
                 publisher=document.publisher,
                 version_label=document.version_label,
                 is_draft=document.is_draft,
+                is_latest=document.id in newest,
                 fetched_at=document.fetched_at,
             )
             for document in documents

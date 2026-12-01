@@ -31,6 +31,7 @@ export function missing(overrides: Partial<MissingItem> = {}): MissingItem {
     name_th: "ภาษาไทยเพื่อการสื่อสาร",
     exam_type: "final",
     needs_check: false,
+    document_id: 1,
     ...overrides,
   };
 }
@@ -42,6 +43,7 @@ export function document(overrides: Partial<DocumentItem> = {}): DocumentItem {
     publisher: "registrar",
     version_label: null,
     is_draft: false,
+    is_latest: true,
     fetched_at: "2026-11-28T10:00:00Z",
     ...overrides,
   };

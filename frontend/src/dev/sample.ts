@@ -27,6 +27,9 @@ const final: Row[] = [
   ["01402313", "67", "Biochemistry", "ชีวเคมี", "1", "Lecture", "2027-03-19", "14:30", "16:30", "LH 4 - 506", 1, { check_again: true }],
   ["01123111", "67", "Physics Laboratory", "ปฏิบัติการฟิสิกส์", "11", "Laboratory", "2027-03-22", "09:00", "11:00", null, 1, { contact_instructor: true }],
   ["01417112", "67", "Calculus II", "แคลคูลัส 2", "1", "Lecture", "2027-03-23", "12:00", "14:00", "SC 45 - 301", 1],
+  ["01403111", "67", "General Chemistry", "เคมีทั่วไป", "12", "Lecture", "2027-03-15", "14:30", "16:30", "LH 3 - 301", 5],
+  ["01419211", "67", "Calculus I", "แคลคูลัส 1", "2", "Lecture", "2027-03-16", "09:00", "11:00", "LH 4 - 1001", 5],
+  ["01417112", "67", "Calculus II", "แคลคูลัส 2", "1", "Lecture", "2027-03-23", "12:00", "14:00", "SC 45 - 301", 5],
 ];
 
 const midterm: Row[] = [
@@ -61,17 +64,41 @@ function toItem(type: "midterm" | "final", row: Row): ExamItem {
   };
 }
 
-const missing: MissingItem[] = [
-  { course_id: "01101371", course_suffix: "67", name_en: "Statistics for Life Sciences", name_th: "สถิติสำหรับวิทยาศาสตร์ชีวภาพ", exam_type: "final", needs_check: true },
-  { course_id: "01005101", course_suffix: "67", name_en: "Thai for Communication", name_th: "ภาษาไทยเพื่อการสื่อสาร", exam_type: "final", needs_check: false },
+const documents: DocumentItem[] = [
+  { id: 1, exam_type: "final", publisher: "registrar", version_label: null, is_draft: true, is_latest: true, fetched_at: "2026-11-28T10:00:00Z" },
+  { id: 5, exam_type: "final", publisher: "registrar", version_label: null, is_draft: true, is_latest: false, fetched_at: "2026-11-20T10:00:00Z" },
+  { id: 2, exam_type: "final", publisher: "eng", version_label: null, is_draft: false, is_latest: true, fetched_at: "2026-12-01T09:00:00Z" },
+  { id: 3, exam_type: "midterm", publisher: "registrar", version_label: null, is_draft: false, is_latest: true, fetched_at: "2026-11-20T10:00:00Z" },
+  { id: 4, exam_type: "midterm", publisher: "eng", version_label: null, is_draft: false, is_latest: true, fetched_at: "2026-11-24T10:00:00Z" },
 ];
 
-const documents: DocumentItem[] = [
-  { id: 1, exam_type: "final", publisher: "registrar", version_label: null, is_draft: true, fetched_at: "2026-11-28T10:00:00Z" },
-  { id: 2, exam_type: "final", publisher: "eng", version_label: null, is_draft: false, fetched_at: "2026-12-01T09:00:00Z" },
-  { id: 3, exam_type: "midterm", publisher: "registrar", version_label: null, is_draft: false, fetched_at: "2026-11-20T10:00:00Z" },
-  { id: 4, exam_type: "midterm", publisher: "eng", version_label: null, is_draft: false, fetched_at: "2026-11-24T10:00:00Z" },
+const unlisted: [string, string, string, string][] = [
+  ["01101371", "67", "Statistics for Life Sciences", "สถิติสำหรับวิทยาศาสตร์ชีวภาพ"],
+  ["01005101", "67", "Thai for Communication", "ภาษาไทยเพื่อการสื่อสาร"],
 ];
+
+function missingFor(type: "midterm" | "final", rows: Row[]): MissingItem[] {
+  const courses = new Map<string, [string, string, string, string]>();
+  for (const [course, suffix, en, th] of rows) courses.set(`${course}|${suffix}`, [course, suffix, en, th]);
+  if (type === "final") for (const item of unlisted) courses.set(`${item[0]}|${item[1]}`, item);
+  return documents
+    .filter((document) => document.exam_type === type)
+    .flatMap((document) =>
+      [...courses.values()]
+        .filter(([course, suffix]) => !rows.some((row) => row[10] === document.id && row[0] === course && row[1] === suffix))
+        .map(([course, suffix, en, th]) => ({
+          course_id: course,
+          course_suffix: suffix,
+          name_en: en,
+          name_th: th,
+          exam_type: type,
+          needs_check: document.id === 1 && course === "01101371",
+          document_id: document.id,
+        })),
+    );
+}
+
+const missing: MissingItem[] = [...missingFor("midterm", midterm), ...missingFor("final", final)];
 
 const classes: ClassItem[] = [
   ["01355112", "67", "Academic English", "ภาษาอังกฤษเชิงวิชาการ", "1", "Lecture", "MON", "9:00", "12:00", "LH4-506"],

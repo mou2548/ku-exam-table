@@ -206,12 +206,44 @@ def test_rows_from_the_registrar_and_engineering_documents_are_combined(api, dat
     assert sorted(exam["course_id"] for exam in exams) == ["01204111", "01419211"]
 
 
-def test_the_newest_published_version_wins(api, database):
-    database([make_row(room="old")], sha256="1" * 64)
+def test_every_published_version_is_returned_and_the_newest_is_marked_latest(api, database):
+    older = database([make_row(room="old")], sha256="1" * 64)
     newer = database([make_row(room="new")], sha256="2" * 64)
     body = post(api([class_item("01419211-67")])).json()
-    assert [exam["room"] for exam in body["exams"]] == ["new"]
-    assert [document["id"] for document in body["documents"]] == [newer]
+    rooms = {exam["document_id"]: exam["room"] for exam in body["exams"]}
+    assert rooms == {older: "old", newer: "new"}
+    latest = {document["id"]: document["is_latest"] for document in body["documents"]}
+    assert latest == {older: False, newer: True}
+
+
+def test_the_newest_version_is_decided_per_publisher_and_exam_type(api, database):
+    registrar_old = database([make_row()], sha256="1" * 64)
+    registrar_new = database([make_row()], sha256="2" * 64)
+    eng = database([make_row(course_id="01204111")], publisher="eng", sha256="3" * 64)
+    final = database([make_row()], exam_type="final", sha256="4" * 64)
+    body = post(api([class_item("01419211-67"), class_item("01204111-67")])).json()
+    latest = {document["id"]: document["is_latest"] for document in body["documents"]}
+    assert latest == {registrar_old: False, registrar_new: True, eng: True, final: True}
+
+
+def test_a_course_missing_from_one_version_is_listed_missing_for_that_version_only(api, database):
+    older = database([make_row(course_id="01355304")], sha256="1" * 64)
+    newer = database([make_row()], sha256="2" * 64)
+    body = post(api([class_item("01419211-67")])).json()
+    assert [(item["document_id"], item["course_id"]) for item in body["missing"]] == [
+        (older, "01419211")
+    ]
+    assert [exam["document_id"] for exam in body["exams"]] == [newer]
+
+
+def test_a_flagged_row_only_affects_the_version_that_has_it(api, database):
+    flagged = database([make_row(problem="id bound is not 10 digits")], sha256="1" * 64)
+    clean = database([make_row()], sha256="2" * 64)
+    body = post(api([class_item("01419211-67")])).json()
+    assert [(item["document_id"], item["needs_check"]) for item in body["missing"]] == [
+        (flagged, True)
+    ]
+    assert [exam["document_id"] for exam in body["exams"]] == [clean]
 
 
 def test_a_quarantined_version_is_never_used(api, database):

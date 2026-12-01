@@ -65,6 +65,9 @@ describe("App", () => {
     ["login_disabled", "switched off"],
     ["myku_unavailable", "MyKU is not answering"],
     ["network", "Could not reach the server"],
+    ["database_unavailable", "temporarily unavailable"],
+    ["invalid_request", "Enter both"],
+    ["unknown", "Something went wrong"],
   ] as const)("explains a %s failure", async (kind, text) => {
     fetchExams.mockImplementation(() => Promise.reject(new api.ApiError(kind)));
     const user = userEvent.setup();

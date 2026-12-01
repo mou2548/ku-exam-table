@@ -14,7 +14,7 @@ import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
-import { defaultTerm, findOverlaps, groupExams, nextExam } from "@/lib/exams";
+import { defaultTerm, findOverlaps, groupExams, nextExam, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
 import { loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
 import { remainingMs, WARNING_MS, type Session } from "@/lib/session";
 import type { ExamType } from "@/lib/types";
@@ -31,7 +31,13 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
   const lang = (i18n.language === "th" ? "th" : "en") as Lang;
   const { data } = session;
 
-  const entries = useMemo(() => groupExams(data.exams), [data.exams]);
+  const [chosen, setChosen] = useState<Record<string, number>>({});
+  const selected = useMemo(() => selectDocuments(data.documents, chosen), [data.documents, chosen]);
+  const selectedIds = useMemo(() => new Set(selected.map((document) => document.id)), [selected]);
+  const entries = useMemo(
+    () => groupExams(data.exams.filter((item) => selectedIds.has(item.document_id))),
+    [data.exams, selectedIds],
+  );
   const byType = useMemo(
     () => ({
       midterm: entries.filter((entry) => entry.examType === "midterm"),
@@ -84,8 +90,9 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
   const weeks = useMemo(() => buildWeeks(current), [current]);
   const days = [...new Set(current.map((entry) => entry.date))];
   const documents = data.documents.filter((document) => document.exam_type === type);
-  const missing = data.missing.filter((item) => item.exam_type === type);
-  const draftIds = new Set(documents.filter((document) => document.is_draft).map((document) => document.id));
+  const selectedHere = selected.filter((document) => document.exam_type === type);
+  const missing = visibleMissing(data.missing, selectedHere);
+  const draftIds = new Set(selectedHere.filter((document) => document.is_draft).map((document) => document.id));
   const typeLabel = t(`exams.${type}`).toLowerCase();
   const download = { entries: current, term: data.term, type, lang, draftIds };
 
@@ -145,7 +152,15 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
         )}
         {next && <NextExam entry={next} lang={lang} />}
         {(documents.length > 0 || overlaps.pairs.length > 0) && (
-          <StatusPanel entries={upcoming} overlaps={overlaps} missing={missing} documents={documents} lang={lang} />
+          <StatusPanel
+            entries={upcoming}
+            overlaps={overlaps}
+            missing={missing}
+            documents={documents}
+            selectedIds={selectedIds}
+            onSelect={(document) => setChosen((now) => ({ ...now, [versionKey(document)]: document.id }))}
+            lang={lang}
+          />
         )}
         <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} lang={lang} />
         {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}

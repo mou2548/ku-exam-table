@@ -1,4 +1,4 @@
-import { ChevronDown, CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, History, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
@@ -12,6 +12,8 @@ interface Props {
   overlaps: Overlaps;
   missing: MissingItem[];
   documents: DocumentItem[];
+  selectedIds: Set<number>;
+  onSelect: (document: DocumentItem) => void;
   lang: Lang;
 }
 
@@ -51,13 +53,72 @@ function Line({ tone, icon: Icon, children }: { tone: Tone; icon: LucideIcon; ch
 
 const LINK = "font-semibold underline underline-offset-[3px] whitespace-nowrap";
 
-export function StatusPanel({ entries, overlaps, missing, documents, lang }: Props) {
+function VersionPicker({
+  label,
+  versions,
+  selectedIds,
+  onSelect,
+  lang,
+}: {
+  label: string;
+  versions: DocumentItem[];
+  selectedIds: Set<number>;
+  onSelect: (document: DocumentItem) => void;
+  lang: Lang;
+}) {
+  const { t } = useTranslation();
+  const describe = (document: DocumentItem) =>
+    [
+      shortDate(document.fetched_at.slice(0, 10), lang),
+      document.is_draft ? t("status.draftWord") : t("status.publishedWord"),
+      document.is_latest ? t("status.latest") : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const current = versions.find((document) => selectedIds.has(document.id)) ?? versions[0];
+  if (versions.length === 1) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-2">
+        <span className="font-semibold">{label}</span>
+        <span className="text-muted">{describe(versions[0])}</span>
+      </div>
+    );
+  }
+  const selectId = `version-${versions[0].exam_type}-${versions[0].publisher}`;
+  return (
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+      <label htmlFor={selectId} className="font-semibold sm:w-28">
+        {label}
+      </label>
+      <select
+        id={selectId}
+        value={current.id}
+        onChange={(event) => {
+          const next = versions.find((document) => document.id === Number(event.target.value));
+          if (next) onSelect(next);
+        }}
+        className="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-ink sm:w-auto sm:min-w-72"
+      >
+        {versions.map((document) => (
+          <option key={document.id} value={document.id}>
+            {describe(document)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function StatusPanel({ entries, overlaps, missing, documents, selectedIds, onSelect, lang }: Props) {
   const { t } = useTranslation();
   const publisher = (key: string) => (key === "registrar" || key === "eng" ? t(`publisher.${key}`) : key);
-  const drafts = documents.filter((document) => document.is_draft);
+  const inUse = documents.filter((document) => selectedIds.has(document.id));
+  const drafts = inUse.filter((document) => document.is_draft);
+  const older = inUse.filter((document) => !document.is_latest);
+  const publishers = [...new Set(documents.map((document) => document.publisher))];
   const checkCount = entries.filter(needsCheck).length;
   const verifyCount = missing.filter((item) => item.needs_check).length;
-  const clean = !drafts.length && !overlaps.pairs.length && !checkCount && !missing.length;
+  const clean = !drafts.length && !older.length && !overlaps.pairs.length && !checkCount && !missing.length;
 
   return (
     <details className="group mb-3.5 rounded-xl border border-line bg-surface shadow-card">
@@ -67,6 +128,11 @@ export function StatusPanel({ entries, overlaps, missing, documents, lang }: Pro
           {drafts.length > 0 && (
             <Chip tone="warn" icon={TriangleAlert}>
               {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
+            </Chip>
+          )}
+          {older.length > 0 && (
+            <Chip tone="warn" icon={History}>
+              {t("status.older", { who: older.map((document) => publisher(document.publisher)).join(", ") })}
             </Chip>
           )}
           {overlaps.pairs.length > 0 && (
@@ -96,6 +162,14 @@ export function StatusPanel({ entries, overlaps, missing, documents, lang }: Pro
         {drafts.map((document) => (
           <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
             {t("status.draftLine", { who: publisher(document.publisher), date: shortDate(document.fetched_at.slice(0, 10), lang) })}{" "}
+            <a href="#versions" className={LINK}>
+              {t("status.versions")}
+            </a>
+          </Line>
+        ))}
+        {older.map((document) => (
+          <Line key={`older-${document.id}`} tone="warn" icon={History}>
+            {t("status.olderLine", { who: publisher(document.publisher), date: shortDate(document.fetched_at.slice(0, 10), lang) })}{" "}
             <a href="#versions" className={LINK}>
               {t("status.versions")}
             </a>
@@ -135,16 +209,18 @@ export function StatusPanel({ entries, overlaps, missing, documents, lang }: Pro
         {documents.length > 0 && (
           <div id="versions" className="scroll-mt-20 border-t border-line pt-3">
             <p className="mb-2 font-semibold">{t("status.versionsTitle")}</p>
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
-              {documents.map((document) => (
-                <li key={document.id} className="flex flex-wrap items-center gap-x-2">
-                  <span className="font-semibold">{publisher(document.publisher)}</span>
-                  <span className="text-muted">
-                    {shortDate(document.fetched_at.slice(0, 10), lang)} · {document.is_draft ? t("status.draftWord") : t("status.publishedWord")} ({t("status.latest")})
-                  </span>
-                </li>
+            <div className="flex flex-col gap-2.5 text-sm">
+              {publishers.map((name) => (
+                <VersionPicker
+                  key={name}
+                  label={publisher(name)}
+                  versions={documents.filter((document) => document.publisher === name)}
+                  selectedIds={selectedIds}
+                  onSelect={onSelect}
+                  lang={lang}
+                />
               ))}
-            </ul>
+            </div>
             <p className="mt-2 text-sm text-muted">{t("status.versionsNote")}</p>
           </div>
         )}

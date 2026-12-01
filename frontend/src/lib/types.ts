@@ -27,6 +27,7 @@ export interface MissingItem {
   name_th: string | null;
   exam_type: ExamType;
   needs_check: boolean;
+  document_id: number;
 }
 
 export interface DocumentItem {
@@ -35,6 +36,7 @@ export interface DocumentItem {
   publisher: string;
   version_label: string | null;
   is_draft: boolean;
+  is_latest: boolean;
   fetched_at: string;
 }
 

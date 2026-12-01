@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { exam } from "@/test/factories";
+import { document as doc, exam, missing } from "@/test/factories";
 import {
   defaultTerm,
   findOverlaps,
   groupExams,
   needsCheck,
   nextExam,
+  selectDocuments,
   tintFor,
   TINTS,
+  versionKey,
+  visibleMissing,
 } from "./exams";
 
 describe("groupExams", () => {
@@ -161,5 +164,74 @@ describe("tintFor", () => {
     for (const id of ["01419211", "01204321", "01355208", "01123111", "01005101"]) {
       expect(TINTS).toContain(tintFor(id));
     }
+  });
+});
+
+describe("selectDocuments", () => {
+  const older = doc({ id: 1, is_latest: false });
+  const newer = doc({ id: 2, is_latest: true });
+  const eng = doc({ id: 3, publisher: "eng" });
+  const midterm = doc({ id: 4, exam_type: "midterm" });
+
+  it("picks the latest version of each publisher and exam type", () => {
+    expect(selectDocuments([older, newer, eng, midterm], {}).map((document) => document.id)).toEqual([2, 3, 4]);
+  });
+
+  it("uses the version the student chose for that publisher only", () => {
+    const chosen = { [versionKey(older)]: 1 };
+    expect(selectDocuments([older, newer, eng], chosen).map((document) => document.id)).toEqual([1, 3]);
+  });
+
+  it("falls back to the latest when the chosen version is gone", () => {
+    expect(selectDocuments([older, newer], { [versionKey(older)]: 99 }).map((document) => document.id)).toEqual([2]);
+  });
+
+  it("falls back to the first version when none is marked latest", () => {
+    expect(selectDocuments([older], {}).map((document) => document.id)).toEqual([1]);
+  });
+
+  it("returns nothing when there are no documents", () => {
+    expect(selectDocuments([], {})).toEqual([]);
+  });
+});
+
+describe("visibleMissing", () => {
+  const registrar = doc({ id: 1 });
+  const eng = doc({ id: 2, publisher: "eng" });
+
+  it("keeps a course that every selected document lacks", () => {
+    const items = [missing({ document_id: 1 }), missing({ document_id: 2 })];
+    expect(visibleMissing(items, [registrar, eng])).toHaveLength(1);
+  });
+
+  it("drops a course that another selected document has", () => {
+    expect(visibleMissing([missing({ document_id: 1 })], [registrar, eng])).toEqual([]);
+  });
+
+  it("ignores documents that are not selected", () => {
+    const items = [missing({ document_id: 1 }), missing({ document_id: 9 })];
+    expect(visibleMissing(items, [registrar])).toHaveLength(1);
+    expect(visibleMissing([missing({ document_id: 9 })], [registrar])).toEqual([]);
+  });
+
+  it("asks for a check when any selected document could not verify the course", () => {
+    const items = [missing({ document_id: 1, needs_check: true }), missing({ document_id: 2, needs_check: false })];
+    expect(visibleMissing(items, [registrar, eng])[0].needs_check).toBe(true);
+  });
+
+  it("does not change the items it was given", () => {
+    const items = [missing({ document_id: 1 }), missing({ document_id: 2, needs_check: true })];
+    visibleMissing(items, [registrar, eng]);
+    expect(items[0].needs_check).toBe(false);
+  });
+
+  it("counts each exam type on its own", () => {
+    const midterm = doc({ id: 3, exam_type: "midterm" });
+    const items = [missing({ document_id: 1 }), missing({ document_id: 3, exam_type: "midterm" })];
+    expect(visibleMissing(items, [registrar, midterm]).map((item) => item.exam_type)).toEqual(["final", "midterm"]);
+  });
+
+  it("shows nothing when no document is selected", () => {
+    expect(visibleMissing([missing()], [])).toEqual([]);
   });
 });

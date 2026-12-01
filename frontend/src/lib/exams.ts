@@ -1,5 +1,5 @@
 import { clockTime, minutes } from "./dates";
-import type { ExamItem, ExamType } from "./types";
+import type { DocumentItem, ExamItem, ExamType, MissingItem } from "./types";
 
 export const TINTS = ["blue", "sky", "teal", "indigo", "violet", "slate"] as const;
 export type Tint = (typeof TINTS)[number];
@@ -120,4 +120,41 @@ export function defaultTerm(byType: Record<ExamType, ExamEntry[]>, today: string
   if (upcoming("midterm")) return "midterm";
   if (upcoming("final")) return "final";
   return byType.final.length || !byType.midterm.length ? "final" : "midterm";
+}
+
+export function versionKey(document: DocumentItem) {
+  return `${document.exam_type}|${document.publisher}`;
+}
+
+export function selectDocuments(documents: DocumentItem[], chosen: Record<string, number>) {
+  const groups = new Map<string, DocumentItem[]>();
+  for (const document of documents) {
+    const key = versionKey(document);
+    groups.set(key, [...(groups.get(key) ?? []), document]);
+  }
+  return [...groups].map(
+    ([key, versions]) =>
+      versions.find((document) => document.id === chosen[key]) ??
+      versions.find((document) => document.is_latest) ??
+      versions[0],
+  );
+}
+
+export function visibleMissing(missing: MissingItem[], selected: DocumentItem[]): MissingItem[] {
+  const chosen = new Set(selected.map((document) => document.id));
+  const perType = new Map<ExamType, number>();
+  for (const document of selected) perType.set(document.exam_type, (perType.get(document.exam_type) ?? 0) + 1);
+  const courses = new Map<string, { item: MissingItem; count: number }>();
+  for (const item of missing) {
+    if (!chosen.has(item.document_id)) continue;
+    const key = [item.exam_type, item.course_id, item.course_suffix].join("|");
+    const seen = courses.get(key);
+    if (seen) {
+      seen.count += 1;
+      seen.item = { ...seen.item, needs_check: seen.item.needs_check || item.needs_check };
+    } else courses.set(key, { item, count: 1 });
+  }
+  return [...courses.values()]
+    .filter(({ item, count }) => count === perType.get(item.exam_type))
+    .map(({ item }) => item);
 }
