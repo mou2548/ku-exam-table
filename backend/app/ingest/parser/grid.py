@@ -32,6 +32,26 @@ def read_courses(text):
         yield slot
 
 
+def grid_row(page_number, exam_date, start_time, end_time, course):
+    return ParsedRow(
+        course_id=course.course_id,
+        course_suffix=course.course_suffix,
+        sections=[],
+        id_years=[],
+        id_from=None,
+        id_to=None,
+        exam_date=exam_date,
+        start_time=start_time,
+        end_time=end_time,
+        room=None,
+        building=None,
+        part=course.part,
+        dept_run=course.dept_run,
+        online_in_room=course.online_in_room,
+        page=page_number,
+    )
+
+
 def parse_grid_table(page_number, table, result):
     slots = slot_columns(table[0])
     for row in table[1:]:
@@ -46,25 +66,7 @@ def parse_grid_table(page_number, table, result):
                     result.unparsed.append(UnparsedRow(page_number, cells, "date not readable"))
                 continue
             for course in read_courses(text):
-                result.rows.append(
-                    ParsedRow(
-                        course_id=course.course_id,
-                        course_suffix=course.course_suffix,
-                        sections=[],
-                        id_years=[],
-                        id_from=None,
-                        id_to=None,
-                        exam_date=exam_date,
-                        start_time=start_time,
-                        end_time=end_time,
-                        room=None,
-                        building=None,
-                        part=course.part,
-                        dept_run=course.dept_run,
-                        online_in_room=course.online_in_room,
-                        page=page_number,
-                    )
-                )
+                result.rows.append(grid_row(page_number, exam_date, start_time, end_time, course))
 
 
 def parse_date_grid(path):

@@ -14,12 +14,12 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 MIDTERM = FIXTURES / "registrar-2569-1-midterm.pdf"
 ENGINEERING = FIXTURES / "eng-2569-2-final.pdf"
 
-parse_once = cache(pipeline.parse_exam_pdf)
+parse_once = cache(pipeline.PARSERS["registrar"])
 
 
 @pytest.fixture(autouse=True)
 def reuse_parsed_pdfs(monkeypatch):
-    monkeypatch.setattr(pipeline, "parse_exam_pdf", parse_once)
+    monkeypatch.setitem(pipeline.PARSERS, "registrar", parse_once)
 
 
 @pytest.fixture
@@ -105,3 +105,15 @@ def test_force_publish_changes_the_status(session):
 def test_force_publish_of_a_missing_document_fails(session):
     with pytest.raises(IngestError):
         publish_document(session, 999)
+
+
+def test_engineering_files_are_parsed_with_the_engineering_parser(session):
+    result = ingest_pdf(session, ENGINEERING, publisher="eng", campus="bangkhen")
+    assert (result.row_count, result.unparsed_count) == (160, 0)
+    document = session.get(Document, result.document_id)
+    assert (document.term, document.exam_type, document.is_draft) == ("2569/2", "final", False)
+
+
+def test_an_unknown_publisher_is_refused(session):
+    with pytest.raises(IngestError, match="publisher"):
+        ingest_pdf(session, MIDTERM, publisher="sci")

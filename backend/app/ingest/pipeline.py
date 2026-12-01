@@ -7,6 +7,9 @@ from sqlalchemy import func, select
 from app.db.models import Document, ExamRow
 from app.ingest.parser.combined import parse_exam_pdf
 from app.ingest.parser.document import read_document_facts
+from app.ingest.parser.engineering import parse_engineering_pdf
+
+PARSERS = {"registrar": parse_exam_pdf, "eng": parse_engineering_pdf}
 
 
 class IngestError(Exception):
@@ -43,6 +46,8 @@ def ingest_pdf(
     version_label=None,
     checks=None,
 ):
+    if publisher not in PARSERS:
+        raise IngestError(f"unknown publisher {publisher}")
     path = Path(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     existing = session.scalar(select(Document).where(Document.sha256 == digest))
@@ -57,7 +62,7 @@ def ingest_pdf(
     exam_type = resolve("exam type", exam_type, facts.exam_type)
     campus = resolve("campus", campus, facts.campus)
 
-    parsed = parse_exam_pdf(path)
+    parsed = PARSERS[publisher](path)
     problems = checks(parsed, facts) if checks else ["no checks were run"]
     document = Document(
         url=url or path.resolve().as_uri(),
