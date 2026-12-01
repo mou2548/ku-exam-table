@@ -1,10 +1,11 @@
-import { Download } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Download, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar } from "@/components/exams/Calendar";
 import { DayPanel } from "@/components/exams/DayPanel";
 import { MissingPanel } from "@/components/exams/MissingPanel";
 import { NextExam } from "@/components/exams/NextExam";
+import { OwnExamForm } from "@/components/exams/OwnExamForm";
 import { SessionLine, SessionWarning } from "@/components/exams/SessionLine";
 import { StatusPanel } from "@/components/exams/StatusPanel";
 import { TermToggle } from "@/components/exams/TermToggle";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
 import { defaultTerm, findOverlaps, groupExams, nextExam } from "@/lib/exams";
+import { loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
 import { remainingMs, WARNING_MS, type Session } from "@/lib/session";
 import type { ExamType } from "@/lib/types";
 
@@ -53,7 +55,43 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
   );
   const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
 
-  const current = byType[type];
+  const [own, setOwn] = useState<OwnExam[]>(loadOwnExams);
+  const [form, setForm] = useState<{ id: string | null } | null>(() =>
+    import.meta.env.DEV && new URLSearchParams(location.search).get("form") === "new" ? { id: null } : null,
+  );
+  const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
+  const pendingScroll = useRef<string | null>(null);
+  const ownForTerm = useMemo(() => own.filter((item) => item.term === data.term), [own, data.term]);
+  const mine = useMemo(
+    () => ownForTerm.filter((item) => item.examType === type).map(ownToEntry),
+    [ownForTerm, type],
+  );
+  const current = useMemo(
+    () => [...byType[type], ...mine].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code)),
+    [byType, type, mine],
+  );
+
+  useEffect(() => {
+    if (!pendingScroll.current) return;
+    document.getElementById(`day-${pendingScroll.current}`)?.scrollIntoView({ block: "start" });
+    pendingScroll.current = null;
+  }, [current]);
+
+  function commit(next: OwnExam[]) {
+    setOwn(next);
+    saveOwnExams(next);
+  }
+
+  function saveOwn(draft: OwnExamDraft) {
+    const id = form?.id ?? newId();
+    const saved: OwnExam = { id, term: data.term, ...draft };
+    commit(form?.id ? own.map((item) => (item.id === id ? saved : item)) : [...own, saved]);
+    pendingScroll.current = draft.date;
+    setType(draft.examType);
+    setForm(null);
+  }
+
+  const editing = form?.id ? own.find((item) => item.id === form.id) : undefined;
   const upcoming = useMemo(() => current.filter((entry) => entry.date >= today), [current, today]);
   const overlaps = useMemo(() => findOverlaps(upcoming), [upcoming]);
   const next = nextExam(current, today);
@@ -83,8 +121,43 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
           <DownloadButton className="hidden md:block" />
         </div>
         <TermToggle value={type} onChange={setType} />
+        <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {!form && (
+            <Button variant="ghost" onClick={() => setForm({ id: null })}>
+              <Plus className="size-5" strokeWidth={1.75} aria-hidden />
+              {t("own.add")}
+            </Button>
+          )}
+          {ownForTerm.length > 0 && (
+            <>
+              <span className="text-sm text-muted">{t("own.count", { count: ownForTerm.length })}</span>
+              <button
+                type="button"
+                className="min-h-9 rounded-lg px-2 text-sm font-semibold underline underline-offset-[3px]"
+                onClick={() => {
+                  if (confirmingRemoveAll) {
+                    commit(own.filter((item) => item.term !== data.term));
+                    setConfirmingRemoveAll(false);
+                  } else setConfirmingRemoveAll(true);
+                }}
+                onBlur={() => setConfirmingRemoveAll(false)}
+              >
+                {confirmingRemoveAll ? t("own.confirmRemoveAll") : t("own.removeAll")}
+              </button>
+            </>
+          )}
+        </div>
+        {form && (
+          <OwnExamForm
+            key={form.id ?? "new"}
+            initial={editing}
+            defaultType={type}
+            onSave={saveOwn}
+            onCancel={() => setForm(null)}
+          />
+        )}
         {next && <NextExam entry={next} lang={lang} />}
-        {documents.length > 0 && (
+        {(documents.length > 0 || overlaps.pairs.length > 0) && (
           <StatusPanel entries={upcoming} overlaps={overlaps} missing={missing} documents={documents} lang={lang} />
         )}
         <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} lang={lang} />
@@ -109,6 +182,8 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
             overlapKeys={overlaps.keys}
             nextKey={next?.key}
             draftDocumentIds={draftIds}
+            onEditOwn={(id) => setForm({ id })}
+            onDeleteOwn={(id) => commit(own.filter((item) => item.id !== id))}
           />
         ))}
         <MissingPanel items={missing} lang={lang} />

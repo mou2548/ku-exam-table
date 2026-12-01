@@ -17,6 +17,8 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+
 beforeEach(async () => {
   await i18n.changeLanguage("en");
 });

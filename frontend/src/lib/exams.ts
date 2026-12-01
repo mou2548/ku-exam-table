@@ -24,6 +24,9 @@ export interface ExamEntry {
   checkAgain: boolean;
   documentIds: number[];
   tint: Tint;
+  own: boolean;
+  note: string;
+  ownId?: string;
 }
 
 export function tintFor(courseId: string): Tint {
@@ -78,6 +81,8 @@ export function groupExams(items: ExamItem[]): ExamEntry[] {
       checkAgain: item.check_again,
       documentIds: [item.document_id],
       tint: tintFor(item.course_id),
+      own: false,
+      note: "",
     });
   }
   return [...entries.values()].sort(

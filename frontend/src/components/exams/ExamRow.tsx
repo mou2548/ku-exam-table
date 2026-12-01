@@ -1,4 +1,5 @@
 import { CircleAlert, Info, MapPin, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Badge } from "@/components/ui/badge";
@@ -14,11 +15,34 @@ interface Props {
   next: boolean;
   draft: boolean;
   past: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 const ICON = { className: "size-[15px]", strokeWidth: 1.75 } as const;
 
-export function ExamRow({ entry, lang, overlapping, next, draft, past }: Props) {
+function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  const small = "min-h-9 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2";
+  return (
+    <div className="flex flex-wrap gap-2 pt-0.5">
+      <button type="button" className={small} onClick={onEdit}>
+        {t("own.edit")}
+      </button>
+      <button
+        type="button"
+        className={cn(small, confirming && "border-clash-line bg-clash-bg text-clash-ink")}
+        onClick={() => (confirming ? onDelete?.() : setConfirming(true))}
+        onBlur={() => setConfirming(false)}
+      >
+        {confirming ? t("own.confirmDelete") : t("own.delete")}
+      </button>
+    </div>
+  );
+}
+
+export function ExamRow({ entry, lang, overlapping, next, draft, past, onEdit, onDelete }: Props) {
   const { t } = useTranslation();
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
@@ -52,12 +76,16 @@ export function ExamRow({ entry, lang, overlapping, next, draft, past }: Props) 
       </div>
       <div className="col-span-2 flex flex-col gap-1.5 md:order-2 md:col-span-1">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <CourseChip code={entry.code} tint={entry.tint} />
+          {entry.code && <CourseChip code={entry.code} tint={entry.tint} />}
           <span className="font-semibold">{courseName(entry, lang, entry.code)}</span>
         </div>
-        <div className="text-sm text-muted">
-          {t("exams.section", { section: entry.sectionCode })} · {sectionType}
-        </div>
+        {entry.own ? (
+          entry.note && <div className="text-sm text-muted">{entry.note}</div>
+        ) : (
+          <div className="text-sm text-muted">
+            {t("exams.section", { section: entry.sectionCode })} · {sectionType}
+          </div>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {next && <Badge tone="next">{t("exams.next")}</Badge>}
           {overlapping && (
@@ -97,8 +125,10 @@ export function ExamRow({ entry, lang, overlapping, next, draft, past }: Props) 
             </Badge>
           )}
           {draft && <Badge tone="neutral">{t("row.pdfDraft")}</Badge>}
+          {entry.own && <Badge tone="neutral">{t("own.badge")}</Badge>}
         </div>
         {note && <p className="text-sm font-medium text-warn-ink">{note}</p>}
+        {entry.own && <OwnActions onEdit={onEdit} onDelete={onDelete} />}
       </div>
     </li>
   );

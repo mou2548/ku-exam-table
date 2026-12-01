@@ -132,20 +132,22 @@ export function StatusPanel({ entries, overlaps, missing, documents, lang }: Pro
             {t("status.okLine")}
           </Line>
         )}
-        <div id="versions" className="scroll-mt-20 border-t border-line pt-3">
-          <p className="mb-2 font-semibold">{t("status.versionsTitle")}</p>
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
-            {documents.map((document) => (
-              <li key={document.id} className="flex flex-wrap items-center gap-x-2">
-                <span className="font-semibold">{publisher(document.publisher)}</span>
-                <span className="text-muted">
-                  {shortDate(document.fetched_at.slice(0, 10), lang)} · {document.is_draft ? t("status.draftWord") : t("status.publishedWord")} ({t("status.latest")})
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm text-muted">{t("status.versionsNote")}</p>
-        </div>
+        {documents.length > 0 && (
+          <div id="versions" className="scroll-mt-20 border-t border-line pt-3">
+            <p className="mb-2 font-semibold">{t("status.versionsTitle")}</p>
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+              {documents.map((document) => (
+                <li key={document.id} className="flex flex-wrap items-center gap-x-2">
+                  <span className="font-semibold">{publisher(document.publisher)}</span>
+                  <span className="text-muted">
+                    {shortDate(document.fetched_at.slice(0, 10), lang)} · {document.is_draft ? t("status.draftWord") : t("status.publishedWord")} ({t("status.latest")})
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm text-muted">{t("status.versionsNote")}</p>
+          </div>
+        )}
       </div>
     </details>
   );

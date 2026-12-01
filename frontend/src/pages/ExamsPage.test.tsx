@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { document as doc, exam, missing, response } from "@/test/factories";
+import { saveOwnExams, loadOwnExams } from "@/lib/own";
 import { saveSession } from "@/lib/session";
 import { ExamsPage } from "./ExamsPage";
 
@@ -158,5 +160,102 @@ describe("ExamsPage", () => {
     for (const button of screen.getAllByRole("button", { name: /Add to calendar/ })) {
       expect(button).toBeDisabled();
     }
+  });
+
+  describe("your own exams", () => {
+    const mine = { id: "a1", term: "2569/2", examType: "final" as const, title: "Make-up quiz", code: "", date: "2027-03-20", start: "09:00", end: "10:00", room: "A1", note: "Bring ID" };
+
+    it("offers to add an exam", () => {
+      show();
+      expect(screen.getByRole("button", { name: "Add your own exam" })).toBeInTheDocument();
+    });
+
+    it("adds an exam to the list and the calendar, and keeps it in the browser", async () => {
+      const user = userEvent.setup();
+      show();
+      await user.click(screen.getByRole("button", { name: "Add your own exam" }));
+      await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
+      await user.type(screen.getByLabelText("Date"), "2027-03-20");
+      await user.type(screen.getByLabelText("Starts"), "09:00");
+      await user.type(screen.getByLabelText("Ends"), "10:00");
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      const day = document.getElementById("day-2027-03-20")!;
+      expect(within(day).getByText("Make-up quiz")).toBeInTheDocument();
+      expect(within(day).getByText("Added by you")).toBeInTheDocument();
+      expect(loadOwnExams()).toHaveLength(1);
+      expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    });
+
+    it("shows a saved exam of this term with its room and note", () => {
+      saveOwnExams([mine]);
+      show();
+      const day = document.getElementById("day-2027-03-20")!;
+      expect(within(day).getByText("A1")).toBeInTheDocument();
+      expect(within(day).getByText("Bring ID")).toBeInTheDocument();
+    });
+
+    it("does not show an exam saved for another term", () => {
+      saveOwnExams([{ ...mine, term: "2569/1" }]);
+      show();
+      expect(screen.queryByText("Make-up quiz")).not.toBeInTheDocument();
+    });
+
+    it("shows it on the schedule it belongs to", () => {
+      saveOwnExams([{ ...mine, examType: "midterm", date: "2027-01-12" }]);
+      show();
+      expect(screen.queryByText("Make-up quiz")).not.toBeInTheDocument();
+    });
+
+    it("counts a clash between one of yours and an official exam", () => {
+      saveOwnExams([{ ...mine, date: "2027-03-17", start: "09:30", end: "10:30" }]);
+      show();
+      expect(screen.getByText("1 overlap")).toBeInTheDocument();
+    });
+
+    it("edits one of yours", async () => {
+      const user = userEvent.setup();
+      saveOwnExams([mine]);
+      show();
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      const room = screen.getByLabelText(/Room/);
+      await user.clear(room);
+      await user.type(room, "B2");
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(loadOwnExams()[0].room).toBe("B2");
+    });
+
+    it("deletes one of yours only after a second press", async () => {
+      const user = userEvent.setup();
+      saveOwnExams([mine]);
+      show();
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+      expect(loadOwnExams()).toHaveLength(1);
+      await user.click(screen.getByRole("button", { name: "Confirm delete" }));
+      expect(loadOwnExams()).toHaveLength(0);
+    });
+
+    it("removes all of yours after a confirmation", async () => {
+      const user = userEvent.setup();
+      saveOwnExams([mine, { ...mine, id: "b2", title: "Second" }]);
+      show();
+      expect(screen.getByText("2 exams added by you")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Remove all mine" }));
+      expect(loadOwnExams()).toHaveLength(2);
+      await user.click(screen.getByRole("button", { name: "Confirm: remove all" }));
+      expect(loadOwnExams()).toHaveLength(0);
+    });
+
+    it("keeps yours when the saved schedule is cleared at logout", () => {
+      saveOwnExams([mine]);
+      localStorage.removeItem("exam-session");
+      expect(loadOwnExams()).toHaveLength(1);
+    });
+
+    it("never flags one of yours as needing a check", () => {
+      saveOwnExams([mine]);
+      show();
+      const day = document.getElementById("day-2027-03-20")!;
+      expect(within(day).queryByText("Check this exam")).not.toBeInTheDocument();
+    });
   });
 });
