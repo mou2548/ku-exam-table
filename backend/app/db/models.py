@@ -53,8 +53,8 @@ class ExamRow(Base):
     exam_date: Mapped[date]
     start_time: Mapped[time]
     end_time: Mapped[time]
-    room: Mapped[str] = mapped_column(Text)
-    building: Mapped[str] = mapped_column(Text)
+    room: Mapped[str | None] = mapped_column(Text)
+    building: Mapped[str | None] = mapped_column(Text)
     part: Mapped[str | None] = mapped_column(String(8))
     dept_run: Mapped[bool]
     online_in_room: Mapped[bool]

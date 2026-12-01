@@ -13,8 +13,8 @@ class ParsedRow:
     exam_date: date
     start_time: time
     end_time: time
-    room: str
-    building: str
+    room: str | None
+    building: str | None
     part: str | None
     dept_run: bool
     online_in_room: bool

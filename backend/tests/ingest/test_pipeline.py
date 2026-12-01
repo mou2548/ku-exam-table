@@ -1,3 +1,4 @@
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -6,11 +7,19 @@ from sqlalchemy.orm import Session
 
 from app.db.base import Base
 from app.db.models import Document, ExamRow
+from app.ingest import pipeline
 from app.ingest.pipeline import IngestError, ingest_pdf, publish_document
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 MIDTERM = FIXTURES / "registrar-2569-1-midterm.pdf"
 ENGINEERING = FIXTURES / "eng-2569-2-final.pdf"
+
+parse_once = cache(pipeline.parse_exam_pdf)
+
+
+@pytest.fixture(autouse=True)
+def reuse_parsed_pdfs(monkeypatch):
+    monkeypatch.setattr(pipeline, "parse_exam_pdf", parse_once)
 
 
 @pytest.fixture

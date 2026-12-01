@@ -5,7 +5,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from app.db.models import Document, ExamRow
-from app.ingest.parser import parse_registrar_pdf
+from app.ingest.parser.combined import parse_exam_pdf
 from app.ingest.parser.document import read_document_facts
 
 
@@ -57,7 +57,7 @@ def ingest_pdf(
     exam_type = resolve("exam type", exam_type, facts.exam_type)
     campus = resolve("campus", campus, facts.campus)
 
-    parsed = parse_registrar_pdf(path)
+    parsed = parse_exam_pdf(path)
     problems = checks(parsed, facts) if checks else ["no checks were run"]
     document = Document(
         url=url or path.resolve().as_uri(),
