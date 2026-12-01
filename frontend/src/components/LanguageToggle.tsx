@@ -11,7 +11,7 @@ export function LanguageToggle() {
       lang={next}
       aria-label={t(`languageTo.${next}`)}
       onClick={() => setLanguage(next)}
-      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] px-2.5 font-semibold text-muted hover:bg-surface-2 hover:text-ink"
+      className="press inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] px-2.5 font-semibold text-muted hover:bg-surface-2 hover:text-ink"
     >
       {next === "th" ? "ไทย" : "EN"}
     </button>

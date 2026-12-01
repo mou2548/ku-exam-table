@@ -91,11 +91,13 @@ export default function App() {
       <TopBar onHome={home} onLogout={session ? logout : undefined} tab={session ? tab : undefined} onTab={changeTab} />
       {session ? (
         <>
-          {tab === "exams" ? (
-            <ExamsPage key={homeKey} session={session} today={currentDay()} />
-          ) : (
-            <ClassesPage key={homeKey} data={session.data} today={currentDay()} />
-          )}
+          <div key={`${tab}-${homeKey}`} className="rise">
+            {tab === "exams" ? (
+              <ExamsPage session={session} today={currentDay()} />
+            ) : (
+              <ClassesPage data={session.data} today={currentDay()} />
+            )}
+          </div>
           <BottomNav tab={tab} onChange={changeTab} />
         </>
       ) : (

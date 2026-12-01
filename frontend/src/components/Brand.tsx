@@ -10,7 +10,7 @@ export function Brand({ onHome }: { onHome: () => void }) {
         event.preventDefault();
         onHome();
       }}
-      className="-ml-2 inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg px-2 text-lg font-bold tracking-tight text-ink no-underline hover:bg-surface-2"
+      className="press -ml-2 inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg px-2 text-lg font-bold tracking-tight text-ink no-underline hover:bg-surface-2"
     >
       <span aria-hidden className="size-3.5 rounded bg-accent" />
       {t("brand")}

@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-transparent font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+  "press inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-transparent font-semibold disabled:cursor-not-allowed disabled:opacity-60",
   {
     variants: {
       variant: {

@@ -72,7 +72,7 @@ export function OwnExamForm({ initial, defaultType, onSave, onCancel }: Props) {
       noValidate
       onSubmit={submit}
       aria-labelledby={id("heading")}
-      className="mb-3.5 rounded-[14px] border border-line bg-surface p-4 shadow-card md:p-5"
+      className="rise mb-3.5 rounded-[14px] border border-line bg-surface p-4 shadow-card md:p-5"
     >
       <h2 id={id("heading")} className="mb-3 text-lg font-bold">
         {initial ? t("own.editTitle") : t("own.addTitle")}

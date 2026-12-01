@@ -25,7 +25,7 @@ export function TopNav({ tab, onChange }: Props) {
           aria-current={tab === value ? "page" : undefined}
           onClick={() => onChange(value)}
           className={cn(
-            "flex min-h-11 items-center gap-2 rounded-lg px-3.5 font-medium text-muted hover:bg-surface-2 hover:text-ink",
+            "press flex min-h-11 items-center gap-2 rounded-lg px-3.5 font-medium text-muted hover:bg-surface-2 hover:text-ink",
             "aria-[current=page]:bg-accent-tint aria-[current=page]:text-accent-text",
           )}
         >
@@ -50,7 +50,7 @@ export function BottomNav({ tab, onChange }: Props) {
           type="button"
           aria-current={tab === value ? "page" : undefined}
           onClick={() => onChange(value)}
-          className="flex flex-col items-center justify-center gap-0.5 text-[13px] font-medium text-muted aria-[current=page]:font-bold aria-[current=page]:text-accent-text"
+          className="press flex flex-col items-center justify-center gap-0.5 text-[13px] font-medium text-muted aria-[current=page]:font-bold aria-[current=page]:text-accent-text"
         >
           <Icon className="size-5" strokeWidth={1.75} aria-hidden />
           {t(`nav.${value}`)}

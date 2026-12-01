@@ -10,6 +10,7 @@ import { OwnExamForm } from "@/components/exams/OwnExamForm";
 import { StatusPanel } from "@/components/exams/StatusPanel";
 import { TermToggle } from "@/components/exams/TermToggle";
 import { Footer } from "@/components/Footer";
+import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
@@ -143,7 +144,7 @@ export function ExamsPage({ session, today }: Props) {
             onCancel={() => setForm(null)}
           />
         )}
-        <div className={weeks.length > 0 ? "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6" : undefined}>
+        <div key={type} className={cn("rise", weeks.length > 0 && "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6")}>
         <div className="lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:max-h-[calc(100vh-var(--topbar-h)-32px)] lg:overflow-y-auto lg:overscroll-contain">
         {next && <NextExam entry={next} lang={lang} />}
         {(documents.length > 0 || overlaps.pairs.length > 0) && (
