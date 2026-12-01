@@ -55,7 +55,7 @@ export function Calendar({ weeks, overlapKeys, today, lang }: Props) {
                   "flex min-h-[68px] flex-col gap-[5px] border-l border-line p-1.5 text-ink no-underline first:border-l-0 md:min-h-24 md:p-2",
                   !has && "text-muted",
                   has && "hover:bg-surface-2",
-                  day.iso < today && "opacity-55",
+                  day.iso < today && "bg-surface-2",
                 )}
               >
                 <span

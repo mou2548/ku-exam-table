@@ -20,13 +20,16 @@ export function DayPanel({ iso, entries, lang, today, overlapKeys, nextKey, draf
   return (
     <section
       id={`day-${iso}`}
-      className="mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] overflow-clip rounded-[14px] border border-line bg-surface shadow-card"
+      className={cn(
+        "mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] overflow-clip rounded-[14px] border border-line shadow-card",
+        past ? "bg-surface-2" : "bg-surface",
+      )}
     >
       <div className="sticky top-[var(--topbar-h)] z-[5] flex items-baseline justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3">
         <h2 className={cn("text-base font-bold", past && "font-semibold text-muted")}>{longDate(iso, lang)}</h2>
         <span className="text-sm text-muted">{t("exams.exam", { count: entries.length })}</span>
       </div>
-      <ul className={cn("m-0 list-none p-0", past && "opacity-60")}>
+      <ul className="m-0 list-none p-0">
         {entries.map((entry) => (
           <ExamRow
             key={entry.key}
