@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass
 
 
@@ -5,6 +6,7 @@ from dataclasses import dataclass
 class ExamMatch:
     entry: object
     row: object
+    check_again: bool = False
 
 
 @dataclass
@@ -52,11 +54,16 @@ def part_fits(row, entry):
     return row.part is None or kind is None or row.part == kind
 
 
+def usable_bound(bound, student_code):
+    return bound is None or (bound.isdigit() and len(bound) == len(student_code))
+
+
 def in_range(row, student_code):
-    number = int(student_code)
-    if row.id_from is not None and number < int(row.id_from):
+    if not (usable_bound(row.id_from, student_code) and usable_bound(row.id_to, student_code)):
         return False
-    return row.id_to is None or number <= int(row.id_to)
+    if row.id_from is not None and student_code < row.id_from:
+        return False
+    return row.id_to is None or student_code <= row.id_to
 
 
 def id_fits(row, student_code):
@@ -80,6 +87,15 @@ def row_applies(row, entry, student_code):
 
 def exam_key(row):
     return (row.course_id, row.exam_date, row.start_time, row.end_time, row.room)
+
+
+def flag_conflicts(found):
+    slots = Counter(
+        (match.row.course_id, match.row.exam_date, match.row.start_time) for match in found
+    )
+    for match in found:
+        row = match.row
+        match.check_again = slots[(row.course_id, row.exam_date, row.start_time)] > 1
 
 
 def unique_classes(classes):
@@ -113,5 +129,6 @@ def match_exams(classes, student_code, rows):
                 found.append(ExamMatch(entry, row))
 
     found.sort(key=lambda match: (match.row.exam_date, match.row.start_time, match.row.course_id))
+    flag_conflicts(found)
     missing = [entry for course, entry in first_entry.items() if course not in matched_courses]
     return ExamMatches(found, missing)

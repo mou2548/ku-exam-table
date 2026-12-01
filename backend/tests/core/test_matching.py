@@ -210,9 +210,29 @@ class TestStudentIdRestriction:
         row = make_row(id_from="6710100740", id_to="6710406644")
         assert match_exams([make_class()], "6710000000", [row]).found == []
 
-    def test_students_are_compared_as_numbers_not_as_text(self):
-        row = make_row(id_from="990000000", id_to="6710406644")
-        assert match_exams([make_class()], "6700000000", [row]).found
+    def test_a_bound_with_a_missing_digit_never_matches_anyone(self):
+        row = make_row(id_from="691001684", id_to="6911003423")
+        for code in ("6910000000", "6910016840", "6911000000", "6911003423"):
+            assert match_exams([make_class()], code, [row]).found == []
+
+    def test_a_bound_with_a_typo_that_makes_the_range_run_backwards_matches_nobody(self):
+        row = make_row(id_from="6810406271", id_to="3811003138")
+        for code in ("3811003138", "6810406271", "6811000000", "5000000000"):
+            assert match_exams([make_class()], code, [row]).found == []
+
+    def test_a_bound_that_is_not_digits_matches_nobody(self):
+        row = make_row(id_from="68104O6271", id_to="6811003138")
+        assert match_exams([make_class()], "6811000000", [row]).found == []
+
+    def test_a_broken_range_does_not_stop_the_year_prefix_from_working(self):
+        row = make_row(id_years=["65"], id_from="691001684", id_to="6911003423")
+        assert match_exams([make_class()], "6510000000", [row]).found
+        assert match_exams([make_class()], "6911000000", [row]).found == []
+
+    def test_a_student_hit_by_a_broken_range_sees_the_course_as_missing(self):
+        row = make_row(id_from="691001684", id_to="6911003423")
+        result = match_exams([make_class()], "6911000000", [row])
+        assert [entry.course_id for entry in result.missing] == ["01419211"]
 
     def test_section_and_range_must_both_fit(self):
         row = make_row(sections=[1], id_from="6710100740", id_to="6710406644")
@@ -408,3 +428,45 @@ class TestMissingCourses:
         result = match_exams(classes, STUDENT, rows)
         assert len(result.found) == 1
         assert [entry.course_suffix for entry in result.missing] == ["68"]
+
+
+class TestCheckAgain:
+    def test_a_single_clear_exam_is_not_flagged(self):
+        match = match_exams([make_class()], STUDENT, [make_row()]).found[0]
+        assert match.check_again is False
+
+    def test_two_rooms_at_the_same_time_are_both_flagged(self):
+        rows = [make_row(room="LH 4 - 1002"), make_row(room="LH 4 - 505")]
+        found = match_exams([make_class()], STUDENT, rows).found
+        assert [match.check_again for match in found] == [True, True]
+
+    def test_the_real_overlap_in_the_final_schedule_is_flagged(self):
+        rows = [
+            make_row(course_id="01403231", sections=[2], id_years=["67"], room="LH 4 - 1002"),
+            make_row(
+                course_id="01403231",
+                sections=[2],
+                id_years=["67"],
+                id_from="6810100482",
+                id_to="6810405241",
+                room="LH 4 - 505",
+            ),
+            make_row(course_id="01403231", sections=[2], id_years=["65"], room="LH 4 - 504"),
+        ]
+        classes = [make_class("01403231", section="2")]
+        both = match_exams(classes, "6710000000", rows).found
+        assert sorted(match.row.room for match in both) == ["LH 4 - 1002", "LH 4 - 505"]
+        assert all(match.check_again for match in both)
+        alone = match_exams(classes, "6510000000", rows).found
+        assert [match.check_again for match in alone] == [False]
+
+    def test_exams_of_one_course_on_different_days_are_not_flagged(self):
+        rows = [make_row(exam_date=date(2026, 10, 5)), make_row(exam_date=date(2026, 10, 9))]
+        found = match_exams([make_class()], STUDENT, rows).found
+        assert [match.check_again for match in found] == [False, False]
+
+    def test_different_courses_at_the_same_time_are_not_flagged_here(self):
+        rows = [make_row(course_id="01419211"), make_row(course_id="01355304")]
+        classes = [make_class("01419211"), make_class("01355304")]
+        found = match_exams(classes, STUDENT, rows).found
+        assert [match.check_again for match in found] == [False, False]
