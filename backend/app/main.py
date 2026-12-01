@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 import httpx
@@ -6,13 +7,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api.classes import router as classes_router
+from app.api.exams import router as exams_router
+from app.db.session import make_engine
 
 
 @asynccontextmanager
 async def lifespan(app):
+    engine = make_engine() if os.environ.get("DATABASE_URL") else None
+    app.state.engine = engine
     async with httpx.AsyncClient() as client:
         app.state.http_client = client
         yield
+    if engine is not None:
+        engine.dispose()
 
 
 app = FastAPI(
@@ -22,6 +29,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(classes_router)
+app.include_router(exams_router)
 
 
 @app.exception_handler(RequestValidationError)

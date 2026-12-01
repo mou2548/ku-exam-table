@@ -1,0 +1,138 @@
+from datetime import date, datetime, time
+from typing import Annotated
+
+import httpx
+from fastapi import APIRouter, Depends
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_http_client, get_session
+from app.api.student import Credentials, load_student
+from app.config import Settings, get_settings
+from app.core.matching import match_exams
+from app.db.queries import newest_published_documents, rows_of_documents
+
+router = APIRouter(prefix="/api")
+
+CAMPUS_NAMES = {"B": "bangkhen"}
+EXAM_TYPES = ("midterm", "final")
+
+
+class CourseItem(BaseModel):
+    course_id: str
+    course_suffix: str | None
+    name_en: str | None
+    name_th: str | None
+
+
+class ExamItem(CourseItem):
+    exam_type: str
+    section_code: str
+    section_type: str
+    exam_date: date
+    start_time: time
+    end_time: time
+    room: str | None
+    building: str | None
+    dept_run: bool
+    online_in_room: bool
+    contact_instructor: bool
+    check_again: bool
+    document_id: int
+
+
+class MissingItem(CourseItem):
+    exam_type: str
+
+
+class DocumentItem(BaseModel):
+    id: int
+    exam_type: str
+    publisher: str
+    version_label: str | None
+    is_draft: bool
+    fetched_at: datetime
+
+
+class ExamsResponse(BaseModel):
+    student_code: str
+    term: str
+    exams: list[ExamItem]
+    missing: list[MissingItem]
+    documents: list[DocumentItem]
+
+
+def course_fields(entry):
+    return {
+        "course_id": entry.course_id,
+        "course_suffix": entry.course_suffix,
+        "name_en": entry.subject_name_en,
+        "name_th": entry.subject_name_th,
+    }
+
+
+def build_exams(session: Session, entries, student_code, term, campus_code):
+    campus = CAMPUS_NAMES.get(campus_code)
+    documents = newest_published_documents(session, term, campus) if campus else []
+    exams = []
+    missing = []
+    for exam_type in EXAM_TYPES:
+        chosen = [document for document in documents if document.exam_type == exam_type]
+        if not chosen:
+            continue
+        rows = rows_of_documents(session, [document.id for document in chosen])
+        result = match_exams(entries, student_code, rows)
+        for match in result.found:
+            exams.append(
+                ExamItem(
+                    **course_fields(match.entry),
+                    exam_type=exam_type,
+                    section_code=match.entry.section_code,
+                    section_type=match.entry.section_type_en,
+                    exam_date=match.row.exam_date,
+                    start_time=match.row.start_time,
+                    end_time=match.row.end_time,
+                    room=match.row.room,
+                    building=match.row.building,
+                    dept_run=match.row.dept_run,
+                    online_in_room=match.row.online_in_room,
+                    contact_instructor=match.row.contact_instructor,
+                    check_again=match.check_again,
+                    document_id=match.row.document_id,
+                )
+            )
+        for entry in result.missing:
+            missing.append(MissingItem(**course_fields(entry), exam_type=exam_type))
+    return exams, missing, documents
+
+
+@router.post("/exams", response_model=ExamsResponse)
+async def exams(
+    body: Credentials,
+    settings: Annotated[Settings, Depends(get_settings)],
+    client: Annotated[httpx.AsyncClient, Depends(get_http_client)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    student, entries = await load_student(client, settings, body)
+    term = f"{settings.academic_year}/{settings.semester}"
+    found, missing, documents = await run_in_threadpool(
+        build_exams, session, entries, student.student_code, term, student.campus_code
+    )
+    return ExamsResponse(
+        student_code=student.student_code,
+        term=term,
+        exams=found,
+        missing=missing,
+        documents=[
+            DocumentItem(
+                id=document.id,
+                exam_type=document.exam_type,
+                publisher=document.publisher,
+                version_label=document.version_label,
+                is_draft=document.is_draft,
+                fetched_at=document.fetched_at,
+            )
+            for document in documents
+        ],
+    )

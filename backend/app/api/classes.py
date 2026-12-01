@@ -1,23 +1,14 @@
-import logging
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field, SecretStr
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 
+from app.api.deps import get_http_client
+from app.api.student import Credentials, load_student
 from app.config import Settings, get_settings
-from app.myku.client import MyKUAuthError, MyKUError, fetch_class_schedule
-from app.myku.login import login
-from app.myku.models import MyKUPayloadError
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
-
-
-class ClassesRequest(BaseModel):
-    username: str = Field(min_length=1)
-    password: SecretStr = Field(min_length=1)
 
 
 class ClassItem(BaseModel):
@@ -41,60 +32,29 @@ class ClassesResponse(BaseModel):
     classes: list[ClassItem]
 
 
-def get_http_client(request: Request):
-    return request.app.state.http_client
-
-
 @router.post("/classes", response_model=ClassesResponse)
 async def classes(
-    body: ClassesRequest,
+    body: Credentials,
     settings: Annotated[Settings, Depends(get_settings)],
     client: Annotated[httpx.AsyncClient, Depends(get_http_client)],
 ):
-    if not settings.login_enabled:
-        raise HTTPException(status_code=503, detail="login_disabled")
-    try:
-        session = await login(
-            client,
-            body.username,
-            body.password,
-            settings.myku_app_key,
-            settings.myku_public_key,
-            settings.myku_login_url,
+    session, entries = await load_student(client, settings, body)
+    items = [
+        ClassItem(
+            course_id=entry.course_id,
+            course_suffix=entry.course_suffix,
+            section_code=entry.section_code,
+            section_type=entry.section_type_en,
+            day=entry.day,
+            time_from=entry.time_from,
+            time_to=entry.time_to,
+            room=entry.room_name_en,
+            name_en=entry.subject_name_en,
+            name_th=entry.subject_name_th,
+            teacher=entry.teacher_name,
         )
-    except MyKUAuthError:
-        raise HTTPException(status_code=401, detail="invalid_credentials")
-    except (MyKUError, MyKUPayloadError, httpx.HTTPError) as error:
-        logger.warning("MyKU login failed: %s", type(error).__name__)
-        raise HTTPException(status_code=502, detail="myku_unavailable")
-    try:
-        entries = await fetch_class_schedule(
-            client,
-            session.access_token,
-            settings.myku_app_key,
-            session.internal_student_id,
-            settings.academic_year,
-            settings.semester,
-        )
-        items = [
-            ClassItem(
-                course_id=entry.course_id,
-                course_suffix=entry.course_suffix,
-                section_code=entry.section_code,
-                section_type=entry.section_type_en,
-                day=entry.day,
-                time_from=entry.time_from,
-                time_to=entry.time_to,
-                room=entry.room_name_en,
-                name_en=entry.subject_name_en,
-                name_th=entry.subject_name_th,
-                teacher=entry.teacher_name,
-            )
-            for entry in entries
-        ]
-    except (MyKUError, MyKUPayloadError, httpx.HTTPError) as error:
-        logger.warning("MyKU class fetch failed: %s", type(error).__name__)
-        raise HTTPException(status_code=502, detail="myku_unavailable")
+        for entry in entries
+    ]
     return ClassesResponse(
         student_code=session.student_code,
         campus_code=session.campus_code,

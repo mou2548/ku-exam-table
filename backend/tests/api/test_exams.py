@@ -1,0 +1,335 @@
+from datetime import date, time
+from itertools import count
+
+import httpx
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.api.deps import get_http_client, get_session
+from app.config import Settings, get_settings
+from app.db.base import Base
+from app.db.models import Document, ExamRow
+from app.main import app
+
+USERNAME = "b6810200000"
+PASSWORD = "correct horse battery staple"
+STUDENT_CODE = "6810200000"
+hashes = count(1)
+
+PUBLIC_PEM = (
+    rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    .public_key()
+    .public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    .decode()
+)
+
+
+def login_payload(campus_code="B"):
+    return {
+        "code": "success",
+        "accesstoken": "access-token-value",
+        "renewtoken": "renew-token-value",
+        "user": {
+            "idCode": STUDENT_CODE,
+            "student": {"stdId": "123456", "stdCode": STUDENT_CODE, "campusCode": campus_code},
+        },
+    }
+
+
+def class_item(subject_code, section="1", kind="Lecture", name="A course"):
+    return {
+        "day_w": "MON ",
+        "section_code": section,
+        "section_type_en": kind,
+        "subject_code": subject_code,
+        "subject_name_en": name,
+        "subject_name_th": name,
+        "time_from": "9:00",
+        "time_to": "12:00",
+    }
+
+
+def schedule_payload(*items):
+    return {"code": "success", "results": [{"course": list(items)}]}
+
+
+def make_settings(login_enabled=True):
+    return Settings(
+        login_enabled=login_enabled,
+        myku_app_key=SecretStr("test-app-key-value"),
+        myku_public_key=PUBLIC_PEM,
+        myku_login_url="https://myku.test/login",
+        academic_year=2569,
+        semester=1,
+    )
+
+
+@pytest.fixture
+def engine():
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    return engine
+
+
+@pytest.fixture
+def database(engine):
+    def add_document(rows=(), **changes):
+        values = {
+            "url": "https://registrar.test/exam.pdf",
+            "publisher": "registrar",
+            "campus": "bangkhen",
+            "term": "2569/1",
+            "exam_type": "midterm",
+            "is_draft": False,
+            "status": "published",
+        }
+        values.update(changes)
+        values.setdefault("sha256", f"{next(hashes):064d}")
+        with Session(engine) as session:
+            document = Document(**values)
+            session.add(document)
+            session.flush()
+            for row in rows:
+                session.add(ExamRow(document_id=document.id, **row))
+            session.commit()
+            return document.id
+
+    return add_document
+
+
+def make_row(**fields):
+    values = {
+        "course_id": "01419211",
+        "course_suffix": None,
+        "sections": [],
+        "id_years": [],
+        "id_from": None,
+        "id_to": None,
+        "exam_date": date(2026, 8, 18),
+        "start_time": time(9, 0),
+        "end_time": time(11, 0),
+        "room": "LH 1 - 331",
+        "building": None,
+        "part": None,
+        "dept_run": False,
+        "online_in_room": False,
+        "contact_instructor": False,
+        "page": 1,
+    }
+    values.update(fields)
+    return values
+
+
+@pytest.fixture
+def api(engine):
+    def build(classes=(), login_response=None, login_enabled=True, campus_code="B"):
+        login_response = login_response or httpx.Response(200, json=login_payload(campus_code))
+        schedule = httpx.Response(200, json=schedule_payload(*classes))
+
+        def handler(request):
+            return login_response if request.url.path == "/login" else schedule
+
+        http_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+        def session_for_request():
+            with Session(engine) as session:
+                yield session
+
+        app.dependency_overrides[get_settings] = lambda: make_settings(login_enabled)
+        app.dependency_overrides[get_http_client] = lambda: http_client
+        app.dependency_overrides[get_session] = session_for_request
+        return TestClient(app)
+
+    yield build
+    app.dependency_overrides.clear()
+
+
+def post(client):
+    return client.post("/api/exams", json={"username": USERNAME, "password": PASSWORD})
+
+
+def test_returns_the_exam_with_room_date_and_time(api, database):
+    database([make_row()])
+    body = post(api([class_item("01419211-67", name="Calculus")])).json()
+    assert body["student_code"] == STUDENT_CODE
+    assert body["term"] == "2569/1"
+    exam = body["exams"][0]
+    assert exam["course_id"] == "01419211"
+    assert exam["name_en"] == "Calculus"
+    assert exam["exam_type"] == "midterm"
+    assert exam["exam_date"] == "2026-08-18"
+    assert (exam["start_time"], exam["end_time"]) == ("09:00:00", "11:00:00")
+    assert exam["room"] == "LH 1 - 331"
+    assert exam["check_again"] is False
+    assert body["missing"] == []
+
+
+def test_midterm_and_final_are_both_returned(api, database):
+    database([make_row(room="M")], exam_type="midterm", sha256="1" * 64)
+    database([make_row(room="F", exam_date=date(2026, 10, 20))], exam_type="final", sha256="2" * 64)
+    exams = post(api([class_item("01419211-67")])).json()["exams"]
+    assert [(exam["exam_type"], exam["room"]) for exam in exams] == [
+        ("midterm", "M"),
+        ("final", "F"),
+    ]
+
+
+def test_only_this_students_rows_are_returned(api, database):
+    database(
+        [
+            make_row(sections=[1], room="mine"),
+            make_row(sections=[2], room="other section"),
+            make_row(id_from="6900000000", id_to="6999999999", room="other years"),
+        ]
+    )
+    exams = post(api([class_item("01419211-67", section="1")])).json()["exams"]
+    assert [exam["room"] for exam in exams] == ["mine"]
+
+
+def test_rows_from_the_registrar_and_engineering_documents_are_combined(api, database):
+    database([make_row()], sha256="1" * 64)
+    database(
+        [make_row(course_id="01204111", room="ENG 1")],
+        publisher="eng",
+        sha256="2" * 64,
+    )
+    classes = [class_item("01419211-67"), class_item("01204111-67")]
+    exams = post(api(classes)).json()["exams"]
+    assert sorted(exam["course_id"] for exam in exams) == ["01204111", "01419211"]
+
+
+def test_the_newest_published_version_wins(api, database):
+    database([make_row(room="old")], sha256="1" * 64)
+    newer = database([make_row(room="new")], sha256="2" * 64)
+    body = post(api([class_item("01419211-67")])).json()
+    assert [exam["room"] for exam in body["exams"]] == ["new"]
+    assert [document["id"] for document in body["documents"]] == [newer]
+
+
+def test_a_quarantined_version_is_never_used(api, database):
+    database([make_row(room="published")], sha256="1" * 64)
+    database([make_row(room="quarantined")], status="quarantined", sha256="2" * 64)
+    exams = post(api([class_item("01419211-67")])).json()["exams"]
+    assert [exam["room"] for exam in exams] == ["published"]
+
+
+def test_other_terms_and_campuses_are_not_used(api, database):
+    database([make_row(room="last term")], term="2568/2", sha256="1" * 64)
+    database([make_row(room="other campus")], campus="kamphaengsaen", sha256="2" * 64)
+    body = post(api([class_item("01419211-67")])).json()
+    assert body["exams"] == []
+    assert body["documents"] == []
+
+
+def test_no_published_document_gives_an_empty_answer_not_an_error(api):
+    response = post(api([class_item("01419211-67")]))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["exams"] == []
+    assert body["missing"] == []
+    assert body["documents"] == []
+
+
+def test_a_campus_without_documents_gets_an_empty_answer(api, database):
+    database([make_row()])
+    body = post(api([class_item("01419211-67")], campus_code="K")).json()
+    assert body["exams"] == []
+    assert body["documents"] == []
+
+
+def test_a_course_without_an_exam_is_listed_as_missing_for_that_exam_type(api, database):
+    database([make_row()], exam_type="midterm", sha256="1" * 64)
+    database([make_row(course_id="01355304")], exam_type="final", sha256="2" * 64)
+    body = post(api([class_item("01419211-67"), class_item("01355304-67")])).json()
+    missing = [(item["exam_type"], item["course_id"]) for item in body["missing"]]
+    assert missing == [("midterm", "01355304"), ("final", "01419211")]
+
+
+def test_overlapping_rooms_are_both_returned_and_flagged(api, database):
+    database(
+        [
+            make_row(sections=[2], id_years=["68"], room="LH 4 - 1002"),
+            make_row(
+                sections=[2],
+                id_years=["68"],
+                id_from="6810100482",
+                id_to="6810405241",
+                room="LH 4 - 505",
+            ),
+        ]
+    )
+    exams = post(api([class_item("01419211-67", section="2")])).json()["exams"]
+    assert sorted(exam["room"] for exam in exams) == ["LH 4 - 1002", "LH 4 - 505"]
+    assert all(exam["check_again"] for exam in exams)
+
+
+def test_a_broken_id_range_shows_the_course_as_missing_not_a_wrong_room(api, database):
+    database([make_row(id_from="681020000", id_to="6811003423")])
+    body = post(api([class_item("01419211-67")])).json()
+    assert body["exams"] == []
+    assert [item["course_id"] for item in body["missing"]] == ["01419211"]
+
+
+def test_exam_without_a_room_keeps_its_flags(api, database):
+    database([make_row(room=None, dept_run=True, contact_instructor=True)])
+    exam = post(api([class_item("01419211-67")])).json()["exams"][0]
+    assert exam["room"] is None
+    assert exam["dept_run"] is True
+    assert exam["contact_instructor"] is True
+
+
+def test_the_documents_used_are_listed_with_their_draft_flag(api, database):
+    document_id = database([make_row()], is_draft=True, version_label="_2")
+    document = post(api([class_item("01419211-67")])).json()["documents"][0]
+    assert document["id"] == document_id
+    assert document["is_draft"] is True
+    assert document["version_label"] == "_2"
+    assert document["publisher"] == "registrar"
+
+
+def test_response_never_contains_tokens_or_password(api, database):
+    database([make_row()])
+    text = post(api([class_item("01419211-67")])).text
+    for secret in ("access-token-value", "renew-token-value", PASSWORD, USERNAME):
+        assert secret not in text
+
+
+def test_wrong_password_is_401(api):
+    client = api(login_response=httpx.Response(401, json={"message": "bad"}))
+    response = post(client)
+    assert response.status_code == 401
+    assert response.json() == {"detail": "invalid_credentials"}
+
+
+def test_myku_down_is_502(api):
+    assert post(api(login_response=httpx.Response(500, text="boom"))).status_code == 502
+
+
+def test_kill_switch_is_503(api):
+    response = post(api(login_enabled=False))
+    assert response.status_code == 503
+    assert response.json() == {"detail": "login_disabled"}
+
+
+def test_missing_database_is_503(api):
+    client = api()
+    app.dependency_overrides.pop(get_session)
+    app.state.engine = None
+    response = post(client)
+    assert response.status_code == 503
+    assert response.json() == {"detail": "database_unavailable"}
+
+
+def test_validation_errors_do_not_echo_the_input(api):
+    client = api()
+    response = client.post("/api/exams", json={"username": USERNAME, "password": [PASSWORD]})
+    assert response.status_code == 422
+    assert PASSWORD not in response.text
