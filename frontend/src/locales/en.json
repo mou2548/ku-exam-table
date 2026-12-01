@@ -35,7 +35,6 @@
     "final": "Final",
     "toggle": "Exam type",
     "download": "Add to calendar (.ics)",
-    "downloadSoon": "Calendar export is coming soon",
     "empty": "The {{type}} schedule has not been published yet.",
     "noExamsForYou": "None of your courses has a {{type}} exam in the published schedule.",
     "next": "Next",
@@ -163,5 +162,16 @@
       "invalid": "This is not a valid value.",
       "order": "The end must be after the start."
     }
+  },
+  "ics": {
+    "name": "{{type}} exams {{term}}",
+    "preparing": "Preparing…",
+    "note_one": "{{count}} exam, with reminders a day and an hour before",
+    "note_other": "{{count}} exams, with reminders a day and an hour before",
+    "nothing": "No exams to add yet",
+    "failed": "Could not create the calendar file. Please try again.",
+    "check": "Check this exam with your instructor: the schedule listing was unclear.",
+    "contact": "The schedule says to contact the instructor.",
+    "draft": "From a draft PDF, so it may change."
   }
 }

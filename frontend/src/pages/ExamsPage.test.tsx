@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { document as doc, exam, missing, response } from "@/test/factories";
 import { saveOwnExams, loadOwnExams } from "@/lib/own";
 import { saveSession } from "@/lib/session";
@@ -150,18 +150,6 @@ describe("ExamsPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("says in words why the calendar export is disabled", () => {
-    show();
-    expect(screen.getAllByText("Calendar export is coming soon").length).toBeGreaterThan(0);
-  });
-
-  it("keeps the calendar export disabled until the backend can build the file", () => {
-    show();
-    for (const button of screen.getAllByRole("button", { name: /Add to calendar/ })) {
-      expect(button).toBeDisabled();
-    }
-  });
-
   describe("your own exams", () => {
     const mine = { id: "a1", term: "2569/2", examType: "final" as const, title: "Make-up quiz", code: "", date: "2027-03-20", start: "09:00", end: "10:00", room: "A1", note: "Bring ID" };
 
@@ -257,5 +245,40 @@ describe("ExamsPage", () => {
       const day = document.getElementById("day-2027-03-20")!;
       expect(within(day).queryByText("Check this exam")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("ExamsPage calendar download", () => {
+  function stubDownload(reply: () => Promise<Response>) {
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(reply);
+    vi.stubGlobal("fetch", fetchMock);
+    const create = vi.fn(() => "blob:test");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() }));
+    return { fetchMock, create };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends what is on screen and saves the file", async () => {
+    const { fetchMock, create } = stubDownload(() => Promise.resolve(new Response("BEGIN:VCALENDAR", { status: 200 })));
+    show();
+    await userEvent.click(screen.getAllByRole("button", { name: "Add to calendar (.ics)" })[0]);
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.name).toBe("Final exams 2569/2");
+    expect(body.events).toHaveLength(1);
+    expect(body.events[0].summary).toBe("01419211-67 Calculus I (Final)");
+  });
+
+  it("says so when the file could not be made", async () => {
+    stubDownload(() => Promise.resolve(new Response("{}", { status: 500 })));
+    show();
+    await userEvent.click(screen.getAllByRole("button", { name: "Add to calendar (.ics)" })[0]);
+    expect((await screen.findAllByRole("alert")).some((node) => node.textContent?.includes("Could not create the calendar file"))).toBe(true);
+  });
+
+  it("is switched off when there is nothing to add", () => {
+    show(response({ exams: [], documents: [] }));
+    for (const button of screen.getAllByRole("button", { name: "Add to calendar (.ics)" })) expect(button).toBeDisabled();
   });
 });

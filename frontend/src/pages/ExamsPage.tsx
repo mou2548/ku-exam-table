@@ -1,8 +1,9 @@
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar } from "@/components/exams/Calendar";
 import { DayPanel } from "@/components/exams/DayPanel";
+import { DownloadButton } from "@/components/exams/DownloadButton";
 import { MissingPanel } from "@/components/exams/MissingPanel";
 import { NextExam } from "@/components/exams/NextExam";
 import { OwnExamForm } from "@/components/exams/OwnExamForm";
@@ -23,21 +24,6 @@ interface Props {
   now: number;
   today: string;
   onLoginAgain: () => void;
-}
-
-function DownloadButton({ className }: { className?: string }) {
-  const { t } = useTranslation();
-  return (
-    <div className={className}>
-      <Button disabled aria-describedby="download-note" className="w-full">
-        <Download className="size-5" strokeWidth={1.75} aria-hidden />
-        {t("exams.download")}
-      </Button>
-      <p id="download-note" className="mt-1 text-sm text-muted md:text-right">
-        {t("exams.downloadSoon")}
-      </p>
-    </div>
-  );
 }
 
 export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
@@ -101,6 +87,7 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
   const missing = data.missing.filter((item) => item.exam_type === type);
   const draftIds = new Set(documents.filter((document) => document.is_draft).map((document) => document.id));
   const typeLabel = t(`exams.${type}`).toLowerCase();
+  const download = { entries: current, term: data.term, type, lang, draftIds };
 
   const [year, semester] = data.term.split("/");
   const left = remainingMs(session, now);
@@ -118,7 +105,7 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
             </p>
             <SessionLine expiresAt={session.expiresAt} lang={lang} />
           </div>
-          <DownloadButton className="hidden md:block" />
+          <DownloadButton {...download} id="download-top" className="hidden md:block" />
         </div>
         <TermToggle value={type} onChange={setType} />
         <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -161,7 +148,7 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
           <StatusPanel entries={upcoming} overlaps={overlaps} missing={missing} documents={documents} lang={lang} />
         )}
         <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} lang={lang} />
-        {current.length > 0 && <DownloadButton className="mb-3.5 md:hidden" />}
+        {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}
         {documents.length === 0 && (
           <p className="mb-3.5 rounded-xl border border-line bg-surface px-4 py-3.5 text-muted">
             {t("exams.empty", { type: typeLabel })}
