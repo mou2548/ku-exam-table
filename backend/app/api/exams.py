@@ -79,7 +79,7 @@ def course_fields(entry):
 
 def build_exams(session: Session, entries, student_code, term, campus_code):
     campus = CAMPUS_NAMES.get(campus_code)
-    documents = published_documents(session, term, campus) if campus else []
+    documents = published_documents(session, term, campus, EXAM_TYPES) if campus else []
     rows_by_document = {document.id: [] for document in documents}
     for row in rows_of_documents(session, list(rows_by_document)):
         rows_by_document[row.document_id].append(row)

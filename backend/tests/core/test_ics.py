@@ -255,3 +255,13 @@ def test_many_events_each_get_their_own_block_and_uid():
     uids = {next(line for line in block if line.startswith("UID:")) for block in blocks}
     assert len(blocks) == 50
     assert len(uids) == 50
+
+
+def test_each_event_carries_a_sequence_that_grows_with_each_export():
+    first = events_in(build_calendar([event()], NOW, "x"))[0]
+    later = events_in(build_calendar([event()], NOW + timedelta(hours=1), "x"))[0]
+
+    def sequence(block):
+        return int(next(line for line in block if line.startswith("SEQUENCE:")).split(":")[1])
+
+    assert sequence(later) > sequence(first)

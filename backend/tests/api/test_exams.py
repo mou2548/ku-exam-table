@@ -246,6 +246,15 @@ def test_a_flagged_row_only_affects_the_version_that_has_it(api, database):
     assert [exam["document_id"] for exam in body["exams"]] == [clean]
 
 
+def test_only_the_five_newest_versions_of_a_publisher_are_returned(api, database):
+    ids = [
+        database([make_row(room=f"room {number}")], sha256=str(number) * 64) for number in range(7)
+    ]
+    body = post(api([class_item("01419211-67")])).json()
+    assert sorted(document["id"] for document in body["documents"]) == sorted(ids[2:])
+    assert len(body["exams"]) == 5
+
+
 def test_a_quarantined_version_is_never_used(api, database):
     database([make_row(room="published")], sha256="1" * 64)
     database([make_row(room="quarantined")], status="quarantined", sha256="2" * 64)

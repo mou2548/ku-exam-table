@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime, time
 
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.ics import Event, build_calendar
 
@@ -18,6 +18,13 @@ class IcsEvent(BaseModel):
     end_time: time
     location: str = Field(default="", max_length=200)
     description: str = Field(default="", max_length=1000)
+
+    @field_validator("start_time", "end_time")
+    @classmethod
+    def has_no_zone(cls, value):
+        if value.tzinfo is not None:
+            raise ValueError("times are Bangkok time and take no offset")
+        return value
 
     @model_validator(mode="after")
     def ends_after_start(self):

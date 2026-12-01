@@ -83,6 +83,8 @@ def test_name_has_a_default(client):
         request(item(exam_date="2026-02-30")),
         request(item(exam_date="14/12/2026")),
         request(item(start_time="25:00")),
+        request(item(start_time="09:00+05:00", end_time="10:00")),
+        request(item(start_time="09:00+07:00", end_time="10:00+07:00")),
         request(item(summary="")),
         request(item(key="")),
         request(item(summary="x" * 201)),

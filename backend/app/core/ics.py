@@ -68,11 +68,12 @@ def local_time(day: date, clock: time) -> str:
     return f"{day:%Y%m%d}T{clock:%H%M%S}"
 
 
-def event_lines(event: Event, stamp: str) -> list[str]:
+def event_lines(event: Event, stamp: str, sequence: int) -> list[str]:
     lines = [
         "BEGIN:VEVENT",
         f"UID:{event_uid(event.key)}",
         f"DTSTAMP:{stamp}",
+        f"SEQUENCE:{sequence}",
         f"DTSTART;TZID={ZONE}:{local_time(event.day, event.start)}",
         f"DTEND;TZID={ZONE}:{local_time(event.day, event.end)}",
         f"SUMMARY:{escape_text(event.summary)}",
@@ -106,6 +107,7 @@ def check_events(events: list[Event]):
 def build_calendar(events: list[Event], now: datetime, name: str) -> str:
     check_events(events)
     stamp = now.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+    sequence = int(now.timestamp()) // 60
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -117,6 +119,6 @@ def build_calendar(events: list[Event], now: datetime, name: str) -> str:
         *TIMEZONE,
     ]
     for event in events:
-        lines += event_lines(event, stamp)
+        lines += event_lines(event, stamp, sequence)
     lines.append("END:VCALENDAR")
     return LINE_END.join(fold(line) for line in lines) + LINE_END

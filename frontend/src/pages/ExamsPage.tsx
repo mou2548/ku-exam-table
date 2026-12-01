@@ -158,7 +158,7 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
             missing={missing}
             documents={documents}
             selectedIds={selectedIds}
-            onSelect={(document) => setChosen((now) => ({ ...now, [versionKey(document)]: document.id }))}
+            onSelect={(document) => setChosen((previous) => ({ ...previous, [versionKey(document)]: document.id }))}
             lang={lang}
           />
         )}
