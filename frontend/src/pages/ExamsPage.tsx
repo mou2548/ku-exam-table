@@ -97,7 +97,7 @@ export function ExamsPage({ session, today }: Props) {
 
   return (
     <>
-      <main className="mx-auto max-w-[900px] px-4 pb-24 pt-5 md:pb-10">
+      <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-5 md:pb-10">
         <div className="mb-3.5 flex items-end justify-between gap-4">
           <div>
             <h1 className="text-[26px] font-bold leading-tight tracking-tight">{t("exams.title")}</h1>
@@ -143,6 +143,8 @@ export function ExamsPage({ session, today }: Props) {
             onCancel={() => setForm(null)}
           />
         )}
+        <div className={weeks.length > 0 ? "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6" : undefined}>
+        <div className="lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:max-h-[calc(100vh-var(--topbar-h)-32px)] lg:overflow-y-auto lg:overscroll-contain">
         {next && <NextExam entry={next} lang={lang} />}
         {(documents.length > 0 || overlaps.pairs.length > 0) && (
           <StatusPanel
@@ -157,6 +159,8 @@ export function ExamsPage({ session, today }: Props) {
         )}
         <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} lang={lang} />
         {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}
+        </div>
+        <div>
         {documents.length === 0 && (
           <p className="mb-3.5 rounded-xl border border-line bg-surface px-4 py-3.5 text-muted">
             {t("exams.empty", { type: typeLabel })}
@@ -182,6 +186,8 @@ export function ExamsPage({ session, today }: Props) {
           />
         ))}
         <MissingPanel items={missing} lang={lang} />
+        </div>
+        </div>
       </main>
       <Footer />
     </>

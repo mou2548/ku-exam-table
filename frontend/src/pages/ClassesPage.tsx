@@ -17,7 +17,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
 
   return (
     <>
-      <main className="mx-auto max-w-[900px] px-4 pb-24 pt-5 md:pb-10">
+      <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-5 md:pb-10">
         <div className="mb-3.5">
           <h1 className="text-[26px] font-bold leading-tight tracking-tight">{t("classes.title")}</h1>
           <p className="mt-0.5 text-muted">
@@ -27,6 +27,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
         {entries.length === 0 && (
           <p className="mb-3.5 rounded-xl border border-line bg-surface px-4 py-3.5 text-muted">{t("classes.empty")}</p>
         )}
+        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
         {entries.length > 0 &&
           days.map(({ day, entries: dayEntries }) => (
             <section
@@ -51,6 +52,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
               )}
             </section>
           ))}
+        </div>
       </main>
       <Footer withSource={false} wide />
     </>

@@ -35,6 +35,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV && new URLSearchParams(location.search).get("tab") === "classes" ? "classes" : "exams"));
   const [ended, setEnded] = useState(hasEnded);
   const [lastUsername, setLastUsername] = useState("");
+  const [homeKey, setHomeKey] = useState(0);
   const now = useNow();
   const lapsed = stored !== null && remainingMs(stored, now) <= 0;
   const session = lapsed ? null : stored;
@@ -66,6 +67,13 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  function home() {
+    if (!session) return;
+    setTab("exams");
+    setHomeKey((value) => value + 1);
+    window.scrollTo(0, 0);
+  }
+
   function logout() {
     clearSession();
     clearEnded();
@@ -80,13 +88,13 @@ export default function App() {
   return (
     <>
       {import.meta.env.VITE_DEMO && <p className="bg-surface-2 px-4 py-1 text-center text-[13px] text-muted">{t("demo")}</p>}
-      <TopBar onLogout={session ? logout : undefined} tab={session ? tab : undefined} onTab={changeTab} />
+      <TopBar onHome={home} onLogout={session ? logout : undefined} tab={session ? tab : undefined} onTab={changeTab} />
       {session ? (
         <>
           {tab === "exams" ? (
-            <ExamsPage session={session} today={currentDay()} />
+            <ExamsPage key={homeKey} session={session} today={currentDay()} />
           ) : (
-            <ClassesPage data={session.data} today={currentDay()} />
+            <ClassesPage key={homeKey} data={session.data} today={currentDay()} />
           )}
           <BottomNav tab={tab} onChange={changeTab} />
         </>

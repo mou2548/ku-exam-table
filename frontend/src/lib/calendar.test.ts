@@ -10,19 +10,19 @@ describe("buildWeeks", () => {
   it("covers whole weeks from the first exam's week to the last exam's week", () => {
     const weeks = buildWeeks(entries("2027-03-15", "2027-03-23"));
     expect(weeks).toHaveLength(2);
-    expect(weeks[0][0].iso).toBe("2027-03-15");
-    expect(weeks[1][6].iso).toBe("2027-03-28");
+    expect(weeks[0][0].iso).toBe("2027-03-14");
+    expect(weeks[1][6].iso).toBe("2027-03-27");
   });
 
-  it("starts the week on the Monday before a mid-week exam", () => {
+  it("starts the week on the Sunday before a mid-week exam", () => {
     const weeks = buildWeeks(entries("2027-03-17"));
-    expect(weeks[0][0].iso).toBe("2027-03-15");
+    expect(weeks[0][0].iso).toBe("2027-03-14");
     expect(weeks[0]).toHaveLength(7);
   });
 
-  it("can start the week on Sunday", () => {
-    const weeks = buildWeeks(entries("2027-03-17"), 0);
-    expect(weeks[0][0].iso).toBe("2027-03-14");
+  it("can start the week on Monday", () => {
+    const weeks = buildWeeks(entries("2027-03-17"), 1);
+    expect(weeks[0][0].iso).toBe("2027-03-15");
   });
 
   it("keeps empty weeks between exams so the gaps show", () => {
@@ -40,8 +40,8 @@ describe("buildWeeks", () => {
 
   it("puts each exam on its own day", () => {
     const weeks = buildWeeks(entries("2027-03-15", "2027-03-15"));
-    expect(weeks[0][0].entries).toHaveLength(2);
-    expect(weeks[0][1].entries).toHaveLength(0);
+    expect(weeks[0][1].entries).toHaveLength(2);
+    expect(weeks[0][2].entries).toHaveLength(0);
   });
 
   it("returns no weeks when there are no exams", () => {

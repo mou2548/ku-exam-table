@@ -220,11 +220,45 @@ describe("App", () => {
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
-  it("switches the whole page to Thai", async () => {
+  it("switches the whole page to Thai and back with one button that changes in place", async () => {
     const user = userEvent.setup();
     renderApp();
-    await user.click(screen.getByRole("button", { name: "ไทย" }));
+    await user.click(screen.getByRole("button", { name: "Switch to Thai" }));
     expect(screen.getByRole("heading", { name: "เข้าสู่ระบบ" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("th");
+    expect(screen.queryByRole("button", { name: "Switch to Thai" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "เปลี่ยนเป็นภาษาอังกฤษ" }));
+    expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
+  });
+
+  it("stays on the login screen when the name is clicked there", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.type(screen.getByLabelText("Nontri username"), "b6810200000");
+    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Nontri username")).toHaveValue("b6810200000");
+  });
+
+  it("takes a logged-in student back to the exams home with everything reset", async () => {
+    saveSession(response({ classes: [classItem()] }));
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getAllByRole("button", { name: "Classes" })[0]);
+    expect(screen.getByRole("heading", { name: "Class schedule" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    expect(screen.getByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add your own exam" }));
+    expect(screen.getByRole("form", { name: "Add your own exam" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    expect(screen.queryByRole("form", { name: "Add your own exam" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the saved schedule when the name is clicked", async () => {
+    saveSession(response());
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    expect(localStorage.getItem("exam-session")).not.toBeNull();
   });
 });

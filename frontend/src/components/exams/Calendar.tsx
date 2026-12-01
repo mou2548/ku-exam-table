@@ -52,7 +52,7 @@ export function Calendar({ weeks, overlapKeys, today, lang }: Props) {
                     }
                   : {})}
                 className={cn(
-                  "flex min-h-[68px] flex-col gap-[5px] border-l border-line p-1.5 text-ink no-underline first:border-l-0 md:min-h-28 md:p-2",
+                  "flex min-h-[68px] min-w-0 flex-col gap-[5px] border-l border-line p-1.5 text-ink no-underline first:border-l-0 md:min-h-28 md:p-1.5",
                   !has && "text-muted",
                   has && "hover:bg-surface-2",
                   day.iso < today && "bg-surface-2 text-muted",
@@ -78,16 +78,17 @@ export function Calendar({ weeks, overlapKeys, today, lang }: Props) {
                       {day.entries.map((entry) => (
                         <span
                           key={entry.key}
-                          className={`tint-${entry.tint} flex flex-col overflow-hidden rounded-[5px] bg-[var(--tb)] px-1.5 py-1 text-xs font-semibold leading-[1.45] tabular-nums text-[var(--ti)]`}
+                          className={`tint-${entry.tint} flex flex-col overflow-hidden rounded-[5px] bg-[var(--tb)] px-1.5 py-1 text-[11px] leading-[1.4] tabular-nums text-[var(--ti)] lg:text-xs`}
                         >
-                          <span className="flex items-center justify-between gap-1">
-                            {entry.start}
-                            <span className="flex gap-0.5">
-                              {overlapKeys.has(entry.key) && <CircleAlert className={cn(MARK, "shrink-0 text-clash-ink")} strokeWidth={1.75} aria-hidden />}
-                              {needsCheck(entry) && <TriangleAlert className={cn(MARK, "shrink-0 text-warn-ink")} strokeWidth={1.75} aria-hidden />}
-                            </span>
+                          <span className="font-semibold">
+                            {entry.start}–{entry.end}
                           </span>
-                          <span className="line-clamp-2 font-medium">{courseName(entry, lang, entry.code)}</span>
+                          <span className="flex items-start gap-1 font-medium">
+                            {overlapKeys.has(entry.key) && <CircleAlert className={cn(MARK, "mt-[3px] shrink-0 text-clash-ink")} strokeWidth={1.75} aria-hidden />}
+                            {needsCheck(entry) && <TriangleAlert className={cn(MARK, "mt-[3px] shrink-0 text-warn-ink")} strokeWidth={1.75} aria-hidden />}
+                            <span className="line-clamp-2">{courseName(entry, lang, entry.code)}</span>
+                          </span>
+                          {entry.rooms.length > 0 && <span className="truncate opacity-80">{entry.rooms.join(" / ")}</span>}
                         </span>
                       ))}
                     </span>
