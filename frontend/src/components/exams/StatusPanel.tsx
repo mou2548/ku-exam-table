@@ -33,7 +33,7 @@ const LINE_ICON: Record<Tone, string> = {
 
 function Chip({ tone, icon: Icon, children }: { tone: Tone; icon: LucideIcon; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-[3px] pl-2 pr-2.5 text-[13px] font-semibold leading-snug", CHIP[tone])}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-[3px] pl-2 pr-2.5 text-[13px] font-semibold leading-[1.45]", CHIP[tone])}>
       <Icon className="size-[15px]" strokeWidth={1.75} aria-hidden />
       {children}
     </span>
@@ -61,8 +61,9 @@ export function StatusPanel({ entries, overlaps, missing, documents, lang }: Pro
 
   return (
     <details className="group mb-3.5 rounded-xl border border-line bg-surface shadow-card">
-      <summary aria-label={t("status.label")} className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5">
         <span className="flex flex-1 flex-wrap gap-1.5">
+          <span className="sr-only">{t("status.label")}:</span>
           {drafts.length > 0 && (
             <Chip tone="warn" icon={TriangleAlert}>
               {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}

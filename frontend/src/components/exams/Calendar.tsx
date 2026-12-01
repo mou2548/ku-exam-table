@@ -52,10 +52,10 @@ export function Calendar({ weeks, overlapKeys, today, lang }: Props) {
                     }
                   : {})}
                 className={cn(
-                  "flex min-h-[68px] flex-col gap-[5px] border-l border-line p-1.5 text-ink no-underline first:border-l-0 md:min-h-24 md:p-2",
+                  "flex min-h-[68px] flex-col gap-[5px] border-l border-line p-1.5 text-ink no-underline first:border-l-0 md:min-h-28 md:p-2",
                   !has && "text-muted",
                   has && "hover:bg-surface-2",
-                  day.iso < today && "bg-surface-2",
+                  day.iso < today && "bg-surface-2 text-muted",
                 )}
               >
                 <span
@@ -69,22 +69,25 @@ export function Calendar({ weeks, overlapKeys, today, lang }: Props) {
                 </span>
                 {has && (
                   <>
-                    <span className="flex flex-wrap items-center gap-1 md:hidden">
+                    <span className={cn("flex flex-wrap items-center gap-1 md:hidden", day.iso < today && "grayscale")}>
                       {day.entries.map((entry) => (
                         <span key={entry.key} className={`tint-${entry.tint} block size-2.5 rounded-[3px] bg-[var(--ti)]`} />
                       ))}
                     </span>
-                    <span className="hidden flex-col gap-1 md:flex">
+                    <span className={cn("hidden flex-col gap-1 md:flex", day.iso < today && "grayscale")}>
                       {day.entries.map((entry) => (
                         <span
                           key={entry.key}
-                          className={`tint-${entry.tint} flex items-center justify-between gap-1 overflow-hidden whitespace-nowrap rounded-[5px] bg-[var(--tb)] px-1.5 py-0.5 text-xs font-semibold leading-snug tabular-nums text-[var(--ti)]`}
+                          className={`tint-${entry.tint} flex flex-col overflow-hidden rounded-[5px] bg-[var(--tb)] px-1.5 py-1 text-xs font-semibold leading-[1.45] tabular-nums text-[var(--ti)]`}
                         >
-                          <span className="truncate">
-                            {entry.start} {courseName(entry, lang, entry.code)}
+                          <span className="flex items-center justify-between gap-1">
+                            {entry.start}
+                            <span className="flex gap-0.5">
+                              {overlapKeys.has(entry.key) && <CircleAlert className={cn(MARK, "shrink-0 text-clash-ink")} strokeWidth={1.75} aria-hidden />}
+                              {needsCheck(entry) && <TriangleAlert className={cn(MARK, "shrink-0 text-warn-ink")} strokeWidth={1.75} aria-hidden />}
+                            </span>
                           </span>
-                          {overlapKeys.has(entry.key) && <CircleAlert className={cn(MARK, "shrink-0 text-clash-ink")} strokeWidth={1.75} aria-hidden />}
-                          {needsCheck(entry) && <TriangleAlert className={cn(MARK, "shrink-0 text-warn-ink")} strokeWidth={1.75} aria-hidden />}
+                          <span className="line-clamp-2 font-medium">{courseName(entry, lang, entry.code)}</span>
                         </span>
                       ))}
                     </span>

@@ -13,11 +13,12 @@ interface Props {
   overlapping: boolean;
   next: boolean;
   draft: boolean;
+  past: boolean;
 }
 
 const ICON = { className: "size-[15px]", strokeWidth: 1.75 } as const;
 
-export function ExamRow({ entry, lang, overlapping, next, draft }: Props) {
+export function ExamRow({ entry, lang, overlapping, next, draft, past }: Props) {
   const { t } = useTranslation();
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
@@ -28,24 +29,25 @@ export function ExamRow({ entry, lang, overlapping, next, draft }: Props) {
     <li
       className={cn(
         "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line px-4 py-3.5 first:border-t-0 md:grid-cols-[104px_minmax(0,1fr)_auto] md:items-start",
-        overlapping && "bg-[color-mix(in_srgb,var(--clash-bg)_45%,var(--surface))]",
-        !overlapping && check && "bg-[color-mix(in_srgb,var(--warn-bg)_45%,var(--surface))]",
+        !past && overlapping && "bg-[color-mix(in_srgb,var(--clash-bg)_45%,var(--surface))]",
+        !past && !overlapping && check && "bg-[color-mix(in_srgb,var(--warn-bg)_45%,var(--surface))]",
+        past && "text-muted",
       )}
     >
       <div className="flex flex-col leading-[1.15] tabular-nums md:order-1">
-        <span className="text-2xl font-bold tracking-tight">{entry.start}</span>
+        <span className={cn("text-2xl font-bold tracking-tight", past && "font-semibold")}>{entry.start}</span>
         <span className="mt-[3px] text-sm text-muted">
           {t("exams.to")} {entry.end}
         </span>
       </div>
       <div className="flex flex-col items-end text-right md:order-3 md:max-w-[260px]">
         {entry.rooms.length ? (
-          <span className="inline-flex items-center gap-1.5 text-xl font-bold tracking-tight tabular-nums">
+          <span className={cn("inline-flex items-center gap-1.5 text-xl font-bold tracking-tight tabular-nums", past && "font-semibold")}>
             <MapPin className="size-[18px] shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
             {entry.rooms.join(" / ")}
           </span>
         ) : (
-          <span className="text-xl font-bold tracking-tight">{t("row.noRoom")}</span>
+          <span className={cn("text-xl font-bold tracking-tight", past && "font-semibold")}>{t("row.noRoom")}</span>
         )}
       </div>
       <div className="col-span-2 flex flex-col gap-1.5 md:order-2 md:col-span-1">

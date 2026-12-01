@@ -26,10 +26,15 @@ interface Props {
 function DownloadButton({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
-    <Button disabled title={t("exams.downloadSoon")} className={className}>
-      <Download className="size-5" strokeWidth={1.75} aria-hidden />
-      {t("exams.download")}
-    </Button>
+    <div className={className}>
+      <Button disabled aria-describedby="download-note" className="w-full">
+        <Download className="size-5" strokeWidth={1.75} aria-hidden />
+        {t("exams.download")}
+      </Button>
+      <p id="download-note" className="mt-1 text-sm text-muted md:text-right">
+        {t("exams.downloadSoon")}
+      </p>
+    </div>
   );
 }
 
@@ -49,7 +54,8 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
   const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
 
   const current = byType[type];
-  const overlaps = useMemo(() => findOverlaps(current), [current]);
+  const upcoming = useMemo(() => current.filter((entry) => entry.date >= today), [current, today]);
+  const overlaps = useMemo(() => findOverlaps(upcoming), [upcoming]);
   const next = nextExam(current, today);
   const weeks = useMemo(() => buildWeeks(current), [current]);
   const days = [...new Set(current.map((entry) => entry.date))];
@@ -74,15 +80,15 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
             </p>
             <SessionLine expiresAt={session.expiresAt} lang={lang} />
           </div>
-          <DownloadButton className="hidden md:inline-flex" />
+          <DownloadButton className="hidden md:block" />
         </div>
         <TermToggle value={type} onChange={setType} />
         {next && <NextExam entry={next} lang={lang} />}
         {documents.length > 0 && (
-          <StatusPanel entries={current} overlaps={overlaps} missing={missing} documents={documents} lang={lang} />
+          <StatusPanel entries={upcoming} overlaps={overlaps} missing={missing} documents={documents} lang={lang} />
         )}
         <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} lang={lang} />
-        {current.length > 0 && <DownloadButton className="mb-3.5 w-full md:hidden" />}
+        {current.length > 0 && <DownloadButton className="mb-3.5 md:hidden" />}
         {documents.length === 0 && (
           <p className="mb-3.5 rounded-xl border border-line bg-surface px-4 py-3.5 text-muted">
             {t("exams.empty", { type: typeLabel })}

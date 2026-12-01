@@ -39,6 +39,19 @@ describe("ExamsPage", () => {
     expect(screen.getAllByText("Overlaps another exam")).toHaveLength(2);
   });
 
+  it("does not count an overlap that is already in the past", () => {
+    show(
+      response({
+        exams: [
+          exam({ course_id: "01000001", name_en: "Alpha", start_time: "09:00:00", end_time: "12:00:00" }),
+          exam({ course_id: "01000002", name_en: "Beta", start_time: "11:00:00", end_time: "13:00:00" }),
+        ],
+      }),
+      "2027-03-20",
+    );
+    expect(screen.queryByText(/overlap/i)).not.toBeInTheDocument();
+  });
+
   it("shows both rooms of one exam as a single row that needs a check", () => {
     show(
       response({
@@ -132,6 +145,11 @@ describe("ExamsPage", () => {
   it("does not warn earlier than that", () => {
     show();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says in words why the calendar export is disabled", () => {
+    show();
+    expect(screen.getAllByText("Calendar export is coming soon").length).toBeGreaterThan(0);
   });
 
   it("keeps the calendar export disabled until the backend can build the file", () => {

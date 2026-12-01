@@ -38,6 +38,7 @@ export function DayPanel({ iso, entries, lang, today, overlapKeys, nextKey, draf
             overlapping={overlapKeys.has(entry.key)}
             next={entry.key === nextKey}
             draft={entry.documentIds.some((id) => draftDocumentIds.has(id))}
+            past={past}
           />
         ))}
       </ul>
