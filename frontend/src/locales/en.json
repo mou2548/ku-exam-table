@@ -1,0 +1,119 @@
+{
+  "brand": "Exam Schedule",
+  "language": "Language",
+  "theme": {
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode"
+  },
+  "logout": "Log out",
+  "login": {
+    "title": "Log in with your Nontri account",
+    "lead": "We use it once to read your enrolled courses.",
+    "assurance": "Your password is used once to fetch your courses. It is never stored or logged, and it is not kept in this browser.",
+    "username": "Nontri username",
+    "usernameHint": "b6xxxxxxxxx",
+    "password": "Password",
+    "show": "Show",
+    "hide": "Hide",
+    "submit": "Log in",
+    "submitting": "Logging in…",
+    "expired": "Your session ended and your schedule was cleared from this browser. Log in again to see it."
+  },
+  "errors": {
+    "invalid_credentials": "That username or password was not accepted. Check them and try again.",
+    "login_disabled": "Login is switched off right now. Please try again later.",
+    "myku_unavailable": "MyKU is not answering at the moment, so we cannot read your courses. Please try again in a few minutes.",
+    "database_unavailable": "The exam schedule is temporarily unavailable. Please try again in a few minutes.",
+    "invalid_request": "Enter both your username and your password.",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "exams": {
+    "title": "Exam schedule",
+    "term": "Term {{year}}/{{n}} · Bangkhen",
+    "midterm": "Midterm",
+    "final": "Final",
+    "toggle": "Exam type",
+    "download": "Add to calendar (.ics)",
+    "downloadSoon": "Calendar export is coming soon",
+    "empty": "The {{type}} schedule has not been published yet.",
+    "noExamsForYou": "None of your courses has a {{type}} exam in the published schedule.",
+    "next": "Next",
+    "to": "to",
+    "section": "Section {{section}}",
+    "lecture": "Lecture",
+    "laboratory": "Laboratory",
+    "exam_one": "{{count}} exam",
+    "exam_other": "{{count}} exams",
+    "course_one": "{{count}} course",
+    "course_other": "{{count}} courses",
+    "semester": {
+      "1": "First semester",
+      "2": "Second semester",
+      "3": "Summer"
+    }
+  },
+  "session": {
+    "until": "Signed in until {{time}}. Your schedule is cleared from this browser after that.",
+    "warning": "Your session ends in {{minutes}} minutes. Log in again to keep your schedule on this page.",
+    "loginAgain": "Log in again"
+  },
+  "status": {
+    "label": "Status of your schedule",
+    "draft": "Draft: {{who}}",
+    "overlap_one": "{{count}} overlap",
+    "overlap_other": "{{count}} overlaps",
+    "check": "{{count}} to check",
+    "missing": "{{count}} without an exam",
+    "allClear": "All clear",
+    "draftLine": "The {{who}} PDF dated {{date}} is a draft and may change.",
+    "overlapLine": "{{date}}: {{a}} overlaps {{b}}.",
+    "checkLine_one": "{{count}} exam needs a check with the instructor.",
+    "checkLine_other": "{{count}} exams need a check with the instructor.",
+    "missingLine_one": "{{count}} course without an exam listed.",
+    "missingLine_other": "{{count}} courses without an exam listed.",
+    "missingVerify_one": "{{count}} could not be verified.",
+    "missingVerify_other": "{{count}} could not be verified.",
+    "okLine": "No overlaps and nothing to check.",
+    "show": "Show",
+    "seeList": "See list",
+    "versions": "Versions",
+    "versionsTitle": "PDF versions",
+    "versionsNote": "Only the newest published version of each PDF is used for now.",
+    "latest": "latest",
+    "draftWord": "Draft",
+    "publishedWord": "Published"
+  },
+  "publisher": {
+    "registrar": "Registrar",
+    "eng": "Engineering"
+  },
+  "row": {
+    "pdfDraft": "Draft PDF",
+    "overlap": "Overlaps another exam",
+    "check": "Check this exam",
+    "checkNote": "One entry for this course could not be verified. Confirm with your instructor.",
+    "twoRooms": "Two rooms listed",
+    "twoRoomsNote": "The schedule lists both rooms. Check the PDF.",
+    "contact": "Contact the instructor",
+    "deptRun": "Held by the department",
+    "online": "Online, in the room",
+    "noRoom": "No room listed"
+  },
+  "calendar": {
+    "label": "Calendar of your exam weeks",
+    "overlap": "Overlap",
+    "check": "Check",
+    "today": "Today"
+  },
+  "missing": {
+    "title": "Courses without an exam here",
+    "notFound": "No exam found in this schedule",
+    "verify": "Couldn’t verify. Check with your instructor."
+  },
+  "footer": {
+    "source": "Exam dates come from the registrar’s and the Engineering faculty’s PDFs. Always confirm with your instructor if something looks wrong.",
+    "disclaimer": "Independent student project. Not affiliated with or endorsed by Kasetsart University."
+  },
+  "demo": "Demo mode: sample data, nothing is sent to a server."
+}

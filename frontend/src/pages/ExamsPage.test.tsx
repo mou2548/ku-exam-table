@@ -1,0 +1,143 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { document as doc, exam, missing, response } from "@/test/factories";
+import { saveSession } from "@/lib/session";
+import { ExamsPage } from "./ExamsPage";
+
+const NOW = Date.parse("2027-03-16T10:00:00Z");
+
+function show(data = response(), today = "2027-03-16", now = NOW) {
+  const session = saveSession(data, now);
+  return render(<ExamsPage session={session} now={now} today={today} onLoginAgain={() => {}} />);
+}
+
+describe("ExamsPage", () => {
+  it("shows the date, time and room of an exam", () => {
+    show();
+    const day = document.getElementById("day-2027-03-17")!;
+    expect(within(day).getByText("09:00")).toBeInTheDocument();
+    expect(within(day).getByText("LH 1 - 331")).toBeInTheDocument();
+    expect(within(day).getByText("01419211-67")).toBeInTheDocument();
+    expect(within(day).getByText("Calculus I")).toBeInTheDocument();
+  });
+
+  it("names the next exam above the calendar", () => {
+    show(response({ exams: [exam({ exam_date: "2027-03-15" }), exam({ course_id: "01000002", exam_date: "2027-03-18", name_en: "Chemistry" })] }));
+    expect(screen.getByText(/Next:/).closest("a")).toHaveTextContent("Chemistry");
+  });
+
+  it("marks two exams that overlap, in the status row and on both rows", () => {
+    show(
+      response({
+        exams: [
+          exam({ course_id: "01000001", name_en: "Alpha", start_time: "09:00:00", end_time: "12:00:00" }),
+          exam({ course_id: "01000002", name_en: "Beta", start_time: "11:00:00", end_time: "13:00:00" }),
+        ],
+      }),
+    );
+    expect(screen.getByText("1 overlap")).toBeInTheDocument();
+    expect(screen.getAllByText("Overlaps another exam")).toHaveLength(2);
+  });
+
+  it("shows both rooms of one exam as a single row that needs a check", () => {
+    show(
+      response({
+        exams: [
+          exam({ room: "LH 4 - 1002", check_again: true }),
+          exam({ room: "LH 4 - 505", check_again: true }),
+        ],
+      }),
+    );
+    expect(screen.getAllByText("LH 4 - 1002 / LH 4 - 505").length).toBeGreaterThan(0);
+    expect(screen.getByText("Two rooms listed")).toBeInTheDocument();
+    expect(within(document.getElementById("day-2027-03-17")!).getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("flags an exam the schedule could not verify", () => {
+    show(response({ exams: [exam({ check_again: true })] }));
+    expect(screen.getByText("Check this exam")).toBeInTheDocument();
+    expect(screen.getByText(/could not be verified/)).toBeInTheDocument();
+  });
+
+  it("says plainly when an exam has no room", () => {
+    show(response({ exams: [exam({ room: null, dept_run: true })] }));
+    expect(screen.getByText("No room listed")).toBeInTheDocument();
+    expect(screen.getByText("Held by the department")).toBeInTheDocument();
+  });
+
+  it("tags rows from a draft PDF and says which PDF is the draft", () => {
+    show(response({ documents: [doc({ is_draft: true })] }));
+    expect(screen.getByText("Draft PDF")).toBeInTheDocument();
+    expect(screen.getByText("Draft: Registrar")).toBeInTheDocument();
+  });
+
+  it("does not tag rows from a published PDF", () => {
+    show();
+    expect(screen.queryByText("Draft PDF")).not.toBeInTheDocument();
+    expect(screen.getByText("All clear")).toBeInTheDocument();
+  });
+
+  it("lists courses without an exam, separating the unverified ones", () => {
+    show(response({ missing: [missing({ needs_check: true, course_id: "01000009", name_en: "Doubtful" }), missing()] }));
+    const panel = document.getElementById("missing")!;
+    expect(within(panel).getByText("Doubtful")).toBeInTheDocument();
+    expect(within(panel).getByText(/Couldn’t verify/)).toBeInTheDocument();
+    expect(within(panel).getByText("No exam found in this schedule")).toBeInTheDocument();
+  });
+
+  it("opens on the exam type that still has an exam ahead", () => {
+    show(
+      response({
+        exams: [
+          exam({ exam_type: "midterm", exam_date: "2027-01-12", name_en: "Early" }),
+          exam({ exam_date: "2027-03-17", name_en: "Late" }),
+        ],
+        documents: [doc({ exam_type: "midterm" }), doc({ id: 2, exam_type: "final" })],
+      }),
+      "2027-01-10",
+    );
+    expect(screen.getAllByText("Early").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Late")).not.toBeInTheDocument();
+  });
+
+  it("says the schedule is not published when no document exists for the type", () => {
+    show(response({ exams: [], documents: [] }));
+    expect(screen.getByText(/has not been published yet/)).toBeInTheDocument();
+  });
+
+  it("says nothing matched when a schedule exists but none of the courses is in it", () => {
+    show(response({ exams: [] }));
+    expect(screen.getByText(/None of your courses/)).toBeInTheDocument();
+  });
+
+  it("links every calendar day that has an exam to its entry in the list", () => {
+    show();
+    const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
+    const link = within(group).getByRole("link");
+    expect(link).toHaveAttribute("href", "#day-2027-03-17");
+    expect(document.getElementById("day-2027-03-17")).not.toBeNull();
+  });
+
+  it("shows when the saved schedule will be cleared", () => {
+    show();
+    expect(screen.getByText(/Signed in until/)).toBeInTheDocument();
+  });
+
+  it("warns during the last five minutes of the session", () => {
+    const session = saveSession(response(), NOW);
+    render(<ExamsPage session={session} now={session.expiresAt - 4 * 60_000} today="2027-03-16" onLoginAgain={() => {}} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("ends in 4 minutes");
+  });
+
+  it("does not warn earlier than that", () => {
+    show();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the calendar export disabled until the backend can build the file", () => {
+    show();
+    for (const button of screen.getAllByRole("button", { name: /Add to calendar/ })) {
+      expect(button).toBeDisabled();
+    }
+  });
+});

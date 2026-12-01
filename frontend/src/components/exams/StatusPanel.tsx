@@ -1,0 +1,151 @@
+import { ChevronDown, CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/cn";
+import { dayMonth, shortDate, type Lang } from "@/lib/dates";
+import { needsCheck, type ExamEntry, type Overlaps } from "@/lib/exams";
+import { courseName } from "@/lib/names";
+import type { DocumentItem, MissingItem } from "@/lib/types";
+
+interface Props {
+  entries: ExamEntry[];
+  overlaps: Overlaps;
+  missing: MissingItem[];
+  documents: DocumentItem[];
+  lang: Lang;
+}
+
+type Tone = "warn" | "clash" | "info" | "ok";
+
+const CHIP: Record<Tone, string> = {
+  warn: "border-warn-line bg-warn-bg text-warn-ink",
+  clash: "border-clash-line bg-clash-bg text-clash-ink",
+  info: "border-line-strong bg-surface-2 text-muted",
+  ok: "border-line-strong bg-surface-2 text-muted",
+};
+
+const LINE_ICON: Record<Tone, string> = {
+  warn: "text-warn-ink",
+  clash: "text-clash-ink",
+  info: "text-muted",
+  ok: "text-muted",
+};
+
+function Chip({ tone, icon: Icon, children }: { tone: Tone; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-[3px] pl-2 pr-2.5 text-[13px] font-semibold leading-snug", CHIP[tone])}>
+      <Icon className="size-[15px]" strokeWidth={1.75} aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+function Line({ tone, icon: Icon, children }: { tone: Tone; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <div className="flex gap-2.5 border-t border-line py-2.5 first:border-t-0">
+      <Icon className={cn("mt-0.5 size-5 shrink-0", LINE_ICON[tone])} strokeWidth={1.75} aria-hidden />
+      <p>{children}</p>
+    </div>
+  );
+}
+
+const LINK = "font-semibold underline underline-offset-[3px] whitespace-nowrap";
+
+export function StatusPanel({ entries, overlaps, missing, documents, lang }: Props) {
+  const { t } = useTranslation();
+  const publisher = (key: string) => (key === "registrar" || key === "eng" ? t(`publisher.${key}`) : key);
+  const drafts = documents.filter((document) => document.is_draft);
+  const checkCount = entries.filter(needsCheck).length;
+  const verifyCount = missing.filter((item) => item.needs_check).length;
+  const clean = !drafts.length && !overlaps.pairs.length && !checkCount && !missing.length;
+
+  return (
+    <details className="group mb-3.5 rounded-xl border border-line bg-surface shadow-card">
+      <summary aria-label={t("status.label")} className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5">
+        <span className="flex flex-1 flex-wrap gap-1.5">
+          {drafts.length > 0 && (
+            <Chip tone="warn" icon={TriangleAlert}>
+              {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
+            </Chip>
+          )}
+          {overlaps.pairs.length > 0 && (
+            <Chip tone="clash" icon={CircleAlert}>
+              {t("status.overlap", { count: overlaps.pairs.length })}
+            </Chip>
+          )}
+          {checkCount > 0 && (
+            <Chip tone="warn" icon={TriangleAlert}>
+              {t("status.check", { count: checkCount })}
+            </Chip>
+          )}
+          {missing.length > 0 && (
+            <Chip tone={verifyCount ? "warn" : "info"} icon={verifyCount ? TriangleAlert : Info}>
+              {t("status.missing", { count: missing.length })}
+            </Chip>
+          )}
+          {clean && (
+            <Chip tone="ok" icon={CircleCheck}>
+              {t("status.allClear")}
+            </Chip>
+          )}
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" strokeWidth={1.75} aria-hidden />
+      </summary>
+      <div className="flex flex-col border-t border-line px-3.5 pb-3.5 pt-1.5">
+        {drafts.map((document) => (
+          <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
+            {t("status.draftLine", { who: publisher(document.publisher), date: shortDate(document.fetched_at.slice(0, 10), lang) })}{" "}
+            <a href="#versions" className={LINK}>
+              {t("status.versions")}
+            </a>
+          </Line>
+        ))}
+        {overlaps.pairs.map(([a, b]) => (
+          <Line key={`${a.key}-${b.key}`} tone="clash" icon={CircleAlert}>
+            {t("status.overlapLine", {
+              date: dayMonth(a.date, lang),
+              a: `${courseName(a, lang, a.code)} (${a.start}–${a.end})`,
+              b: `${courseName(b, lang, b.code)} (${b.start}–${b.end})`,
+            })}{" "}
+            <a href={`#day-${a.date}`} className={LINK}>
+              {t("status.show")}
+            </a>
+          </Line>
+        ))}
+        {checkCount > 0 && (
+          <Line tone="warn" icon={TriangleAlert}>
+            {t("status.checkLine", { count: checkCount })}
+          </Line>
+        )}
+        {missing.length > 0 && (
+          <Line tone={verifyCount ? "warn" : "info"} icon={verifyCount ? TriangleAlert : Info}>
+            {t("status.missingLine", { count: missing.length })}
+            {verifyCount > 0 && <> {t("status.missingVerify", { count: verifyCount })}</>}{" "}
+            <a href="#missing" className={LINK}>
+              {t("status.seeList")}
+            </a>
+          </Line>
+        )}
+        {clean && (
+          <Line tone="ok" icon={CircleCheck}>
+            {t("status.okLine")}
+          </Line>
+        )}
+        <div id="versions" className="scroll-mt-20 border-t border-line pt-3">
+          <p className="mb-2 font-semibold">{t("status.versionsTitle")}</p>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+            {documents.map((document) => (
+              <li key={document.id} className="flex flex-wrap items-center gap-x-2">
+                <span className="font-semibold">{publisher(document.publisher)}</span>
+                <span className="text-muted">
+                  {shortDate(document.fetched_at.slice(0, 10), lang)} · {document.is_draft ? t("status.draftWord") : t("status.publishedWord")} ({t("status.latest")})
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-muted">{t("status.versionsNote")}</p>
+        </div>
+      </div>
+    </details>
+  );
+}

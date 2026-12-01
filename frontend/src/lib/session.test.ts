@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { response } from "@/test/factories";
+import { clearSession, loadSession, remainingMs, saveSession, SESSION_MS } from "./session";
+
+const NOW = 1_800_000_000_000;
+
+describe("session", () => {
+  it("keeps the schedule for thirty minutes from login", () => {
+    saveSession(response(), NOW);
+    expect(loadSession(NOW + SESSION_MS - 1)?.data.student_code).toBe("6810200000");
+  });
+
+  it("clears the schedule once the thirty minutes are over", () => {
+    saveSession(response(), NOW);
+    expect(loadSession(NOW + SESSION_MS)).toBeNull();
+    expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
+  it("does not extend the window when the schedule is read again", () => {
+    saveSession(response(), NOW);
+    loadSession(NOW + SESSION_MS - 1000);
+    expect(loadSession(NOW + SESSION_MS + 1)).toBeNull();
+  });
+
+  it("reports the time left", () => {
+    const session = saveSession(response(), NOW);
+    expect(remainingMs(session, NOW + 10 * 60 * 1000)).toBe(20 * 60 * 1000);
+  });
+
+  it("returns nothing when no schedule was saved", () => {
+    expect(loadSession(NOW)).toBeNull();
+  });
+
+  it("drops stored data that is not valid", () => {
+    localStorage.setItem("exam-session", "{not json");
+    expect(loadSession(NOW)).toBeNull();
+    expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
+  it("drops stored data of the wrong shape", () => {
+    localStorage.setItem("exam-session", JSON.stringify({ hello: "world" }));
+    expect(loadSession(NOW)).toBeNull();
+  });
+
+  it("clears on request", () => {
+    saveSession(response(), NOW);
+    clearSession();
+    expect(loadSession(NOW)).toBeNull();
+  });
+
+  it("never stores a password or token", () => {
+    saveSession(response(), NOW);
+    const raw = localStorage.getItem("exam-session") ?? "";
+    expect(raw).not.toMatch(/password|token/i);
+  });
+});

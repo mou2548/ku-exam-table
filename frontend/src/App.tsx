@@ -1,0 +1,78 @@
+import { useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { TopBar } from "@/components/TopBar";
+import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
+import { todayISO } from "@/lib/dates";
+import { clearSession, loadSession, remainingMs, saveSession, type Session } from "@/lib/session";
+import { ExamsPage } from "@/pages/ExamsPage";
+import { LoginPage } from "@/pages/LoginPage";
+
+const TICK_MS = 15_000;
+
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+function currentDay() {
+  if (import.meta.env.DEV) {
+    const override = new URLSearchParams(location.search).get("today");
+    if (override && /^\d{4}-\d{2}-\d{2}$/.test(override)) return override;
+  }
+  return todayISO();
+}
+
+export default function App() {
+  const { t } = useTranslation();
+  const [stored, setStored] = useState<Session | null>(() => loadSession());
+  const now = useNow();
+  const lapsed = stored !== null && remainingMs(stored, now) <= 0;
+  const session = lapsed ? null : stored;
+
+  const login = useMutation({
+    mutationFn: ({ username, password }: { username: string; password: string }) => fetchExams(username, password),
+    onSuccess: (data) => {
+      setStored(saveSession(data));
+    },
+  });
+
+  useEffect(() => {
+    if (lapsed) clearSession();
+  }, [lapsed]);
+
+  const autoLogin = import.meta.env.VITE_DEMO && location.search.includes("autologin");
+  const { mutate } = login;
+  useEffect(() => {
+    if (autoLogin) mutate({ username: "demo", password: "demo" });
+  }, [autoLogin, mutate]);
+
+  function logout() {
+    clearSession();
+    setStored(null);
+    login.reset();
+  }
+
+  const error: ApiErrorKind | null = login.error ? (login.error instanceof ApiError ? login.error.kind : "unknown") : null;
+
+  return (
+    <>
+      {import.meta.env.VITE_DEMO && <p className="bg-surface-2 px-4 py-1 text-center text-[13px] text-muted">{t("demo")}</p>}
+      <TopBar onLogout={session ? logout : undefined} />
+      {session ? (
+        <ExamsPage session={session} now={now} today={currentDay()} onLoginAgain={logout} />
+      ) : (
+        <LoginPage
+          pending={login.isPending}
+          error={error}
+          expired={lapsed}
+          onSubmit={(username, password) => login.mutate({ username, password })}
+        />
+      )}
+    </>
+  );
+}

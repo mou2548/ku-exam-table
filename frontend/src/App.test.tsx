@@ -1,0 +1,125 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { response } from "@/test/factories";
+import { saveSession, SESSION_MS } from "@/lib/session";
+import App from "./App";
+import * as api from "@/lib/api";
+
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  fetchExams: vi.fn(),
+}));
+
+const fetchExams = vi.mocked(api.fetchExams);
+
+function renderApp() {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+async function logIn(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText("Nontri username"), "b6810200000");
+  await user.type(screen.getByLabelText("Password"), "hunter2");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+}
+
+beforeEach(() => {
+  fetchExams.mockReset();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("App", () => {
+  it("starts at the login screen", () => {
+    renderApp();
+    expect(screen.getByRole("heading", { name: "Log in with your Nontri account" })).toBeInTheDocument();
+  });
+
+  it("logs in, shows the schedule and keeps no password", async () => {
+    fetchExams.mockResolvedValue(response());
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    expect(await screen.findByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
+    expect(fetchExams).toHaveBeenCalledWith("b6810200000", "hunter2");
+    expect(localStorage.getItem("exam-session")).not.toContain("hunter2");
+    expect(JSON.stringify(Object.entries(localStorage))).not.toContain("hunter2");
+  });
+
+  it("shows a plain message for a wrong password and keeps the form", async () => {
+    fetchExams.mockImplementation(() => Promise.reject(new api.ApiError("invalid_credentials")));
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent("not accepted");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(screen.getByLabelText("Nontri username")).toHaveValue("b6810200000");
+  });
+
+  it.each([
+    ["login_disabled", "switched off"],
+    ["myku_unavailable", "MyKU is not answering"],
+    ["network", "Could not reach the server"],
+  ] as const)("explains a %s failure", async (kind, text) => {
+    fetchExams.mockImplementation(() => Promise.reject(new api.ApiError(kind)));
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  });
+
+  it("disables the button while logging in", async () => {
+    fetchExams.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    expect(await screen.findByRole("button", { name: "Logging in…" })).toBeDisabled();
+  });
+
+  it("shows the saved schedule straight away on a later visit", () => {
+    saveSession(response());
+    renderApp();
+    expect(screen.getByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
+    expect(fetchExams).not.toHaveBeenCalled();
+  });
+
+  it("does not show a schedule saved more than thirty minutes ago", () => {
+    saveSession(response(), Date.now() - SESSION_MS - 1000);
+    renderApp();
+    expect(screen.getByRole("heading", { name: "Log in with your Nontri account" })).toBeInTheDocument();
+  });
+
+  it("logs out and clears the saved schedule", async () => {
+    saveSession(response());
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    expect(screen.getByRole("heading", { name: "Log in with your Nontri account" })).toBeInTheDocument();
+    expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
+  it("returns to the login screen with a notice when the thirty minutes run out", async () => {
+    vi.useFakeTimers();
+    saveSession(response(), Date.now() - SESSION_MS + 20_000);
+    renderApp();
+    expect(screen.getByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("session ended");
+    expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
+  it("switches the whole page to Thai", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByRole("button", { name: "ไทย" }));
+    expect(screen.getByRole("heading", { name: "เข้าสู่ระบบด้วยบัญชีนนทรี" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("th");
+  });
+});

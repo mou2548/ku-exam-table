@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import { exam } from "@/test/factories";
+import {
+  defaultTerm,
+  findOverlaps,
+  groupExams,
+  needsCheck,
+  nextExam,
+  tintFor,
+  TINTS,
+} from "./exams";
+
+describe("groupExams", () => {
+  it("turns an item into an entry with a clock time and a code", () => {
+    const [entry] = groupExams([exam()]);
+    expect(entry.code).toBe("01419211-67");
+    expect(entry.start).toBe("09:00");
+    expect(entry.end).toBe("11:00");
+    expect(entry.rooms).toEqual(["LH 1 - 331"]);
+  });
+
+  it("leaves the suffix off when the course has none", () => {
+    expect(groupExams([exam({ course_suffix: null })])[0].code).toBe("01419211");
+  });
+
+  it("merges two rooms of the same exam into one entry", () => {
+    const entries = groupExams([
+      exam({ room: "LH 4 - 1002", check_again: true }),
+      exam({ room: "LH 4 - 505", check_again: true }),
+    ]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].rooms).toEqual(["LH 4 - 1002", "LH 4 - 505"]);
+    expect(entries[0].checkAgain).toBe(true);
+  });
+
+  it("does not list the same room twice", () => {
+    const entries = groupExams([exam(), exam()]);
+    expect(entries[0].rooms).toEqual(["LH 1 - 331"]);
+  });
+
+  it("keeps exams of one course on different days apart", () => {
+    const entries = groupExams([exam(), exam({ exam_date: "2027-03-19" })]);
+    expect(entries).toHaveLength(2);
+  });
+
+  it("keeps the flags and handles an entry without a room", () => {
+    const [entry] = groupExams([exam({ room: null, dept_run: true, contact_instructor: true })]);
+    expect(entry.rooms).toEqual([]);
+    expect(entry.deptRun).toBe(true);
+    expect(entry.contactInstructor).toBe(true);
+  });
+
+  it("sorts by date, then start time, then code", () => {
+    const entries = groupExams([
+      exam({ course_id: "01000002", exam_date: "2027-03-18" }),
+      exam({ course_id: "01000003", start_time: "13:00:00", end_time: "15:00:00" }),
+      exam({ course_id: "01000001" }),
+    ]);
+    expect(entries.map((entry) => entry.courseId)).toEqual(["01000001", "01000003", "01000002"]);
+  });
+});
+
+describe("needsCheck", () => {
+  it("is true for a check flag, two rooms or a contact-the-instructor note", () => {
+    expect(needsCheck(groupExams([exam({ check_again: true })])[0])).toBe(true);
+    expect(needsCheck(groupExams([exam(), exam({ room: "LH 2" })])[0])).toBe(true);
+    expect(needsCheck(groupExams([exam({ contact_instructor: true })])[0])).toBe(true);
+  });
+
+  it("is false for a plain exam", () => {
+    expect(needsCheck(groupExams([exam()])[0])).toBe(false);
+  });
+});
+
+describe("findOverlaps", () => {
+  const morning = exam({ course_id: "01000001", start_time: "09:00:00", end_time: "12:00:00" });
+
+  it("finds exams on the same day whose times overlap", () => {
+    const entries = groupExams([
+      morning,
+      exam({ course_id: "01000002", start_time: "11:00:00", end_time: "13:00:00" }),
+    ]);
+    const { pairs, keys } = findOverlaps(entries);
+    expect(pairs).toHaveLength(1);
+    expect(keys.size).toBe(2);
+  });
+
+  it("does not count exams that only touch", () => {
+    const entries = groupExams([
+      morning,
+      exam({ course_id: "01000002", start_time: "12:00:00", end_time: "14:00:00" }),
+    ]);
+    expect(findOverlaps(entries).pairs).toHaveLength(0);
+  });
+
+  it("ignores exams on different days", () => {
+    const entries = groupExams([morning, exam({ course_id: "01000002", exam_date: "2027-03-18" })]);
+    expect(findOverlaps(entries).pairs).toHaveLength(0);
+  });
+
+  it("does not count a course against itself, such as two listed rooms", () => {
+    const entries = groupExams([exam({ room: "A" }), exam({ room: "B" })]);
+    expect(findOverlaps(entries).pairs).toHaveLength(0);
+  });
+
+  it("reports three mutually overlapping exams as three pairs", () => {
+    const entries = groupExams(
+      ["01000001", "01000002", "01000003"].map((id) =>
+        exam({ course_id: id, start_time: "09:00:00", end_time: "11:00:00" }),
+      ),
+    );
+    expect(findOverlaps(entries).pairs).toHaveLength(3);
+  });
+});
+
+describe("nextExam", () => {
+  const entries = groupExams([
+    exam({ course_id: "01000001", exam_date: "2027-03-15" }),
+    exam({ course_id: "01000002", exam_date: "2027-03-17" }),
+  ]);
+
+  it("is the first exam from today on, today included", () => {
+    expect(nextExam(entries, "2027-03-17")?.courseId).toBe("01000002");
+    expect(nextExam(entries, "2027-03-16")?.courseId).toBe("01000002");
+  });
+
+  it("is nothing once every exam has passed", () => {
+    expect(nextExam(entries, "2027-04-01")).toBeUndefined();
+  });
+});
+
+describe("defaultTerm", () => {
+  const byType = (midterm: string[], final: string[]) => ({
+    midterm: groupExams(midterm.map((date) => exam({ exam_date: date, exam_type: "midterm" }))),
+    final: groupExams(final.map((date) => exam({ exam_date: date }))),
+  });
+
+  it("opens the midterm while it still has an exam ahead", () => {
+    expect(defaultTerm(byType(["2027-01-12"], ["2027-03-17"]), "2027-01-10")).toBe("midterm");
+  });
+
+  it("moves to the final once the midterm is over", () => {
+    expect(defaultTerm(byType(["2027-01-12"], ["2027-03-17"]), "2027-02-01")).toBe("final");
+  });
+
+  it("opens the final when only a final exists", () => {
+    expect(defaultTerm(byType([], ["2027-03-17"]), "2027-04-01")).toBe("final");
+  });
+
+  it("opens the midterm when everything is over but only a midterm exists", () => {
+    expect(defaultTerm(byType(["2027-01-12"], []), "2027-04-01")).toBe("midterm");
+  });
+});
+
+describe("tintFor", () => {
+  it("gives a course the same tint every time", () => {
+    expect(tintFor("01419211")).toBe(tintFor("01419211"));
+  });
+
+  it("only ever uses the cool tints", () => {
+    for (const id of ["01419211", "01204321", "01355208", "01123111", "01005101"]) {
+      expect(TINTS).toContain(tintFor(id));
+    }
+  });
+});

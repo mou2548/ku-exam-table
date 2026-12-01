@@ -1,0 +1,84 @@
+import type { DocumentItem, ExamItem, ExamsResponse, MissingItem } from "@/lib/types";
+
+/* Sample data for the demo mode (VITE_DEMO=1). Names, rooms and dates are invented. */
+
+type Row = [
+  course: string,
+  suffix: string,
+  en: string,
+  th: string,
+  section: string,
+  type: string,
+  date: string,
+  from: string,
+  to: string,
+  room: string | null,
+  doc: number,
+  flags?: Partial<ExamItem>,
+];
+
+const final: Row[] = [
+  ["01204321", "65", "Computer Networks", "เครือข่ายคอมพิวเตอร์", "1", "Lecture", "2027-03-15", "09:00", "12:00", "E11-S603", 2],
+  ["01204437", "65", "Computer System Security", "ความมั่นคงของระบบคอมพิวเตอร์", "1", "Lecture", "2027-03-15", "13:00", "16:00", "E11-S604", 2],
+  ["01403111", "67", "General Chemistry", "เคมีทั่วไป", "12", "Lecture", "2027-03-15", "14:30", "16:30", "LH 3 - 303", 1],
+  ["01419211", "67", "Calculus I", "แคลคูลัส 1", "2", "Lecture", "2027-03-17", "09:00", "11:00", "LH 4 - 1002", 1, { check_again: true }],
+  ["01419211", "67", "Calculus I", "แคลคูลัส 1", "2", "Lecture", "2027-03-17", "09:00", "11:00", "LH 4 - 505", 1, { check_again: true }],
+  ["01355208", "67", "Reading Skills", "ทักษะการอ่าน", "2", "Lecture", "2027-03-18", "12:00", "14:00", null, 1, { dept_run: true }],
+  ["01402313", "67", "Biochemistry", "ชีวเคมี", "1", "Lecture", "2027-03-19", "14:30", "16:30", "LH 4 - 506", 1, { check_again: true }],
+  ["01123111", "67", "Physics Laboratory", "ปฏิบัติการฟิสิกส์", "11", "Laboratory", "2027-03-22", "09:00", "11:00", null, 1, { contact_instructor: true }],
+  ["01417112", "67", "Calculus II", "แคลคูลัส 2", "1", "Lecture", "2027-03-23", "12:00", "14:00", "SC 45 - 301", 1],
+];
+
+const midterm: Row[] = [
+  ["01204321", "65", "Computer Networks", "เครือข่ายคอมพิวเตอร์", "1", "Lecture", "2027-01-09", "08:00", "11:00", "E11-S603", 4],
+  ["01419211", "67", "Calculus I", "แคลคูลัส 1", "2", "Lecture", "2027-01-11", "09:00", "11:00", "LH 1 - 331", 3],
+  ["01403111", "67", "General Chemistry", "เคมีทั่วไป", "12", "Lecture", "2027-01-12", "14:30", "16:30", "LH 3 - 303", 3],
+  ["01417112", "67", "Calculus II", "แคลคูลัส 2", "1", "Lecture", "2027-01-14", "12:00", "14:00", "SC 45 - 301", 3],
+  ["01204437", "65", "Computer System Security", "ความมั่นคงของระบบคอมพิวเตอร์", "1", "Lecture", "2027-01-15", "16:00", "19:00", "E11-S604", 4],
+];
+
+function toItem(type: "midterm" | "final", row: Row): ExamItem {
+  const [course, suffix, en, th, section, sectionType, date, from, to, room, doc, flags] = row;
+  return {
+    course_id: course,
+    course_suffix: suffix,
+    name_en: en,
+    name_th: th,
+    exam_type: type,
+    section_code: section,
+    section_type: sectionType,
+    exam_date: date,
+    start_time: `${from}:00`,
+    end_time: `${to}:00`,
+    room,
+    building: null,
+    dept_run: false,
+    online_in_room: false,
+    contact_instructor: false,
+    check_again: false,
+    document_id: doc,
+    ...flags,
+  };
+}
+
+const missing: MissingItem[] = [
+  { course_id: "01101371", course_suffix: "67", name_en: "Statistics for Life Sciences", name_th: "สถิติสำหรับวิทยาศาสตร์ชีวภาพ", exam_type: "final", needs_check: true },
+  { course_id: "01005101", course_suffix: "67", name_en: "Thai for Communication", name_th: "ภาษาไทยเพื่อการสื่อสาร", exam_type: "final", needs_check: false },
+];
+
+const documents: DocumentItem[] = [
+  { id: 1, exam_type: "final", publisher: "registrar", version_label: null, is_draft: true, fetched_at: "2026-11-28T10:00:00Z" },
+  { id: 2, exam_type: "final", publisher: "eng", version_label: null, is_draft: false, fetched_at: "2026-12-01T09:00:00Z" },
+  { id: 3, exam_type: "midterm", publisher: "registrar", version_label: null, is_draft: false, fetched_at: "2026-11-20T10:00:00Z" },
+  { id: 4, exam_type: "midterm", publisher: "eng", version_label: null, is_draft: false, fetched_at: "2026-11-24T10:00:00Z" },
+];
+
+export function sampleResponse(): ExamsResponse {
+  return {
+    student_code: "6800000000",
+    term: "2569/2",
+    exams: [...midterm.map((row) => toItem("midterm", row)), ...final.map((row) => toItem("final", row))],
+    missing,
+    documents,
+  };
+}
