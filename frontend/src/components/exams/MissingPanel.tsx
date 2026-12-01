@@ -1,12 +1,19 @@
-import { Info, TriangleAlert } from "lucide-react";
+import { Info, Plus, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
+import { Button } from "@/components/ui/button";
 import type { Lang } from "@/lib/dates";
 import { courseCode, tintFor } from "@/lib/exams";
 import { courseName } from "@/lib/names";
 import type { MissingItem } from "@/lib/types";
 
-export function MissingPanel({ items, lang }: { items: MissingItem[]; lang: Lang }) {
+interface Props {
+  items: MissingItem[];
+  lang: Lang;
+  onAdd?: (item: MissingItem) => void;
+}
+
+export function MissingPanel({ items, lang, onAdd }: Props) {
   const { t } = useTranslation();
   if (!items.length) return null;
   return (
@@ -21,23 +28,31 @@ export function MissingPanel({ items, lang }: { items: MissingItem[]; lang: Lang
       {items.map((item) => {
         const code = courseCode(item.course_id, item.course_suffix);
         return (
-          <div key={code} className="flex flex-col gap-1 border-t border-line px-4 py-3 first:border-t-0">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <CourseChip code={code} tint={tintFor(item.course_id)} />
-              <span className="font-semibold">
-                {courseName({ nameEn: item.name_en, nameTh: item.name_th }, lang, code)}
-              </span>
+          <div key={code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-4 py-3 first:border-t-0">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <CourseChip code={code} tint={tintFor(item.course_id)} />
+                <span className="font-semibold">
+                  {courseName({ nameEn: item.name_en, nameTh: item.name_th }, lang, code)}
+                </span>
+              </div>
+              {item.needs_check ? (
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-warn-ink">
+                  <TriangleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                  {t("missing.verify")}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2 text-sm text-muted">
+                  <Info className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                  {t("missing.notFound")}
+                </span>
+              )}
             </div>
-            {item.needs_check ? (
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-warn-ink">
-                <TriangleAlert className="size-4" strokeWidth={1.75} aria-hidden />
-                {t("missing.verify")}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-2 text-sm text-muted">
-                <Info className="size-4" strokeWidth={1.75} aria-hidden />
-                {t("missing.notFound")}
-              </span>
+            {onAdd && (
+              <Button variant="ghost" onClick={() => onAdd(item)} aria-label={`${t("missing.add")}: ${code}`}>
+                <Plus className="size-5" strokeWidth={1.75} aria-hidden />
+                {t("missing.add")}
+              </Button>
             )}
           </div>
         );

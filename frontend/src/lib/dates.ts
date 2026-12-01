@@ -36,6 +36,9 @@ export const weekdayDayMonth = (iso: string, lang: Lang) =>
 export const weekdayShort = (iso: string, lang: Lang) =>
   formatDate(iso, lang, { weekday: "short" });
 
+export const monthName = (iso: string, lang: Lang) =>
+  formatDate(iso, lang, { month: "long", year: "numeric" });
+
 export function clockTime(value: string) {
   return value.slice(0, 5);
 }

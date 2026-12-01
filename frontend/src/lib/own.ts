@@ -1,6 +1,6 @@
 import { clockTime, minutes } from "./dates";
-import type { ExamEntry } from "./exams";
-import type { ExamType } from "./types";
+import { tintFor, type ExamEntry } from "./exams";
+import type { ExamType, MissingItem } from "./types";
 
 const KEY = "own-exams";
 
@@ -15,6 +15,8 @@ export interface OwnExam {
   end: string;
   room: string;
   note: string;
+  courseId?: string;
+  suffix?: string | null;
 }
 
 export type OwnExamDraft = Omit<OwnExam, "id" | "term">;
@@ -59,6 +61,8 @@ function isOwnExam(value: unknown): value is OwnExam {
   const strings = ["id", "term", "title", "code", "date", "start", "end", "room", "note"];
   if (!strings.every((key) => typeof item[key] === "string")) return false;
   if (item.examType !== "midterm" && item.examType !== "final") return false;
+  if (item.courseId !== undefined && typeof item.courseId !== "string") return false;
+  if (item.suffix !== undefined && item.suffix !== null && typeof item.suffix !== "string") return false;
   const draft = item as unknown as OwnExam;
   return Object.keys(validateDraft(draft)).length === 0;
 }
@@ -87,8 +91,8 @@ export function ownToEntry(exam: OwnExam): ExamEntry {
   const code = exam.code.trim();
   return {
     key: `own-${exam.id}`,
-    courseId: `own-${exam.id}`,
-    suffix: null,
+    courseId: exam.courseId ?? `own-${exam.id}`,
+    suffix: exam.suffix ?? null,
     code,
     nameEn: exam.title.trim(),
     nameTh: exam.title.trim(),
@@ -104,9 +108,19 @@ export function ownToEntry(exam: OwnExam): ExamEntry {
     contactInstructor: false,
     checkAgain: false,
     documentIds: [],
-    tint: "slate",
+    tint: exam.courseId ? tintFor(exam.courseId) : "slate",
     own: true,
     note: exam.note.trim(),
     ownId: exam.id,
   };
+}
+
+export function coversMissing(own: OwnExam[], item: MissingItem, term: string) {
+  return own.some(
+    (exam) =>
+      exam.term === term &&
+      exam.examType === item.exam_type &&
+      exam.courseId === item.course_id &&
+      (exam.suffix ?? null) === item.course_suffix,
+  );
 }

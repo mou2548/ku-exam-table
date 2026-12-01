@@ -167,7 +167,17 @@
       "required": "This is required.",
       "invalid": "This is not a valid value.",
       "order": "The end must be after the start."
-    }
+    },
+    "chooseDate": "Choose a date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "pickTime": "Pick a time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "usualSlots": "Usual times",
+    "addDateTitle": "Add the exam date and time",
+    "manual": "Add another exam",
+    "forCourse": "Course"
   },
   "ics": {
     "name": "{{type}} exams {{term}}",

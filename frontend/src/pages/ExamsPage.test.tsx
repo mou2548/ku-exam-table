@@ -154,8 +154,10 @@ describe("ExamsPage", () => {
       show();
       await user.click(screen.getByRole("button", { name: "Add your own exam" }));
       await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
-      await user.type(screen.getByLabelText("Date"), "2027-03-20");
+      await user.click(screen.getByRole("button", { name: /^Date/ }));
+      await user.click(screen.getByRole("button", { name: "Saturday, 20 March 2027" }));
       await user.type(screen.getByLabelText("Starts"), "09:00");
+      await user.clear(screen.getByLabelText("Ends"));
       await user.type(screen.getByLabelText("Ends"), "10:00");
       await user.click(screen.getByRole("button", { name: "Add exam" }));
       const day = document.getElementById("day-2027-03-20")!;
@@ -163,6 +165,30 @@ describe("ExamsPage", () => {
       expect(within(day).getByText("Added by you")).toBeInTheDocument();
       expect(loadOwnExams()).toHaveLength(1);
       expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    });
+
+    it("offers to add a date to a course that has no exam, then moves it into the list", async () => {
+      const user = userEvent.setup();
+      show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
+      expect(screen.getByText("Thai for Communication")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
+      expect(screen.getByRole("form", { name: "Add the exam date and time" })).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /^Date/ }));
+      await user.click(screen.getByRole("button", { name: "Saturday, 20 March 2027" }));
+      await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      const day = document.getElementById("day-2027-03-20")!;
+      expect(within(day).getByText("Thai for Communication")).toBeInTheDocument();
+      expect(within(day).getByText("01005101-67")).toBeInTheDocument();
+      expect(document.getElementById("missing")).toBeNull();
+      expect(loadOwnExams()[0]).toMatchObject({ courseId: "01005101", suffix: "67", examType: "final" });
+    });
+
+    it("keeps a course in the missing list until its date is added", () => {
+      saveOwnExams([{ ...mine, courseId: "01005101", suffix: "67" }]);
+      show(response({ missing: [missing({ course_id: "01005101", course_suffix: "67" }), missing({ course_id: "01005999", course_suffix: "67", name_en: "Other course" })] }));
+      expect(screen.getByText("Other course")).toBeInTheDocument();
+      expect(within(document.getElementById("missing")!).queryByText("Thai for Communication")).not.toBeInTheDocument();
     });
 
     it("shows a saved exam of this term with its room and note", () => {

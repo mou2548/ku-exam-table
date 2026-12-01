@@ -6,7 +6,7 @@ import { DayPanel } from "@/components/exams/DayPanel";
 import { DownloadButton } from "@/components/exams/DownloadButton";
 import { MissingPanel } from "@/components/exams/MissingPanel";
 import { NextExam } from "@/components/exams/NextExam";
-import { OwnExamForm } from "@/components/exams/OwnExamForm";
+import { OwnExamForm, type Prefill } from "@/components/exams/OwnExamForm";
 import { StatusPanel } from "@/components/exams/StatusPanel";
 import { TermToggle } from "@/components/exams/TermToggle";
 import { Footer } from "@/components/Footer";
@@ -15,9 +15,11 @@ import { Button } from "@/components/ui/button";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
 import { defaultTerm, findOverlaps, groupExams, nextExam, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
-import { loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
+import { coversMissing, loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
 import type { Session } from "@/lib/session";
-import type { ExamType } from "@/lib/types";
+import { courseCode } from "@/lib/exams";
+import { courseName } from "@/lib/names";
+import type { ExamType, MissingItem } from "@/lib/types";
 
 interface Props {
   session: Session;
@@ -46,7 +48,7 @@ export function ExamsPage({ session, today }: Props) {
   const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
 
   const [own, setOwn] = useState<OwnExam[]>(loadOwnExams);
-  const [form, setForm] = useState<{ id: string | null } | null>(() =>
+  const [form, setForm] = useState<{ id: string | null; prefill?: Prefill } | null>(() =>
     import.meta.env.DEV && new URLSearchParams(location.search).get("form") === "new" ? { id: null } : null,
   );
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
@@ -62,6 +64,10 @@ export function ExamsPage({ session, today }: Props) {
   );
 
   useEffect(() => {
+    if (form) document.getElementById("own-form")?.scrollIntoView({ block: "start" });
+  }, [form]);
+
+  useEffect(() => {
     if (!pendingScroll.current) return;
     document.getElementById(`day-${pendingScroll.current}`)?.scrollIntoView({ block: "start" });
     pendingScroll.current = null;
@@ -70,6 +76,19 @@ export function ExamsPage({ session, today }: Props) {
   function commit(next: OwnExam[]) {
     setOwn(next);
     saveOwnExams(next);
+  }
+
+  function addForCourse(item: MissingItem) {
+    setForm({
+      id: null,
+      prefill: {
+        courseId: item.course_id,
+        suffix: item.course_suffix,
+        code: courseCode(item.course_id, item.course_suffix),
+        title: courseName({ nameEn: item.name_en, nameTh: item.name_th }, lang, item.course_id),
+        examType: item.exam_type,
+      },
+    });
   }
 
   function saveOwn(draft: OwnExamDraft) {
@@ -89,7 +108,7 @@ export function ExamsPage({ session, today }: Props) {
   const days = [...new Set(current.map((entry) => entry.date))];
   const documents = data.documents.filter((document) => document.exam_type === type);
   const selectedHere = selected.filter((document) => document.exam_type === type);
-  const missing = visibleMissing(data.missing, selectedHere);
+  const missing = visibleMissing(data.missing, selectedHere).filter((item) => !coversMissing(own, item, data.term));
   const draftIds = new Set(selectedHere.filter((document) => document.is_draft).map((document) => document.id));
   const typeLabel = t(`exams.${type}`).toLowerCase();
   const download = { entries: current, term: data.term, type, lang, draftIds };
@@ -137,8 +156,12 @@ export function ExamsPage({ session, today }: Props) {
         </div>
         {form && (
           <OwnExamForm
-            key={form.id ?? "new"}
+            key={form.id ?? form.prefill?.courseId ?? "new"}
             initial={editing}
+            prefill={form.prefill}
+            today={today}
+            monthHint={current[0]?.date ?? today}
+            lang={lang}
             defaultType={type}
             onSave={saveOwn}
             onCancel={() => setForm(null)}
@@ -186,7 +209,7 @@ export function ExamsPage({ session, today }: Props) {
             onDeleteOwn={(id) => commit(own.filter((item) => item.id !== id))}
           />
         ))}
-        <MissingPanel items={missing} lang={lang} />
+        <MissingPanel items={missing} lang={lang} onAdd={addForCourse} />
         </div>
         </div>
       </main>
