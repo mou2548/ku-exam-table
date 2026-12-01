@@ -7,7 +7,7 @@ from pydantic import BaseModel, SecretStr
 from app.myku.client import MyKUAuthError, MyKUError
 from app.myku.models import MyKUPayloadError
 
-DEFAULT_LOGIN_URL = "https://myapi.ku.th/auth/login"
+DEFAULT_LOGIN_URL = "https://my.ku.th/myku/api/v2/user-login/login"
 REQUEST_TIMEOUT_SECONDS = 20
 REJECTED_STATUSES = (400, 401, 403)
 
