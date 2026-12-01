@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Schedule: design preview</title>
+<style>
+@font-face { font-family: "Sarabun"; font-weight: 400; font-display: swap; src: url("assets/fonts/sarabun-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-weight: 400; font-display: swap; src: url("assets/fonts/sarabun-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-weight: 500; font-display: swap; src: url("assets/fonts/sarabun-thai-500-normal.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-weight: 500; font-display: swap; src: url("assets/fonts/sarabun-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-weight: 600; font-display: swap; src: url("assets/fonts/sarabun-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-weight: 600; font-display: swap; src: url("assets/fonts/sarabun-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-weight: 700; font-display: swap; src: url("assets/fonts/sarabun-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-weight: 700; font-display: swap; src: url("assets/fonts/sarabun-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+
+:root {
+  --bg: #f4f5f6;
+  --surface: #ffffff;
+  --surface-2: #f8f8f6;
+  --line: #e2e3e0;
+  --line-strong: #c9cac4;
+  --text: #17140c;
+  --muted: #55524a;
+  --accent: #fbc02d;
+  --accent-ink: #1a1400;
+  --accent-text: #6b4e00;
+  --accent-tint: #fff2bf;
+  --focus: #1a1400;
+  --warn-bg: #fde7d3;
+  --warn-line: #e0a06b;
+  --warn-ink: #7d3400;
+  --clash-bg: #fde4e4;
+  --clash-line: #e59a9a;
+  --clash-ink: #8f1717;
+  --note-bg: #ebecea;
+  --shadow: 0 1px 2px rgb(23 20 12 / 0.06), 0 2px 8px rgb(23 20 12 / 0.04);
+
+  --t-blue-bg: #e0eaff;   --t-blue-ink: #1d4ca3;
+  --t-sky-bg: #d9eef9;    --t-sky-ink: #0b5a80;
+  --t-teal-bg: #d6f0ef;   --t-teal-ink: #0d5a58;
+  --t-indigo-bg: #e4e6fb; --t-indigo-ink: #3a3fa0;
+  --t-violet-bg: #ebe5fb; --t-violet-ink: #51348c;
+  --t-slate-bg: #e6eaf0;  --t-slate-ink: #3b4659;
+
+  --topbar-h: 56px;
+  --tabbar-h: 60px;
+}
+:root[data-theme="dark"] {
+  --bg: #14120b; --surface: #1d1a11; --surface-2: #252118; --line: #37321f; --line-strong: #4a4430;
+  --text: #f6f1e2; --muted: #b8b098; --note-bg: #201d13;
+  --accent: #ffd23f; --accent-ink: #1a1400; --accent-text: #ffd23f; --accent-tint: #3a3110; --focus: #ffd23f;
+  --warn-bg: #3d2511; --warn-line: #86512b; --warn-ink: #ffbf94;
+  --clash-bg: #3c1d1b; --clash-line: #7d3a35; --clash-ink: #ffb8b0;
+  --shadow: none;
+  --t-blue-bg: #1c2b4d;   --t-blue-ink: #a9c4ff;
+  --t-sky-bg: #123347;    --t-sky-ink: #9bd6f2;
+  --t-teal-bg: #123231;   --t-teal-ink: #85ddd9;
+  --t-indigo-bg: #23284d; --t-indigo-ink: #b6bbff;
+  --t-violet-bg: #2b2348; --t-violet-ink: #c9b8ff;
+  --t-slate-bg: #252c38;  --t-slate-ink: #bcc6d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #14120b; --surface: #1d1a11; --surface-2: #252118; --line: #37321f; --line-strong: #4a4430;
+    --text: #f6f1e2; --muted: #b8b098; --note-bg: #201d13;
+    --accent: #ffd23f; --accent-ink: #1a1400; --accent-text: #ffd23f; --accent-tint: #3a3110; --focus: #ffd23f;
+    --warn-bg: #3d2511; --warn-line: #86512b; --warn-ink: #ffbf94;
+    --clash-bg: #3c1d1b; --clash-line: #7d3a35; --clash-ink: #ffb8b0;
+    --shadow: none;
+    --t-blue-bg: #1c2b4d;   --t-blue-ink: #a9c4ff;
+    --t-sky-bg: #123347;    --t-sky-ink: #9bd6f2;
+    --t-teal-bg: #123231;   --t-teal-ink: #85ddd9;
+    --t-indigo-bg: #23284d; --t-indigo-ink: #b6bbff;
+    --t-violet-bg: #2b2348; --t-violet-ink: #c9b8ff;
+    --t-slate-bg: #252c38;  --t-slate-ink: #bcc6d6;
+  }
+}
+/* preview-only accent alternatives */
+:root[data-accent="blue"] { --accent: #1a5bd1; --accent-ink: #fff; --accent-text: #1a5bd1; --accent-tint: #e6eeff; --focus: #1a5bd1; }
+:root[data-accent="green"] { --accent: #0e7a43; --accent-ink: #fff; --accent-text: #0e7a43; --accent-tint: #e0f3e8; --focus: #0e7a43; }
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="blue"]:not([data-theme]) { --accent: #6ea0ff; --accent-ink: #0b1220; --accent-text: #6ea0ff; --accent-tint: #1c2b4a; --focus: #8db3ff; }
+  :root[data-accent="green"]:not([data-theme]) { --accent: #52c685; --accent-ink: #06150d; --accent-text: #52c685; --accent-tint: #163a27; --focus: #7ddba3; }
+}
+:root[data-accent="blue"][data-theme="dark"] { --accent: #6ea0ff; --accent-ink: #0b1220; --accent-text: #6ea0ff; --accent-tint: #1c2b4a; --focus: #8db3ff; }
+:root[data-accent="green"][data-theme="dark"] { --accent: #52c685; --accent-ink: #06150d; --accent-text: #52c685; --accent-tint: #163a27; --focus: #7ddba3; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Sarabun", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px; line-height: 1.55;
+  caret-color: var(--accent-text); accent-color: var(--accent);
+  scrollbar-color: var(--line-strong) transparent;
+}
+::selection { background: var(--accent); color: var(--accent-ink); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.num { font-variant-numeric: tabular-nums; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+.preview-note { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--note-bg); color: var(--muted); font-size: 13px; padding: 4px 12px; border-bottom: 1px solid var(--line); }
+.swatch { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line-strong); padding: 0; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
+.swatches { display: inline-flex; gap: 8px; }
+
+/* ---------- top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-in { max-width: 900px; margin: 0 auto; height: var(--topbar-h); padding: 0 16px; display: flex; align-items: center; gap: 20px; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+.brand::before { content: ""; width: 14px; height: 14px; border-radius: 4px; background: var(--accent); }
+.nav { display: none; gap: 4px; }
+.nav button { border: 0; background: none; padding: 8px 14px; border-radius: 8px; color: var(--muted); font-weight: 500; display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.nav button:hover { background: var(--surface-2); color: var(--text); }
+.nav button[aria-current="page"] { background: var(--accent-tint); color: var(--accent-text); }
+.topbar-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.seg { display: inline-flex; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.seg button { border: 0; background: none; padding: 6px 14px; border-radius: 7px; color: var(--muted); font-weight: 500; min-height: 40px; }
+.seg button[aria-pressed="true"] { background: var(--accent-tint); color: var(--text); font-weight: 700; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.seg.small button { padding: 3px 10px; min-height: 36px; font-size: 14px; }
+.icon-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; color: var(--muted); }
+.icon-btn:hover { color: var(--text); border-color: var(--line-strong); }
+.icon-btn span { display: none; }
+
+/* ---------- page ---------- */
+main { max-width: 900px; margin: 0 auto; padding: 20px 16px calc(var(--tabbar-h) + 28px); }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
+.page-head h1 { font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+.page-head .sub { color: var(--muted); margin-top: 2px; }
+.session { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; text-decoration: none; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-ghost { background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+.only-desktop { display: none; }
+.cta-row { margin-bottom: 14px; }
+.cta-row .btn { width: 100%; }
+.toolbar { margin-bottom: 14px; }
+
+/* next exam */
+.next { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--accent-tint); border: 1px solid var(--line-strong); text-decoration: none; margin-bottom: 12px; }
+.next .icon { margin-top: 2px; color: var(--accent-text); }
+.next b { font-weight: 700; }
+.next .t { font-variant-numeric: tabular-nums; }
+
+/* status */
+.status { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.status > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; border-radius: 12px; min-height: 48px; }
+.status > summary::-webkit-details-marker { display: none; }
+.status > summary .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.status > summary .chev { color: var(--muted); transition: transform 0.15s ease-out; }
+.status[open] > summary .chev { transform: rotate(180deg); }
+.status-body { border-top: 1px solid var(--line); padding: 6px 14px 14px; display: flex; flex-direction: column; }
+.line { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.line:first-child { border-top: 0; }
+.line .icon { margin-top: 2px; }
+.line.clash .icon { color: var(--clash-ink); }
+.line.warn .icon { color: var(--warn-ink); }
+.line.info .icon { color: var(--muted); }
+.line a { font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+.versions { display: flex; flex-wrap: wrap; gap: 10px 16px; padding-top: 4px; }
+.vsel { display: flex; flex-direction: column; gap: 4px; min-width: 200px; flex: 1; }
+.vsel label { font-weight: 600; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.vsel select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); width: 100%; }
+
+.chip-s { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid; line-height: 1.4; white-space: nowrap; }
+.chip-s .icon { width: 15px; height: 15px; }
+.chip-s.clash, .badge.clash { background: var(--clash-bg); border-color: var(--clash-line); color: var(--clash-ink); }
+.chip-s.warn, .badge.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+.chip-s.info, .badge.neutral { background: var(--surface-2); border-color: var(--line-strong); color: var(--muted); }
+.chip-s.ok { background: var(--surface-2); border-color: var(--line-strong); color: var(--muted); }
+
+.banner { display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid; margin-bottom: 14px; align-items: flex-start; }
+.banner .icon { margin-top: 2px; }
+.banner .grow { flex: 1; }
+.banner.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+.banner .btn { min-height: 40px; padding: 0 14px; background: var(--surface); border-color: var(--warn-line); color: var(--text); margin-top: 8px; }
+
+/* ---------- calendar ---------- */
+.cal { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); margin-bottom: 14px; overflow: clip; }
+.cal-head, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-head { background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.cal-head span { padding: 8px 6px; text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cal-week + .cal-week { border-top: 1px solid var(--line); }
+.cal-cell { text-decoration: none; min-height: 68px; padding: 6px; border: 0; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; color: var(--text); }
+.cal-cell:first-child { border-left: 0; }
+.cal-cell.empty { color: var(--muted); }
+.cal-cell.has:hover { background: var(--surface-2); }
+.cal-cell.past { opacity: 0.55; }
+.cal-cell .d { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; align-self: flex-start; min-width: 22px; text-align: center; border-radius: 999px; padding: 0 5px; }
+.cal-cell.empty .d { font-weight: 400; }
+.cal-cell.today .d { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.cal-items { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.dot { width: 10px; height: 10px; border-radius: 3px; background: var(--ti); display: block; }
+.marks { display: flex; gap: 3px; }
+.marks .icon { width: 13px; height: 13px; }
+.marks .clash { color: var(--clash-ink); }
+.marks .warn { color: var(--warn-ink); }
+.chip { display: none; align-items: center; justify-content: space-between; gap: 4px; border-radius: 5px; background: var(--tb); color: var(--ti); font-size: 12px; font-weight: 600; line-height: 1.35; padding: 2px 6px; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; width: 100%; }
+.chip .txt { overflow: hidden; text-overflow: ellipsis; }
+.chip .icon { width: 13px; height: 13px; }
+.chip .icon.clash { color: var(--clash-ink); }
+.chip .icon.warn { color: var(--warn-ink); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.cal-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.cal-legend .icon { width: 15px; height: 15px; }
+.cal-legend .clash { color: var(--clash-ink); }
+.cal-legend .warn { color: var(--warn-ink); }
+.today-pill { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
+
+/* ---------- day panels ---------- */
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); margin-bottom: 14px; overflow: clip; scroll-margin-top: calc(var(--topbar-h) + 12px); }
+.day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line); position: sticky; top: var(--topbar-h); z-index: 5; }
+.day-head h2 { font-size: 16px; font-weight: 700; }
+.day-head span { color: var(--muted); font-size: 14px; }
+.day.past .day-head h2 { color: var(--muted); font-weight: 600; }
+.exams { list-style: none; margin: 0; padding: 0; }
+.exam { padding: 14px 16px; display: grid; gap: 8px 16px; grid-template-columns: auto 1fr; grid-template-areas: "when where" "what what"; border-top: 1px solid var(--line); }
+.exam:first-child { border-top: 0; }
+.exam.clash { background: color-mix(in srgb, var(--clash-bg) 45%, var(--surface)); }
+.exam.check { background: color-mix(in srgb, var(--warn-bg) 45%, var(--surface)); }
+.day.past .exam { opacity: 0.62; }
+.when { grid-area: when; display: flex; flex-direction: column; line-height: 1.15; }
+.when .start { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.when .end { font-size: 14px; color: var(--muted); margin-top: 3px; }
+.where { grid-area: where; justify-self: end; text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+.room { display: inline-flex; gap: 6px; align-items: center; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.room .icon { width: 18px; height: 18px; color: var(--muted); }
+.what { grid-area: what; display: flex; flex-direction: column; gap: 6px; }
+.course { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.code { font-weight: 600; font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--tb); color: var(--ti); font-variant-numeric: tabular-nums; }
+.name { font-weight: 600; }
+.meta { color: var(--muted); font-size: 14px; }
+.note { font-size: 14px; color: var(--text); }
+.exam.check .note { color: var(--warn-ink); font-weight: 500; }
+.flags { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid; line-height: 1.4; }
+.badge .icon { width: 15px; height: 15px; }
+.badge.next-b { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); padding-left: 10px; }
+.exam.clash .badge.neutral, .exam.check .badge.neutral { background: var(--surface); }
+.exam.check .badge.warn { background: var(--surface); }
+
+.t-blue { --tb: var(--t-blue-bg); --ti: var(--t-blue-ink); }
+.t-sky { --tb: var(--t-sky-bg); --ti: var(--t-sky-ink); }
+.t-teal { --tb: var(--t-teal-bg); --ti: var(--t-teal-ink); }
+.t-indigo { --tb: var(--t-indigo-bg); --ti: var(--t-indigo-ink); }
+.t-violet { --tb: var(--t-violet-bg); --ti: var(--t-violet-ink); }
+.t-slate { --tb: var(--t-slate-bg); --ti: var(--t-slate-ink); }
+
+.missing .row { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.missing .row:first-child { border-top: 0; }
+.missing .state { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.missing .state.warn { color: var(--warn-ink); font-weight: 600; }
+.missing .state .icon { width: 16px; height: 16px; }
+
+footer.site { max-width: 900px; margin: 0 auto; padding: 0 16px calc(var(--tabbar-h) + 28px); color: var(--muted); font-size: 14px; }
+footer.site strong { color: var(--text); font-weight: 600; }
+
+/* ---------- tab bar (phone) ---------- */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; height: var(--tabbar-h); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.tabbar button[aria-current="page"] { color: var(--accent-text); font-weight: 700; }
+
+/* ---------- login ---------- */
+.login { min-height: calc(100vh - 28px); display: flex; flex-direction: column; align-items: center; padding: 40px 16px 24px; gap: 20px; }
+.login-top { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; }
+.login .panel { width: 100%; max-width: 400px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.login h1 { font-size: 22px; line-height: 1.3; margin-bottom: 4px; }
+.login .lead { color: var(--muted); margin-bottom: 14px; }
+.assurance { display: flex; gap: 10px; margin-bottom: 18px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
+.assurance .icon { width: 18px; height: 18px; margin-top: 2px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.field label { font-weight: 600; font-size: 14px; }
+.field .box { position: relative; display: flex; }
+.field input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); width: 100%; }
+.field input::placeholder { color: var(--muted); opacity: 0.8; }
+.field .reveal { position: absolute; right: 4px; top: 4px; bottom: 4px; border: 0; background: none; padding: 0 12px; font-weight: 600; color: var(--muted); border-radius: 8px; }
+.login .btn { width: 100%; }
+.login .disclaimer { max-width: 400px; color: var(--muted); font-size: 14px; text-align: center; }
+.login .banner { width: 100%; max-width: 400px; margin: 0; }
+
+/* ---------- classes ---------- */
+.class-row { display: grid; grid-template-columns: 76px 1fr; gap: 4px 14px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.class-row:first-child { border-top: 0; }
+.class-row .t { font-weight: 700; line-height: 1.2; }
+.class-row .t small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+@media (min-width: 720px) {
+  .nav { display: flex; }
+  .tabbar { display: none; }
+  .icon-btn span { display: inline; }
+  main { padding-bottom: 40px; }
+  footer.site { padding-bottom: 32px; }
+  .only-desktop { display: inline-flex; }
+  .only-phone { display: none; }
+  .exam { grid-template-columns: 104px minmax(0, 1fr) auto; grid-template-areas: "when what where"; align-items: start; gap: 16px; }
+  .where { max-width: 260px; }
+  .cal-cell { min-height: 96px; padding: 8px; }
+  .cal-items { flex-direction: column; align-items: stretch; gap: 4px; }
+  .dot, .marks { display: none; }
+  .chip { display: flex; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .nav button, .seg button, .icon-btn { transition: background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-exam" viewBox="0 0 24 24"><path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5L14 3.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14 2 2 3.5-4"/></symbol>
+  <symbol id="i-class" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.01"/></symbol>
+  <symbol id="i-clash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V13M12 16.5v.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10M15 8l4 4-4 4M19 12H9.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0c0 5.4 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.3A8 8 0 1 1 9.7 4a6.4 6.4 0 0 0 10.3 10.3Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<div class="preview-note"><span id="note"></span><span class="swatches" role="group" aria-label="Preview accent colour"><button class="swatch" data-set-accent="yellow" style="background:#fbc02d" aria-label="Yellow accent"></button><button class="swatch" data-set-accent="blue" style="background:#1a5bd1" aria-label="Blue accent"></button><button class="swatch" data-set-accent="green" style="background:#0e7a43" aria-label="Green accent"></button></span></div>
+<div id="app"></div>
+
+<script>
+const T = {
+  en: {
+    brand: "Exam Schedule", note: "Design preview, sample data only. Sample “today” is 16 Mar 2027.",
+    exams: "Exams", classes: "Classes", midterm: "Midterm", final: "Final",
+    examTitle: "Exam schedule", term: "Term 2569/2 · Bangkhen",
+    classTitle: "Class schedule", classSub: "Term 2569/2 · from MyKU",
+    download: "Add to calendar (.ics)", logout: "Log out", lang: "Language",
+    signedIn: (t) => `Signed in until ${t}. Your schedule is cleared from this browser after that.`,
+    sessionWarn: "Your session ends in 4 minutes. Log in again to keep your schedule on this page.", loginAgain: "Log in again",
+    expired: "Your session ended and your schedule was cleared from this browser. Log in again to see it.",
+    loginTitle: "Log in with your Nontri account", loginLead: "We use it once to read your enrolled courses.",
+    assurance: "Your password is used once to fetch your courses. It is never stored or logged, and it is not kept in this browser.",
+    username: "Nontri username", usernameHint: "b6xxxxxxxxx", password: "Password", loginBtn: "Log in", showPw: "Show", hidePw: "Hide",
+    disclaimer: "Independent student project. Not affiliated with or endorsed by Kasetsart University.",
+    next: "Next", nextBadge: "Next",
+    chipDraft: (n) => `Draft: ${n}`, chipOverlap: (n) => `${n} overlap${n === 1 ? "" : "s"}`, chipCheck: (n) => `${n} to check`, chipMissing: (n) => `${n} without an exam`, chipOk: "All clear",
+    statusLabel: "Status of your schedule",
+    draftLine: (who, date) => `The ${who} PDF dated ${date} is a draft and may change.`,
+    overlapLine: (date, a, b) => `${date}: ${a} overlaps ${b}.`,
+    checkLine: (n) => `${n} exam${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} a check with the instructor.`,
+    missingLine: (n, v) => `${n} course${n === 1 ? "" : "s"} without an exam listed${v ? `; ${v} could not be verified` : ""}.`,
+    okLine: "No overlaps and nothing to check.",
+    show: "Show", seeList: "See list", versionsLink: "Versions",
+    versionsTitle: "PDF versions",
+    registrar: "Registrar", engineering: "Engineering",
+    draftWord: "Draft", publishedWord: "Published", latest: "latest",
+    pdfDraft: "Draft PDF", checkAgain: "Check this exam", checkAgainNote: "One entry for this course could not be verified. Confirm with your instructor.",
+    twoRooms: "Two rooms listed", twoRoomsNote: "The schedule lists both rooms. Check the PDF.",
+    clash: "Overlaps another exam",
+    noRoom: "No room listed", deptRun: "Held by the department", contact: "Contact the instructor",
+    section: "Section", lecture: "Lecture", lab: "Laboratory",
+    missingTitle: "Courses without an exam here", noExam: "No exam found in this schedule", couldntVerify: "Couldn’t verify. Check with your instructor.",
+    n: (k) => `${k} exam${k === 1 ? "" : "s"}`, nCourses: (k) => `${k} course${k === 1 ? "" : "s"}`, nClasses: (k) => `${k} class${k === 1 ? "" : "es"}`,
+    legendOverlap: "Overlap", legendCheck: "Check", legendToday: "Today",
+    footer: "Exam dates come from the registrar’s and the Engineering faculty’s PDFs. Always confirm with your instructor if something looks wrong.",
+    free: "No classes", toDark: "Switch to dark mode", toLight: "Switch to light mode", to: "to",
+  },
+  th: {
+    brand: "ตารางสอบ", note: "ตัวอย่างดีไซน์ ใช้ข้อมูลสมมติเท่านั้น “วันนี้” ในตัวอย่างคือ 16 มี.ค. 2570",
+    exams: "ตารางสอบ", classes: "ตารางเรียน", midterm: "กลางภาค", final: "ปลายภาค",
+    examTitle: "ตารางสอบ", term: "ภาคปลาย 2569 · บางเขน",
+    classTitle: "ตารางเรียน", classSub: "ภาคปลาย 2569 · จาก MyKU",
+    download: "เพิ่มลงปฏิทิน (.ics)", logout: "ออกจากระบบ", lang: "ภาษา",
+    signedIn: (t) => `ใช้งานได้ถึง ${t} น. หลังจากนั้นระบบจะล้างตารางสอบออกจากเบราว์เซอร์นี้`,
+    sessionWarn: "เซสชันจะหมดใน 4 นาที เข้าสู่ระบบอีกครั้งเพื่อเก็บตารางสอบไว้ในหน้านี้", loginAgain: "เข้าสู่ระบบอีกครั้ง",
+    expired: "เซสชันหมดเวลาและล้างตารางสอบออกจากเบราว์เซอร์แล้ว เข้าสู่ระบบอีกครั้งเพื่อดูตาราง",
+    loginTitle: "เข้าสู่ระบบด้วยบัญชีนนทรี", loginLead: "ใช้ครั้งเดียวเพื่ออ่านรายวิชาที่ลงทะเบียนไว้",
+    assurance: "ระบบใช้รหัสผ่านครั้งเดียวเพื่อดึงรายวิชาของคุณ ไม่เก็บและไม่บันทึกรหัสผ่าน และไม่เก็บไว้ในเบราว์เซอร์นี้",
+    username: "ชื่อผู้ใช้นนทรี", usernameHint: "b6xxxxxxxxx", password: "รหัสผ่าน", loginBtn: "เข้าสู่ระบบ", showPw: "แสดง", hidePw: "ซ่อน",
+    disclaimer: "โครงการอิสระของนิสิต ไม่ได้เกี่ยวข้องหรือได้รับการรับรองจากมหาวิทยาลัยเกษตรศาสตร์",
+    next: "ถัดไป", nextBadge: "ถัดไป",
+    chipDraft: (n) => `ฉบับร่าง: ${n}`, chipOverlap: (n) => `สอบชน ${n} คู่`, chipCheck: (n) => `${n} วิชาต้องตรวจสอบ`, chipMissing: (n) => `${n} วิชาไม่พบตารางสอบ`, chipOk: "ไม่มีปัญหา",
+    statusLabel: "สถานะตารางสอบของคุณ",
+    draftLine: (who, date) => `ไฟล์ PDF ของ${who} ลงวันที่ ${date} เป็นฉบับร่าง อาจมีการเปลี่ยนแปลง`,
+    overlapLine: (date, a, b) => `${date}: ${a} สอบชนกับ ${b}`,
+    checkLine: (n) => `${n} วิชาต้องสอบถามผู้สอนเพื่อยืนยัน`,
+    missingLine: (n, v) => `${n} วิชาไม่พบตารางสอบ${v ? ` และ ${v} วิชายืนยันข้อมูลไม่ได้` : ""}`,
+    okLine: "ไม่มีวิชาสอบชนกันและไม่มีอะไรต้องตรวจสอบ",
+    show: "ดู", seeList: "ดูรายการ", versionsLink: "เวอร์ชัน",
+    versionsTitle: "เวอร์ชันไฟล์ PDF",
+    registrar: "สำนักทะเบียน", engineering: "คณะวิศวกรรมศาสตร์",
+    draftWord: "ฉบับร่าง", publishedWord: "ประกาศแล้ว", latest: "ล่าสุด",
+    pdfDraft: "ไฟล์ฉบับร่าง", checkAgain: "ตรวจสอบการสอบนี้", checkAgainNote: "ข้อมูลบางส่วนของวิชานี้ยืนยันไม่ได้ โปรดสอบถามผู้สอน",
+    twoRooms: "ประกาศไว้สองห้อง", twoRoomsNote: "ตารางประกาศทั้งสองห้อง โปรดตรวจสอบไฟล์ PDF",
+    clash: "เวลาสอบชนกับวิชาอื่น",
+    noRoom: "ไม่ระบุห้องสอบ", deptRun: "ภาควิชาจัดสอบเอง", contact: "ติดต่อผู้สอน",
+    section: "กลุ่ม", lecture: "บรรยาย", lab: "ปฏิบัติการ",
+    missingTitle: "วิชาที่ไม่พบตารางสอบ", noExam: "ไม่พบวิชานี้ในตารางสอบ", couldntVerify: "ยืนยันข้อมูลไม่ได้ โปรดสอบถามผู้สอน",
+    n: (k) => `${k} วิชา`, nCourses: (k) => `${k} วิชา`, nClasses: (k) => `${k} คาบ`,
+    legendOverlap: "สอบชนกัน", legendCheck: "ต้องตรวจสอบ", legendToday: "วันนี้",
+    footer: "วันสอบมาจากไฟล์ PDF ของสำนักทะเบียนและคณะวิศวกรรมศาสตร์ หากพบสิ่งผิดปกติ โปรดยืนยันกับผู้สอนเสมอ",
+    free: "ไม่มีเรียน", toDark: "เปลี่ยนเป็นโหมดมืด", toLight: "เปลี่ยนเป็นโหมดสว่าง", to: "ถึง",
+  },
+};
+
+/* Sample data: names, rooms and dates are made up for this preview. */
+const TODAY_DEFAULT = "2027-03-16";
+const EXAMS = {
+  final: [
+    { date: "2027-03-15", from: "09:00", to: "12:00", id: "01204321-65", en: "Computer Networks", th: "เครือข่ายคอมพิวเตอร์", sec: 1, type: "lecture", room: "E11-S603", tint: "sky", doc: "eng" },
+    { date: "2027-03-15", from: "13:00", to: "16:00", id: "01204437-65", en: "Computer System Security", th: "ความมั่นคงของระบบคอมพิวเตอร์", sec: 1, type: "lecture", room: "E11-S604", tint: "indigo", doc: "eng" },
+    { date: "2027-03-15", from: "14:30", to: "16:30", id: "01403111-67", en: "General Chemistry", th: "เคมีทั่วไป", sec: 12, type: "lecture", room: "LH 3 - 303", tint: "teal", doc: "reg" },
+    { date: "2027-03-17", from: "09:00", to: "11:00", id: "01419211-67", en: "Calculus I", th: "แคลคูลัส 1", sec: 2, type: "lecture", rooms: ["LH 4 - 1002", "LH 4 - 505"], tint: "blue", doc: "reg" },
+    { date: "2027-03-18", from: "12:00", to: "14:00", id: "01355208-67", en: "Reading Skills", th: "ทักษะการอ่าน", sec: 2, type: "lecture", room: null, deptRun: true, tint: "violet", doc: "reg" },
+    { date: "2027-03-19", from: "14:30", to: "16:30", id: "01402313-67", en: "Biochemistry", th: "ชีวเคมี", sec: 1, type: "lecture", room: "LH 4 - 506", check: true, tint: "slate", doc: "reg" },
+    { date: "2027-03-22", from: "09:00", to: "11:00", id: "01123111-67", en: "Physics Laboratory", th: "ปฏิบัติการฟิสิกส์", sec: 11, type: "lab", room: null, contact: true, tint: "sky", doc: "reg" },
+    { date: "2027-03-23", from: "12:00", to: "14:00", id: "01417112-67", en: "Calculus II", th: "แคลคูลัส 2", sec: 1, type: "lecture", room: "SC 45 - 301", tint: "blue", doc: "reg" },
+  ],
+  midterm: [
+    { date: "2027-01-09", from: "08:00", to: "11:00", id: "01204321-65", en: "Computer Networks", th: "เครือข่ายคอมพิวเตอร์", sec: 1, type: "lecture", room: "E11-S603", tint: "sky", doc: "eng" },
+    { date: "2027-01-11", from: "09:00", to: "11:00", id: "01419211-67", en: "Calculus I", th: "แคลคูลัส 1", sec: 2, type: "lecture", room: "LH 1 - 331", tint: "blue", doc: "reg" },
+    { date: "2027-01-12", from: "14:30", to: "16:30", id: "01403111-67", en: "General Chemistry", th: "เคมีทั่วไป", sec: 12, type: "lecture", room: "LH 3 - 303", tint: "teal", doc: "reg" },
+    { date: "2027-01-14", from: "12:00", to: "14:00", id: "01417112-67", en: "Calculus II", th: "แคลคูลัส 2", sec: 1, type: "lecture", room: "SC 45 - 301", tint: "blue", doc: "reg" },
+    { date: "2027-01-15", from: "16:00", to: "19:00", id: "01204437-65", en: "Computer System Security", th: "ความมั่นคงของระบบคอมพิวเตอร์", sec: 1, type: "lecture", room: "E11-S604", tint: "indigo", doc: "eng" },
+  ],
+};
+const MISSING = {
+  final: [
+    { id: "01101371-67", en: "Statistics for Life Sciences", th: "สถิติสำหรับวิทยาศาสตร์ชีวภาพ", tint: "sky", verify: true },
+    { id: "01005101-67", en: "Thai for Communication", th: "ภาษาไทยเพื่อการสื่อสาร", tint: "teal", verify: false },
+  ],
+  midterm: [],
+};
+const DOCS = {
+  final: {
+    reg: [{ date: "2026-11-28", draft: true }, { date: "2026-11-21", draft: false }],
+    eng: [{ date: "2026-12-01", draft: false }],
+  },
+  midterm: {
+    reg: [{ date: "2026-11-20", draft: false }],
+    eng: [{ date: "2026-11-24", draft: false }],
+  },
+};
+const CLASSES = [
+  { day: 1, from: "09:00", to: "12:00", id: "01355112-67", en: "Academic English", th: "ภาษาอังกฤษเชิงวิชาการ", sec: 1, type: "lecture", room: "LH4-506", tint: "violet" },
+  { day: 1, from: "13:00", to: "16:00", id: "01204437-65", en: "Computer System Security", th: "ความมั่นคงของระบบคอมพิวเตอร์", sec: 1, type: "lecture", room: "E11-S604", tint: "indigo" },
+  { day: 2, from: "09:30", to: "11:30", id: "01204321-65", en: "Computer Networks", th: "เครือข่ายคอมพิวเตอร์", sec: 1, type: "lecture", room: "E11-S603", tint: "sky" },
+  { day: 2, from: "12:30", to: "15:30", id: "01204321-65", en: "Computer Networks", th: "เครือข่ายคอมพิวเตอร์", sec: 11, type: "lab", room: "E603", tint: "sky" },
+  { day: 3, from: "09:00", to: "12:00", id: "01204322-65", en: "Embedded Systems", th: "ระบบสมองกลฝังตัว", sec: 1, type: "lecture", room: "E11-S601", tint: "slate" },
+  { day: 5, from: "13:00", to: "16:00", id: "01204434-65", en: "Parallel and Distributed Computing", th: "การคำนวณแบบขนานและแบบกระจาย", sec: 1, type: "lecture", room: "E703", tint: "blue" },
+];
+
+const state = { lang: "en", screen: "login", tab: "exams", term: null, notice: null, session: null, today: TODAY_DEFAULT };
+const $ = (sel) => document.querySelector(sel);
+const t = () => T[state.lang];
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+const dateFmt = (iso, opts) => new Intl.DateTimeFormat(state.lang === "th" ? "th-TH" : "en-GB", { timeZone: "UTC", ...opts }).format(new Date(iso + "T00:00:00Z"));
+const longDate = (iso) => dateFmt(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const shortDate = (iso) => dateFmt(iso, { day: "numeric", month: "short", year: "numeric" });
+const dayName = (n) => dateFmt(`2027-03-${14 + n}`, { weekday: "long" });
+const dayShort = (n) => dateFmt(`2027-03-${14 + n}`, { weekday: "short" });
+const isoAdd = (iso, days) => new Date(Date.parse(iso + "T00:00:00Z") + days * 86400000).toISOString().slice(0, 10);
+const weekday = (iso) => (new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7;
+const mins = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const name = (item) => (state.lang === "th" ? item.th : item.en);
+const kind = (type) => (type === "lab" ? t().lab : t().lecture);
+const needsCheck = (e) => e.check || e.rooms || e.contact;
+
+function defaultTerm() {
+  const upcoming = (term) => EXAMS[term].some((e) => e.date >= state.today);
+  return upcoming("midterm") ? "midterm" : upcoming("final") ? "final" : "final";
+}
+
+function findClashes(list) {
+  const clashing = new Set();
+  const pairs = [];
+  list.forEach((a, i) => list.slice(i + 1).forEach((b) => {
+    if (a.date === b.date && mins(a.from) < mins(b.to) && mins(b.from) < mins(a.to)) { clashing.add(a); clashing.add(b); pairs.push([a, b]); }
+  }));
+  return { clashing, pairs };
+}
+
+function nextExam(list) {
+  return [...list].filter((e) => e.date >= state.today).sort((a, b) => a.date.localeCompare(b.date) || mins(a.from) - mins(b.from))[0];
+}
+
+function roomText(e) {
+  if (e.rooms) return e.rooms.join(" / ");
+  return e.room || t().noRoom;
+}
+
+/* ---------- exam rows ---------- */
+function examRow(e, clashing, next, draftDocs) {
+  const s = t();
+  const isClash = clashing.has(e);
+  const flags = [];
+  if (e === next) flags.push(`<span class="badge next-b">${s.nextBadge}</span>`);
+  if (isClash) flags.push(`<span class="badge clash">${icon("clash")}${s.clash}</span>`);
+  if (e.check) flags.push(`<span class="badge warn">${icon("warn")}${s.checkAgain}</span>`);
+  if (e.rooms) flags.push(`<span class="badge warn">${icon("warn")}${s.twoRooms}</span>`);
+  if (e.contact) flags.push(`<span class="badge warn">${icon("info")}${s.contact}</span>`);
+  if (e.deptRun) flags.push(`<span class="badge neutral">${icon("info")}${s.deptRun}</span>`);
+  if (draftDocs.has(e.doc)) flags.push(`<span class="badge neutral">${s.pdfDraft}</span>`);
+  const note = e.rooms ? s.twoRoomsNote : e.check ? s.checkAgainNote : "";
+  const where = e.room || e.rooms ? `<span class="room num">${icon("pin")}${roomText(e)}</span>` : `<span class="room">${s.noRoom}</span>`;
+  const cls = ["exam", isClash ? "clash" : "", needsCheck(e) ? "check" : ""].join(" ").trim();
+  return `<li class="${cls}">
+    <div class="when num"><span class="start">${e.from}</span><span class="end">${s.to} ${e.to}</span></div>
+    <div class="where">${where}</div>
+    <div class="what">
+      <div class="course t-${e.tint}"><span class="code">${e.id}</span><span class="name">${name(e)}</span></div>
+      <div class="meta">${s.section} ${e.sec} · ${kind(e.type)}</div>
+      ${flags.length ? `<div class="flags">${flags.join("")}</div>` : ""}
+      ${note ? `<p class="note">${note}</p>` : ""}
+    </div>
+  </li>`;
+}
+
+/* ---------- calendar ---------- */
+function calendarHtml(list, clashing) {
+  const s = t();
+  const dates = list.map((e) => e.date).sort();
+  const start = isoAdd(dates[0], -weekday(dates[0]));
+  const end = isoAdd(dates[dates.length - 1], 6 - weekday(dates[dates.length - 1]));
+  const heads = [1, 2, 3, 4, 5, 6, 7].map((n) => `<span>${dayShort(n)}</span>`).join("");
+  let weeks = "";
+  for (let d = start; d <= end; d = isoAdd(d, 7)) {
+    let cells = "";
+    for (let i = 0; i < 7; i++) {
+      const day = isoAdd(d, i);
+      const items = list.filter((e) => e.date === day).sort((a, b) => mins(a.from) - mins(b.from));
+      const num = Number(day.slice(8));
+      const label = num === 1 || (d === start && i === 0) ? dateFmt(day, { day: "numeric", month: "short" }) : num;
+      const classes = ["cal-cell", items.length ? "has" : "empty", day === state.today ? "today" : "", day < state.today ? "past" : ""].join(" ").trim();
+      const hasClash = items.some((e) => clashing.has(e));
+      const hasCheck = items.some(needsCheck);
+      const chips = items.map((e) => `<span class="chip t-${e.tint}"><span class="txt">${e.from} ${name(e)}</span>${clashing.has(e) ? icon("clash").replace('class="icon"', 'class="icon clash"') : ""}${needsCheck(e) ? icon("warn").replace('class="icon"', 'class="icon warn"') : ""}</span>`).join("");
+      const dots = items.map((e) => `<span class="dot t-${e.tint}"></span>`).join("");
+      const marks = `${hasClash ? icon("clash").replace('class="icon"', 'class="icon clash"') : ""}${hasCheck ? icon("warn").replace('class="icon"', 'class="icon warn"') : ""}`;
+      cells += items.length
+        ? `<a class="${classes}" href="#day-${day}" aria-label="${longDate(day)}, ${s.n(items.length)}${hasClash ? ", " + s.legendOverlap : ""}${hasCheck ? ", " + s.legendCheck : ""}"><span class="d">${label}</span><span class="cal-items">${dots}${chips}</span>${marks ? `<span class="marks">${marks}</span>` : ""}</a>`
+        : `<div class="${classes}"><span class="d">${label}</span></div>`;
+    }
+    weeks += `<div class="cal-week">${cells}</div>`;
+  }
+  return `<div class="cal"><div class="cal-head">${heads}</div>${weeks}<div class="cal-legend"><span>${icon("clash").replace('class="icon"', 'class="icon clash"')}${s.legendOverlap}</span><span>${icon("warn").replace('class="icon"', 'class="icon warn"')}${s.legendCheck}</span><span><i class="today-pill"></i>${s.legendToday}</span></div></div>`;
+}
+
+/* ---------- status ---------- */
+function statusHtml(list, pairs, missing, docs) {
+  const s = t();
+  const draftNames = Object.keys(docs).filter((k) => docs[k][0].draft).map((k) => (k === "reg" ? s.registrar : s.engineering));
+  const checkCount = list.filter(needsCheck).length;
+  const verifyCount = missing.filter((m) => m.verify).length;
+  const chips = [];
+  if (draftNames.length) chips.push(`<span class="chip-s warn">${icon("warn")}${s.chipDraft(draftNames.join(", "))}</span>`);
+  if (pairs.length) chips.push(`<span class="chip-s clash">${icon("clash")}${s.chipOverlap(pairs.length)}</span>`);
+  if (checkCount) chips.push(`<span class="chip-s warn">${icon("warn")}${s.chipCheck(checkCount)}</span>`);
+  if (missing.length) chips.push(`<span class="chip-s ${verifyCount ? "warn" : "info"}">${icon(verifyCount ? "warn" : "info")}${s.chipMissing(missing.length)}</span>`);
+  if (!chips.length) chips.push(`<span class="chip-s ok">${icon("check")}${s.chipOk}</span>`);
+
+  const lines = [];
+  Object.keys(docs).forEach((k) => {
+    if (docs[k][0].draft) lines.push(`<div class="line warn">${icon("warn")}<p>${s.draftLine(k === "reg" ? s.registrar : s.engineering, shortDate(docs[k][0].date))} <a href="#versions">${s.versionsLink}</a></p></div>`);
+  });
+  pairs.forEach(([a, b]) => lines.push(`<div class="line clash">${icon("clash")}<p>${s.overlapLine(shortDate(a.date), `${name(a)} (${a.from}–${a.to})`, `${name(b)} (${b.from}–${b.to})`)} <a href="#day-${a.date}">${s.show}</a></p></div>`));
+  if (checkCount) lines.push(`<div class="line warn">${icon("warn")}<p>${s.checkLine(checkCount)}</p></div>`);
+  if (missing.length) lines.push(`<div class="line ${verifyCount ? "warn" : "info"}">${icon(verifyCount ? "warn" : "info")}<p>${s.missingLine(missing.length, verifyCount)} <a href="#missing">${s.seeList}</a></p></div>`);
+  if (!lines.length) lines.push(`<div class="line info">${icon("check")}<p>${s.okLine}</p></div>`);
+
+  const versions = Object.keys(docs).map((k) => {
+    const label = k === "reg" ? s.registrar : s.engineering;
+    const options = docs[k].map((v, i) => `<option>${shortDate(v.date)} · ${v.draft ? s.draftWord : s.publishedWord}${i === 0 ? ` (${s.latest})` : ""}</option>`).join("");
+    return `<div class="vsel"><label for="v-${k}">${label}</label><select id="v-${k}">${options}</select></div>`;
+  }).join("");
+
+  return `<details class="status"><summary aria-label="${s.statusLabel}"><span class="chips">${chips.join("")}</span><span class="chev">${icon("chev")}</span></summary>
+    <div class="status-body">${lines.join("")}<div class="line info" id="versions" style="display:block"><p style="font-weight:600;margin-bottom:8px">${s.versionsTitle}</p><div class="versions">${versions}</div></div></div></details>`;
+}
+
+/* ---------- views ---------- */
+function examsView() {
+  const s = t();
+  const term = state.term || defaultTerm();
+  const list = EXAMS[term];
+  const docs = DOCS[term];
+  const { clashing, pairs } = findClashes(list);
+  const draftDocs = new Set(Object.keys(docs).filter((k) => docs[k][0].draft));
+  const next = nextExam(list);
+  const days = [...new Set(list.map((e) => e.date))].sort();
+  const missing = MISSING[term];
+  const ends = new Date(Date.now() + 30 * 60000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+  const dayPanels = days.map((d) => {
+    const rows = list.filter((e) => e.date === d).sort((a, b) => mins(a.from) - mins(b.from));
+    return `<section class="day ${d < state.today ? "past" : ""}" id="day-${d}"><div class="day-head"><h2>${longDate(d)}</h2><span>${s.n(rows.length)}</span></div><ul class="exams">${rows.map((e) => examRow(e, clashing, next, draftDocs)).join("")}</ul></section>`;
+  }).join("");
+
+  const missingPanel = missing.length
+    ? `<section class="day missing" id="missing"><div class="day-head"><h2>${s.missingTitle}</h2><span>${s.nCourses(missing.length)}</span></div>${missing.map((m) => `<div class="row"><div class="course t-${m.tint}"><span class="code">${m.id}</span><span class="name">${name(m)}</span></div>${m.verify ? `<span class="state warn">${icon("warn")}${s.couldntVerify}</span>` : `<span class="state">${icon("info")}${s.noExam}</span>`}</div>`).join("")}</section>`
+    : "";
+
+  const download = `<a class="btn btn-primary" href="#">${icon("download")}${s.download}</a>`;
+  return `
+  <main>
+    ${state.session === "warning" ? `<div class="banner warn" role="alert">${icon("warn")}<div class="grow"><p>${s.sessionWarn}</p><button class="btn" data-action="logout">${s.loginAgain}</button></div></div>` : ""}
+    <div class="page-head">
+      <div><h1>${s.examTitle}</h1><p class="sub">${s.term}</p><p class="session num">${s.signedIn(ends)}</p></div>
+      <span class="only-desktop">${download}</span>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="${s.examTitle}">
+        <button aria-pressed="${term === "midterm"}" data-term="midterm">${s.midterm}</button>
+        <button aria-pressed="${term === "final"}" data-term="final">${s.final}</button>
+      </div>
+    </div>
+    ${next ? `<a class="next" href="#day-${next.date}">${icon("clock")}<span><b>${s.next}:</b> ${name(next)}, ${dateFmt(next.date, { weekday: "short", day: "numeric", month: "short" })}, <span class="t">${next.from}</span>, <b>${roomText(next)}</b></span></a>` : ""}
+    ${statusHtml(list, pairs, missing, docs)}
+    ${calendarHtml(list, clashing)}
+    <div class="cta-row only-phone">${download}</div>
+    ${dayPanels}${missingPanel}
+  </main>
+  <footer class="site"><p>${s.footer}</p><p style="margin-top:8px"><strong>${s.disclaimer}</strong></p></footer>`;
+}
+
+function classesView() {
+  const s = t();
+  const panels = [1, 2, 3, 4, 5, 6, 7].map((d) => {
+    const rows = CLASSES.filter((c) => c.day === d);
+    if (!rows.length && d > 5) return "";
+    const body = rows.length
+      ? rows.map((c) => `<div class="class-row"><div class="t num">${c.from}<small>${c.to}</small></div><div class="what"><div class="course t-${c.tint}"><span class="code">${c.id}</span><span class="name">${name(c)}</span></div><div class="meta">${s.section} ${c.sec} · ${kind(c.type)} · ${c.room}</div></div></div>`).join("")
+      : `<div class="class-row" style="grid-template-columns:1fr"><span class="meta">${s.free}</span></div>`;
+    return `<section class="day"><div class="day-head"><h2>${dayName(d)}</h2><span>${rows.length ? s.nClasses(rows.length) : ""}</span></div>${body}</section>`;
+  }).join("");
+  return `
+  <main>
+    <div class="page-head"><div><h1>${s.classTitle}</h1><p class="sub">${s.classSub}</p></div></div>
+    ${panels}
+  </main>
+  <footer class="site"><p><strong>${s.disclaimer}</strong></p></footer>`;
+}
+
+function effectiveTheme() {
+  const set = document.documentElement.getAttribute("data-theme");
+  if (set) return set;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function themeButton() {
+  const dark = effectiveTheme() === "dark";
+  return `<button class="icon-btn" data-action="theme" aria-label="${dark ? t().toLight : t().toDark}">${icon(dark ? "sun" : "moon")}</button>`;
+}
+function langToggle() {
+  return `<div class="seg small" role="group" aria-label="${t().lang}"><button aria-pressed="${state.lang === "th"}" data-lang="th" lang="th">ไทย</button><button aria-pressed="${state.lang === "en"}" data-lang="en">EN</button></div>`;
+}
+
+function appView() {
+  const s = t();
+  return `
+  <header class="topbar"><div class="topbar-in">
+    <span class="brand">${s.brand}</span>
+    <nav class="nav" aria-label="Main">
+      <button data-tab="exams" aria-current="${state.tab === "exams" ? "page" : "false"}">${icon("exam")}${s.exams}</button>
+      <button data-tab="classes" aria-current="${state.tab === "classes" ? "page" : "false"}">${icon("class")}${s.classes}</button>
+    </nav>
+    <div class="topbar-end">${langToggle()}${themeButton()}<button class="icon-btn" data-action="logout" aria-label="${s.logout}">${icon("out")}<span>${s.logout}</span></button></div>
+  </div></header>
+  ${state.tab === "exams" ? examsView() : classesView()}
+  <nav class="tabbar" aria-label="Main">
+    <button data-tab="exams" aria-current="${state.tab === "exams" ? "page" : "false"}">${icon("exam")}${s.exams}</button>
+    <button data-tab="classes" aria-current="${state.tab === "classes" ? "page" : "false"}">${icon("class")}${s.classes}</button>
+  </nav>`;
+}
+
+function loginView() {
+  const s = t();
+  return `
+  <div class="login">
+    <div class="login-top"><span class="brand">${s.brand}</span><span style="display:flex;gap:8px">${langToggle()}${themeButton()}</span></div>
+    ${state.notice === "expired" ? `<div class="banner warn" role="status">${icon("info")}<p>${s.expired}</p></div>` : ""}
+    <form class="panel" data-action="login">
+      <h1>${s.loginTitle}</h1>
+      <p class="lead">${s.loginLead}</p>
+      <div class="assurance">${icon("lock")}<span>${s.assurance}</span></div>
+      <div class="field"><label for="u">${s.username}</label><div class="box"><input id="u" autocomplete="username" placeholder="${s.usernameHint}"></div></div>
+      <div class="field"><label for="p">${s.password}</label><div class="box"><input id="p" type="password" autocomplete="current-password"><button type="button" class="reveal" data-action="reveal">${s.showPw}</button></div></div>
+      <button class="btn btn-primary" type="submit">${s.loginBtn}</button>
+    </form>
+    <p class="disclaimer">${s.disclaimer}</p>
+  </div>`;
+}
+
+function render() {
+  document.documentElement.lang = state.lang;
+  $("#note").textContent = t().note;
+  $("#app").innerHTML = state.screen === "login" ? loginView() : appView();
+}
+
+function applyTheme(theme) {
+  if (theme === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", theme);
+}
+function applyAccent(accent) {
+  if (accent === "yellow") document.documentElement.removeAttribute("data-accent");
+  else document.documentElement.setAttribute("data-accent", accent);
+  document.querySelectorAll("[data-set-accent]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setAccent === accent)));
+}
+
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("[data-lang],[data-tab],[data-term],[data-action],[data-set-accent]");
+  if (!el) return;
+  if (el.dataset.setAccent) { applyAccent(el.dataset.setAccent); return; }
+  if (el.dataset.lang) state.lang = el.dataset.lang;
+  else if (el.dataset.tab) state.tab = el.dataset.tab;
+  else if (el.dataset.term) state.term = el.dataset.term;
+  else if (el.dataset.action === "theme") applyTheme(effectiveTheme() === "dark" ? "light" : "dark");
+  else if (el.dataset.action === "logout") { state.screen = "login"; state.notice = null; state.session = null; }
+  else if (el.dataset.action === "reveal") {
+    const input = $("#p");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    el.textContent = show ? t().hidePw : t().showPw;
+    return;
+  } else return;
+  render();
+});
+document.addEventListener("submit", (event) => {
+  event.preventDefault();
+  state.screen = "app"; state.notice = null;
+  render();
+  window.scrollTo(0, 0);
+});
+
+const params = new URLSearchParams(location.search);
+for (const key of ["lang", "screen", "tab", "term", "notice", "session", "today"]) if (params.get(key)) state[key] = params.get(key);
+if (params.get("theme")) applyTheme(params.get("theme"));
+applyAccent(params.get("accent") || "yellow");
+render();
+</script>
+</body>
+</html>
