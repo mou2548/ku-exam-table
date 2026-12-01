@@ -37,7 +37,7 @@ afterEach(() => vi.useRealTimers());
 describe("App", () => {
   it("starts at the login screen", () => {
     renderApp();
-    expect(screen.getByRole("heading", { name: "Log in with your Nontri account" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
   });
 
   it("logs in, shows the schedule and keeps no password", async () => {
@@ -116,7 +116,7 @@ describe("App", () => {
   it("does not show a schedule saved more than thirty minutes ago", () => {
     saveSession(response(), Date.now() - SESSION_MS - 1000);
     renderApp();
-    expect(screen.getByRole("heading", { name: "Log in with your Nontri account" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
   });
 
   it("logs out and clears the saved schedule", async () => {
@@ -124,7 +124,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.click(screen.getByRole("button", { name: "Log out" }));
-    expect(screen.getByRole("heading", { name: "Log in with your Nontri account" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
     expect(localStorage.getItem("exam-session")).toBeNull();
   });
 
@@ -136,15 +136,14 @@ describe("App", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
-    expect(screen.getByRole("status")).toHaveTextContent("30 minutes ended");
-    expect(screen.getByRole("status")).toHaveTextContent("added yourself are still saved");
+    expect(screen.getByRole("alert")).toHaveTextContent("Session expired. Please log in again.");
     expect(localStorage.getItem("exam-session")).toBeNull();
   });
 
   it("still explains the ended session when the browser is opened again later", () => {
     saveSession(response(), Date.now() - SESSION_MS - 1000);
     renderApp();
-    expect(screen.getByRole("status")).toHaveTextContent("30 minutes ended");
+    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
   });
 
   it("does not show the ended notice after a normal log out", async () => {
@@ -152,7 +151,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.click(screen.getByRole("button", { name: "Log out" }));
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("clears the ended notice once the student logs in again", async () => {
@@ -188,9 +187,9 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.type(screen.getByLabelText("Password"), "hunter2");
-    await user.click(screen.getByRole("button", { name: "Show" }));
+    await user.click(screen.getByRole("button", { name: "Show password" }));
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
-    await user.click(screen.getByRole("button", { name: "Hide" }));
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
   });
 
@@ -225,7 +224,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.click(screen.getByRole("button", { name: "ไทย" }));
-    expect(screen.getByRole("heading", { name: "เข้าสู่ระบบด้วยบัญชีนนทรี" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "เข้าสู่ระบบ" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("th");
   });
 });

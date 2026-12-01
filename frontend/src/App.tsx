@@ -84,9 +84,9 @@ export default function App() {
       {session ? (
         <>
           {tab === "exams" ? (
-            <ExamsPage session={session} now={now} today={currentDay()} />
+            <ExamsPage session={session} today={currentDay()} />
           ) : (
-            <ClassesPage session={session} now={now} today={currentDay()} />
+            <ClassesPage data={session.data} today={currentDay()} />
           )}
           <BottomNav tab={tab} onChange={changeTab} />
         </>

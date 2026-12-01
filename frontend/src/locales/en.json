@@ -7,22 +7,22 @@
   },
   "logout": "Log out",
   "login": {
-    "title": "Log in with your Nontri account",
-    "lead": "We read your enrolled courses once.",
-    "assurance": "Your password is used once to read your courses. It is never stored, logged or kept in this browser, and nothing about you is saved on our server.",
+    "title": "Log in",
+    "lead": "Use your Nontri account.",
+    "assurance": "Your password is used once and never stored.",
     "username": "Nontri username",
     "usernameHint": "b6xxxxxxxxx",
     "password": "Password",
-    "show": "Show",
-    "hide": "Hide",
     "submit": "Log in",
     "submitting": "Logging in…",
-    "expired": "Your 30 minutes ended and your schedule was cleared from this browser. Log in to see it again. Exams you added yourself are still saved.",
+    "expired": "Session expired. Please log in again.",
     "storesTitle": "What does this site store?",
     "stores": {
       "server": "On our server: nothing about you. Your password and MyKU’s access tokens stay in memory for the few seconds the login takes.",
       "browser": "In this browser: your schedule for 30 minutes, and any exams you add yourself until you delete them. No cookies and no third-party scripts."
-    }
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "errors": {
     "invalid_credentials": "That username or password was not accepted. Check them and try again.",
@@ -41,7 +41,7 @@
     "toggle": "Exam type",
     "download": "Add to calendar (.ics)",
     "empty": "The {{type}} schedule has not been published yet.",
-    "noExamsForYou": "None of your courses has a {{type}} exam in the published schedule.",
+    "noExamsForYou": "You have no {{type}} exams in the published schedule.",
     "next": "Next",
     "to": "to",
     "section": "Section {{section}}",
@@ -57,38 +57,35 @@
       "3": "Summer"
     }
   },
-  "session": {
-    "until": "Signed in until {{time}}. Your schedule is cleared from this browser after that.",
-    "warning_one": "Your session ends in {{count}} minute and your schedule is then cleared from this browser. Add your exams to your calendar now to keep the dates. Exams you added yourself stay saved.",
-    "warning_other": "Your session ends in {{count}} minutes and your schedule is then cleared from this browser. Add your exams to your calendar now to keep the dates. Exams you added yourself stay saved."
-  },
   "status": {
     "label": "Status of your schedule",
     "draft": "Draft: {{who}}",
     "overlap_one": "{{count}} overlap",
     "overlap_other": "{{count}} overlaps",
     "check": "{{count}} to check",
-    "missing": "{{count}} without an exam",
+    "missing": "{{count}} not listed",
     "allClear": "All clear",
     "draftLine": "The {{who}} PDF dated {{date}} is a draft and may change.",
     "overlapLine": "{{date}}: {{a}} overlaps {{b}}.",
     "checkLine_one": "{{count}} exam needs a check with the instructor.",
     "checkLine_other": "{{count}} exams need a check with the instructor.",
-    "missingLine_one": "{{count}} course without an exam listed.",
-    "missingLine_other": "{{count}} courses without an exam listed.",
-    "missingVerify_one": "{{count}} could not be verified.",
-    "missingVerify_other": "{{count}} could not be verified.",
+    "missingLine_one": "{{count}} course has no exam date yet.",
+    "missingLine_other": "{{count}} courses have no exam date yet.",
+    "missingVerify_one": "{{count}} could not be confirmed.",
+    "missingVerify_other": "{{count}} could not be confirmed.",
     "okLine": "No overlaps and nothing to check.",
     "show": "Show",
     "seeList": "See list",
     "versions": "Versions",
     "versionsTitle": "PDF versions",
-    "versionsNote": "The newest version is selected by default. Pick an older one to see the schedule as that PDF listed it.",
     "latest": "latest",
     "draftWord": "Draft",
     "publishedWord": "Published",
     "older": "Older version: {{who}}",
-    "olderLine": "You are looking at an older {{who}} PDF, dated {{date}}. A newer version exists."
+    "olderLine": "You are looking at an older {{who}} PDF, dated {{date}}. A newer version exists.",
+    "versionsNoteMany": "The newest version is selected by default. Choose an older one to see the schedule as that PDF listed it.",
+    "versionsNoteOne": "This is the only version published so far.",
+    "versionPick": "Choose a version"
   },
   "publisher": {
     "registrar": "Registrar",
@@ -98,7 +95,7 @@
     "pdfDraft": "Draft PDF",
     "overlap": "Overlaps another exam",
     "check": "Check this exam",
-    "checkNote": "One entry for this course could not be verified. Confirm with your instructor.",
+    "checkNote": "Some details could not be confirmed. Please check with your instructor.",
     "twoRooms": "Two rooms listed",
     "twoRoomsNote": "The schedule lists both rooms. Check the PDF.",
     "contact": "Contact the instructor",
@@ -113,13 +110,14 @@
     "today": "Today"
   },
   "missing": {
-    "title": "Courses without an exam here",
-    "notFound": "No exam found in this schedule",
-    "verify": "Couldn’t verify. Check with your instructor."
+    "title": "No exam date yet",
+    "notFound": "Not listed yet",
+    "verify": "Could not confirm. Please check with your instructor.",
+    "add": "Add date and time"
   },
   "footer": {
-    "source": "Exam dates come from the registrar’s and the Engineering faculty’s PDFs. Always confirm with your instructor if something looks wrong.",
-    "disclaimer": "Independent student project. Not affiliated with or endorsed by Kasetsart University."
+    "source": "Dates come from the registrar’s and Engineering’s exam PDFs. Please confirm with your instructor if anything looks wrong.",
+    "disclaimer": "Independent student project, not affiliated with Kasetsart University."
   },
   "demo": "Demo mode: sample data, nothing is sent to a server.",
   "nav": {
@@ -136,7 +134,8 @@
     "noRoom": "Room not listed",
     "class_one": "{{count}} class",
     "class_other": "{{count}} classes",
-    "otherDay": "Day not listed"
+    "otherDay": "Day not listed",
+    "contact": "Contact the instructor"
   },
   "own": {
     "add": "Add your own exam",
@@ -180,5 +179,9 @@
     "check": "Check this exam with your instructor: the schedule listing was unclear.",
     "contact": "The schedule says to contact the instructor.",
     "draft": "From a draft PDF, so it may change."
+  },
+  "languageTo": {
+    "th": "Switch to Thai",
+    "en": "Switch to English"
   }
 }

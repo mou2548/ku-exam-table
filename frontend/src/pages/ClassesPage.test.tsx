@@ -1,17 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import i18n from "@/i18n";
-import { saveSession } from "@/lib/session";
 import { classItem, response } from "@/test/factories";
 import { ClassesPage } from "./ClassesPage";
 
 const MONDAY = "2027-03-15";
 
-const NOW = Date.parse("2027-03-15T10:00:00Z");
-
-function show(classes = [classItem()], today = MONDAY, now = NOW) {
-  const session = saveSession(response({ classes }), NOW);
-  return render(<ClassesPage session={session} now={now} today={today} />);
+function show(classes = [classItem()], today = MONDAY) {
+  return render(<ClassesPage data={response({ classes })} today={today} />);
 }
 
 function panel(name: string) {
@@ -83,19 +79,17 @@ describe("ClassesPage", () => {
     expect(screen.getByText("แคลคูลัส 1")).toBeInTheDocument();
   });
 
-  it("shows when the saved schedule will be cleared", () => {
-    show();
-    expect(screen.getByText(/Signed in until/)).toBeInTheDocument();
+  it("shows contact the instructor, in the page language, when MyKU gives no room", async () => {
+    show([classItem({ room: "Contact Teacher" })]);
+    expect(screen.getByText("Contact the instructor")).toBeInTheDocument();
+    expect(screen.queryByText("Contact Teacher")).not.toBeInTheDocument();
+    await i18n.changeLanguage("th");
+    expect(await screen.findByText("ติดต่อผู้สอน")).toBeInTheDocument();
   });
 
-  it("warns during the last five minutes, the same as the exam tab", () => {
-    const session = saveSession(response({ classes: [classItem()] }), NOW);
-    render(<ClassesPage session={session} now={session.expiresAt - 2 * 60_000} today={MONDAY} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("ends in 2 minutes");
-  });
-
-  it("does not warn earlier than that", () => {
+  it("has no session countdown", () => {
     show();
+    expect(screen.queryByText(/Signed in until/)).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

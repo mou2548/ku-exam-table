@@ -23,7 +23,9 @@ export function ClassRow({ entry, lang }: { entry: ClassEntry; lang: Lang }) {
             {entry.room}
           </span>
         ) : (
-          <span className="text-xl font-bold tracking-tight">{t("classes.noRoom")}</span>
+          <span className="text-xl font-bold tracking-tight">
+            {entry.contactInstructor ? t("classes.contact") : t("classes.noRoom")}
+          </span>
         )}
       </div>
       <div className="col-span-2 flex flex-col gap-1.5 md:order-2 md:col-span-1">

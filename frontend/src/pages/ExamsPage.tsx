@@ -7,7 +7,6 @@ import { DownloadButton } from "@/components/exams/DownloadButton";
 import { MissingPanel } from "@/components/exams/MissingPanel";
 import { NextExam } from "@/components/exams/NextExam";
 import { OwnExamForm } from "@/components/exams/OwnExamForm";
-import { SessionLine, SessionNotice } from "@/components/exams/SessionLine";
 import { StatusPanel } from "@/components/exams/StatusPanel";
 import { TermToggle } from "@/components/exams/TermToggle";
 import { Footer } from "@/components/Footer";
@@ -21,11 +20,10 @@ import type { ExamType } from "@/lib/types";
 
 interface Props {
   session: Session;
-  now: number;
   today: string;
 }
 
-export function ExamsPage({ session, now, today }: Props) {
+export function ExamsPage({ session, today }: Props) {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language === "th" ? "th" : "en") as Lang;
   const { data } = session;
@@ -100,14 +98,12 @@ export function ExamsPage({ session, now, today }: Props) {
   return (
     <>
       <main className="mx-auto max-w-[900px] px-4 pb-24 pt-5 md:pb-10">
-        <SessionNotice session={session} now={now} />
         <div className="mb-3.5 flex items-end justify-between gap-4">
           <div>
             <h1 className="text-[26px] font-bold leading-tight tracking-tight">{t("exams.title")}</h1>
             <p className="mt-0.5 text-muted">
               {t("exams.term", { year, n: semester, semester: t(`exams.semester.${semester}`, { defaultValue: data.term }) })}
             </p>
-            <SessionLine expiresAt={session.expiresAt} lang={lang} />
           </div>
           <DownloadButton {...download} id="download-top" className="hidden md:block" />
         </div>

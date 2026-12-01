@@ -3,7 +3,6 @@ import type { ExamsResponse } from "./types";
 const KEY = "exam-session";
 const ENDED = "exam-session-ended";
 export const SESSION_MS = 30 * 60 * 1000;
-export const WARNING_MS = 5 * 60 * 1000;
 
 interface Stored {
   expiresAt: number;

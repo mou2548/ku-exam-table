@@ -1,4 +1,4 @@
-import { Info, Lock, TriangleAlert } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, Lock, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Footer } from "@/components/Footer";
@@ -37,16 +37,16 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
 
   return (
     <>
-      <main className="mx-auto flex max-w-[400px] flex-col gap-4 px-4 pb-6 pt-10">
+      <main className="mx-auto flex w-full max-w-[380px] flex-col gap-4 px-4 pb-6 pt-10 md:pt-20">
         {expired && (
-          <div role="status" className="flex items-start gap-3 rounded-xl border border-line-strong bg-surface-2 px-3.5 py-3">
-            <Info className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-clash-line bg-clash-bg px-3.5 py-3 text-clash-ink">
+            <CircleAlert className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} aria-hidden />
             <p>{t("login.expired")}</p>
           </div>
         )}
         <form onSubmit={submit} className="rounded-[14px] border border-line bg-surface p-6 shadow-card">
-          <h1 className="mb-1 text-[22px] font-bold leading-snug">{t("login.title")}</h1>
-          <p className="mb-4 text-muted">{t("login.lead")}</p>
+          <h1 className="text-xl font-bold leading-snug">{t("login.title")}</h1>
+          <p className="mb-5 mt-0.5 text-muted">{t("login.lead")}</p>
           {error && (
             <div role="alert" className="mb-3.5 flex items-start gap-2.5 rounded-[10px] border border-clash-line bg-clash-bg px-3 py-2.5 text-sm text-clash-ink">
               <TriangleAlert className="mt-0.5 size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
@@ -89,18 +89,22 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
                 type="button"
                 onClick={() => setReveal((value) => !value)}
                 aria-controls="password"
-                className="absolute inset-y-0 right-0 min-w-14 rounded-r-[10px] px-3 font-semibold text-muted"
+                aria-label={reveal ? t("login.hidePassword") : t("login.showPassword")}
+                className="absolute inset-y-0 right-0 flex min-w-11 items-center justify-center rounded-r-[10px] px-3 text-muted hover:text-ink"
               >
-                {reveal ? t("login.hide") : t("login.show")}
+                {reveal ? <EyeOff className="size-5" strokeWidth={1.75} aria-hidden /> : <Eye className="size-5" strokeWidth={1.75} aria-hidden />}
               </button>
             </div>
           </div>
-          <div className="mb-3 flex gap-2.5 text-base">
-            <Lock className="mt-1 size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
-            <p>{t("login.assurance")}</p>
-          </div>
-          <details className="mb-4 text-sm">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-[3px]">
+          <p className="mb-4 flex items-center gap-2 text-sm text-muted">
+            <Lock className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            {t("login.assurance")}
+          </p>
+          <Button type="submit" className="w-full" disabled={pending}>
+            {pending ? t("login.submitting") : t("login.submit")}
+          </Button>
+          <details className="mt-3 text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-center text-muted underline underline-offset-[3px] hover:text-ink">
               {t("login.storesTitle")}
             </summary>
             <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-1 text-muted">
@@ -108,9 +112,6 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
               <li>{t("login.stores.browser")}</li>
             </ul>
           </details>
-          <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? t("login.submitting") : t("login.submit")}
-          </Button>
         </form>
       </main>
       <Footer withSource={false} />

@@ -18,6 +18,7 @@ export interface ClassEntry {
   start: string;
   end: string;
   room: string | null;
+  contactInstructor: boolean;
   teacher: string | null;
   tint: Tint;
 }
@@ -37,6 +38,10 @@ function dayIndex(code: string) {
   return index === -1 ? null : index;
 }
 
+function isContactRoom(room: string | null) {
+  return /^contact\s+(teacher|instructor|lecturer)$/i.test(room?.trim() ?? "");
+}
+
 export function parseClasses(items: ClassItem[]): ClassEntry[] {
   return items
     .map((item) => ({
@@ -51,7 +56,8 @@ export function parseClasses(items: ClassItem[]): ClassEntry[] {
       day: dayIndex(item.day),
       start: normalizeTime(item.time_from),
       end: normalizeTime(item.time_to),
-      room: item.room?.trim() || null,
+      room: isContactRoom(item.room) ? null : item.room?.trim() || null,
+      contactInstructor: isContactRoom(item.room),
       teacher: item.teacher?.trim() || null,
       tint: tintFor(item.course_id),
     }))

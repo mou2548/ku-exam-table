@@ -1,4 +1,4 @@
-import { ChevronDown, CircleAlert, CircleCheck, History, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, CircleAlert, CircleCheck, History, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
@@ -90,21 +90,24 @@ function VersionPicker({
       <label htmlFor={selectId} className="font-semibold sm:w-28">
         {label}
       </label>
-      <select
-        id={selectId}
-        value={current.id}
-        onChange={(event) => {
-          const next = versions.find((document) => document.id === Number(event.target.value));
-          if (next) onSelect(next);
-        }}
-        className="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-ink sm:w-auto sm:min-w-72"
-      >
-        {versions.map((document) => (
-          <option key={document.id} value={document.id}>
-            {describe(document)}
-          </option>
-        ))}
-      </select>
+      <div className="relative sm:min-w-72">
+        <select
+          id={selectId}
+          value={current.id}
+          onChange={(event) => {
+            const next = versions.find((document) => document.id === Number(event.target.value));
+            if (next) onSelect(next);
+          }}
+          className="min-h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-field-line bg-surface py-2 pl-3 pr-11 font-medium text-ink hover:bg-surface-2"
+        >
+          {versions.map((document) => (
+            <option key={document.id} value={document.id}>
+              {describe(document)}
+            </option>
+          ))}
+        </select>
+        <ChevronsUpDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} aria-hidden />
+      </div>
     </div>
   );
 }
@@ -221,7 +224,11 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
                 />
               ))}
             </div>
-            <p className="mt-2 text-sm text-muted">{t("status.versionsNote")}</p>
+            <p className="mt-2 text-sm text-muted">
+              {publishers.some((name) => documents.filter((document) => document.publisher === name).length > 1)
+                ? t("status.versionsNoteMany")
+                : t("status.versionsNoteOne")}
+            </p>
           </div>
         )}
       </div>

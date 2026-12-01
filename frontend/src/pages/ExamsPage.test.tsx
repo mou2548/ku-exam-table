@@ -10,7 +10,7 @@ const NOW = Date.parse("2027-03-16T10:00:00Z");
 
 function show(data = response(), today = "2027-03-16", now = NOW) {
   const session = saveSession(data, now);
-  return render(<ExamsPage session={session} now={now} today={today} />);
+  return render(<ExamsPage session={session} today={today} />);
 }
 
 describe("ExamsPage", () => {
@@ -72,7 +72,7 @@ describe("ExamsPage", () => {
   it("flags an exam the schedule could not verify", () => {
     show(response({ exams: [exam({ check_again: true })] }));
     expect(screen.getByText("Check this exam")).toBeInTheDocument();
-    expect(screen.getByText(/could not be verified/)).toBeInTheDocument();
+    expect(screen.getByText(/could not be confirmed/)).toBeInTheDocument();
   });
 
   it("says plainly when an exam has no room", () => {
@@ -97,8 +97,8 @@ describe("ExamsPage", () => {
     show(response({ missing: [missing({ needs_check: true, course_id: "01000009", name_en: "Doubtful" }), missing()] }));
     const panel = document.getElementById("missing")!;
     expect(within(panel).getByText("Doubtful")).toBeInTheDocument();
-    expect(within(panel).getByText(/Couldn’t verify/)).toBeInTheDocument();
-    expect(within(panel).getByText("No exam found in this schedule")).toBeInTheDocument();
+    expect(within(panel).getByText(/Could not confirm/)).toBeInTheDocument();
+    expect(within(panel).getByText("Not listed yet")).toBeInTheDocument();
   });
 
   it("opens on the exam type that still has an exam ahead", () => {
@@ -123,7 +123,7 @@ describe("ExamsPage", () => {
 
   it("says nothing matched when a schedule exists but none of the courses is in it", () => {
     show(response({ exams: [] }));
-    expect(screen.getByText(/None of your courses/)).toBeInTheDocument();
+    expect(screen.getByText(/You have no .* exams/)).toBeInTheDocument();
   });
 
   it("links every calendar day that has an exam to its entry in the list", () => {
@@ -134,28 +134,10 @@ describe("ExamsPage", () => {
     expect(document.getElementById("day-2027-03-17")).not.toBeNull();
   });
 
-  it("shows when the saved schedule will be cleared", () => {
-    show();
-    expect(screen.getByText(/Signed in until/)).toBeInTheDocument();
-  });
-
-  it("warns during the last five minutes of the session", () => {
+  it("shows no session countdown or warning, even in the last minutes", () => {
     const session = saveSession(response(), NOW);
-    render(<ExamsPage session={session} now={session.expiresAt - 4 * 60_000} today="2027-03-16" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("ends in 4 minutes");
-  });
-
-  it("says in the warning what happens next and offers no button that clears the schedule", () => {
-    const session = saveSession(response(), NOW);
-    render(<ExamsPage session={session} now={session.expiresAt - 60_000} today="2027-03-16" />);
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("ends in 1 minute");
-    expect(alert).toHaveTextContent("Exams you added yourself stay saved");
-    expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("does not warn earlier than that", () => {
-    show();
+    render(<ExamsPage session={session} today="2027-03-16" />);
+    expect(screen.queryByText(/Signed in until/)).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
