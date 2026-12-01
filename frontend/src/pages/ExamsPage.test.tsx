@@ -10,7 +10,7 @@ const NOW = Date.parse("2027-03-16T10:00:00Z");
 
 function show(data = response(), today = "2027-03-16", now = NOW) {
   const session = saveSession(data, now);
-  return render(<ExamsPage session={session} now={now} today={today} onLoginAgain={() => {}} />);
+  return render(<ExamsPage session={session} now={now} today={today} />);
 }
 
 describe("ExamsPage", () => {
@@ -141,8 +141,17 @@ describe("ExamsPage", () => {
 
   it("warns during the last five minutes of the session", () => {
     const session = saveSession(response(), NOW);
-    render(<ExamsPage session={session} now={session.expiresAt - 4 * 60_000} today="2027-03-16" onLoginAgain={() => {}} />);
+    render(<ExamsPage session={session} now={session.expiresAt - 4 * 60_000} today="2027-03-16" />);
     expect(screen.getByRole("alert")).toHaveTextContent("ends in 4 minutes");
+  });
+
+  it("says in the warning what happens next and offers no button that clears the schedule", () => {
+    const session = saveSession(response(), NOW);
+    render(<ExamsPage session={session} now={session.expiresAt - 60_000} today="2027-03-16" />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("ends in 1 minute");
+    expect(alert).toHaveTextContent("Exams you added yourself stay saved");
+    expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("does not warn earlier than that", () => {

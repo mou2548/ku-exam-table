@@ -8,8 +8,8 @@
   "logout": "Log out",
   "login": {
     "title": "Log in with your Nontri account",
-    "lead": "We use it once to read your enrolled courses.",
-    "assurance": "Your password is used once to fetch your courses. It is never stored or logged, and it is not kept in this browser.",
+    "lead": "We read your enrolled courses once.",
+    "assurance": "Your password is used once to read your courses. It is never stored, logged or kept in this browser, and nothing about you is saved on our server.",
     "username": "Nontri username",
     "usernameHint": "b6xxxxxxxxx",
     "password": "Password",
@@ -17,7 +17,12 @@
     "hide": "Hide",
     "submit": "Log in",
     "submitting": "Logging in…",
-    "expired": "Your session ended and your schedule was cleared from this browser. Log in again to see it."
+    "expired": "Your 30 minutes ended and your schedule was cleared from this browser. Log in to see it again. Exams you added yourself are still saved.",
+    "storesTitle": "What does this site store?",
+    "stores": {
+      "server": "On our server: nothing about you. Your password and MyKU’s access tokens stay in memory for the few seconds the login takes.",
+      "browser": "In this browser: your schedule for 30 minutes, and any exams you add yourself until you delete them. No cookies and no third-party scripts."
+    }
   },
   "errors": {
     "invalid_credentials": "That username or password was not accepted. Check them and try again.",
@@ -54,8 +59,8 @@
   },
   "session": {
     "until": "Signed in until {{time}}. Your schedule is cleared from this browser after that.",
-    "warning": "Your session ends in {{minutes}} minutes. Log in again to keep your schedule on this page.",
-    "loginAgain": "Log in again"
+    "warning_one": "Your session ends in {{count}} minute and your schedule is then cleared from this browser. Add your exams to your calendar now to keep the dates. Exams you added yourself stay saved.",
+    "warning_other": "Your session ends in {{count}} minutes and your schedule is then cleared from this browser. Add your exams to your calendar now to keep the dates. Exams you added yourself stay saved."
   },
   "status": {
     "label": "Status of your schedule",

@@ -14,7 +14,7 @@ interface Props {
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
 
 const INPUT =
-  "min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 placeholder:text-muted placeholder:opacity-80 aria-[invalid=true]:border-clash-ink";
+  "min-h-11 w-full rounded-[10px] border border-field-line bg-surface px-3 placeholder:text-muted placeholder:opacity-80 aria-[invalid=true]:border-clash-ink";
 
 function Field({ id, label, optional, error, children }: { id: string; label: string; optional?: string; error?: string; children: ReactNode }) {
   return (

@@ -57,8 +57,30 @@ describe("App", () => {
     renderApp();
     await logIn(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("not accepted");
-    expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(screen.getByLabelText("Password")).toHaveValue("hunter2");
+    expect(screen.getByLabelText("Password")).toHaveFocus();
     expect(screen.getByLabelText("Nontri username")).toHaveValue("b6810200000");
+  });
+
+  it("puts focus back on the password after each wrong attempt", async () => {
+    fetchExams.mockImplementation(() => Promise.reject(new api.ApiError("invalid_credentials")));
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    await screen.findByRole("alert");
+    await user.click(screen.getByLabelText("Nontri username"));
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Password")).toHaveFocus();
+  });
+
+  it("does not move focus for errors that are not about the password", async () => {
+    fetchExams.mockImplementation(() => Promise.reject(new api.ApiError("network")));
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Password")).not.toHaveFocus();
   });
 
   it.each([
@@ -114,8 +136,62 @@ describe("App", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
-    expect(screen.getByRole("status")).toHaveTextContent("session ended");
+    expect(screen.getByRole("status")).toHaveTextContent("30 minutes ended");
+    expect(screen.getByRole("status")).toHaveTextContent("added yourself are still saved");
     expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
+  it("still explains the ended session when the browser is opened again later", () => {
+    saveSession(response(), Date.now() - SESSION_MS - 1000);
+    renderApp();
+    expect(screen.getByRole("status")).toHaveTextContent("30 minutes ended");
+  });
+
+  it("does not show the ended notice after a normal log out", async () => {
+    saveSession(response());
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("clears the ended notice once the student logs in again", async () => {
+    saveSession(response(), Date.now() - SESSION_MS - 1000);
+    fetchExams.mockResolvedValue(response());
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    expect(await screen.findByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
+    expect(localStorage.getItem("exam-session-ended")).toBeNull();
+  });
+
+  it("keeps the username, not the password, when the session ends in this tab", async () => {
+    fetchExams.mockResolvedValue(response());
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    await user.click(await screen.findByRole("button", { name: "Log out" }));
+    expect(screen.getByLabelText("Nontri username")).toHaveValue("b6810200000");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(JSON.stringify(Object.entries(localStorage))).not.toContain("b6810200000");
+  });
+
+  it("says plainly on the login page what the site stores", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByText("What does this site store?"));
+    expect(screen.getByText(/On our server: nothing about you/)).toBeVisible();
+    expect(screen.getByText(/No cookies and no third-party scripts/)).toBeVisible();
+  });
+
+  it("reveals and hides the password with a button big enough to tap", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.type(screen.getByLabelText("Password"), "hunter2");
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
+    await user.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
   });
 
   it("moves between the exam and class tabs and starts on exams", async () => {

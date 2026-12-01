@@ -11,7 +11,7 @@ const OPTIONS: { lang: Lang; label: string }[] = [
 export function LanguageToggle() {
   const { t, i18n } = useTranslation();
   return (
-    <div role="group" aria-label={t("language")} className="inline-flex rounded-[10px] border border-line bg-surface-2 p-[3px]">
+    <div role="group" aria-label={t("language")} className="inline-flex rounded-[10px] border border-line bg-surface-2 p-0.5">
       {OPTIONS.map(({ lang, label }) => (
         <button
           key={lang}
@@ -20,7 +20,7 @@ export function LanguageToggle() {
           aria-pressed={i18n.language === lang}
           onClick={() => setLanguage(lang)}
           className={cn(
-            "min-h-9 rounded-[7px] px-2.5 text-sm font-medium text-muted",
+            "min-h-11 min-w-11 rounded-[7px] px-2.5 text-sm font-medium text-muted",
             "aria-pressed:bg-accent-tint aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--line-strong)]",
           )}
         >

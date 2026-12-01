@@ -24,9 +24,9 @@ const ICON = { className: "size-[15px]", strokeWidth: 1.75 } as const;
 function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
-  const small = "min-h-9 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2";
+  const small = "min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2";
   return (
-    <div className="flex flex-wrap gap-2 pt-0.5">
+    <div className="flex flex-wrap gap-3 pt-0.5">
       <button type="button" className={small} onClick={onEdit}>
         {t("own.edit")}
       </button>

@@ -5,7 +5,7 @@ import { BottomNav, type Tab } from "@/components/Nav";
 import { TopBar } from "@/components/TopBar";
 import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
 import { todayISO } from "@/lib/dates";
-import { clearSession, loadSession, remainingMs, saveSession, type Session } from "@/lib/session";
+import { clearEnded, clearSession, hasEnded, loadSession, markEnded, remainingMs, saveSession, type Session } from "@/lib/session";
 import { ClassesPage } from "@/pages/ClassesPage";
 import { ExamsPage } from "@/pages/ExamsPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -33,6 +33,8 @@ export default function App() {
   const { t } = useTranslation();
   const [stored, setStored] = useState<Session | null>(() => loadSession());
   const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV && new URLSearchParams(location.search).get("tab") === "classes" ? "classes" : "exams"));
+  const [ended, setEnded] = useState(hasEnded);
+  const [lastUsername, setLastUsername] = useState("");
   const now = useNow();
   const lapsed = stored !== null && remainingMs(stored, now) <= 0;
   const session = lapsed ? null : stored;
@@ -40,12 +42,17 @@ export default function App() {
   const login = useMutation({
     mutationFn: ({ username, password }: { username: string; password: string }) => fetchExams(username, password),
     onSuccess: (data) => {
+      clearEnded();
+      setEnded(false);
       setStored(saveSession(data));
     },
   });
 
   useEffect(() => {
-    if (lapsed) clearSession();
+    if (lapsed) {
+      clearSession();
+      markEnded();
+    }
   }, [lapsed]);
 
   const autoLogin = import.meta.env.VITE_DEMO && location.search.includes("autologin");
@@ -61,6 +68,8 @@ export default function App() {
 
   function logout() {
     clearSession();
+    clearEnded();
+    setEnded(false);
     setStored(null);
     setTab("exams");
     login.reset();
@@ -75,9 +84,9 @@ export default function App() {
       {session ? (
         <>
           {tab === "exams" ? (
-            <ExamsPage session={session} now={now} today={currentDay()} onLoginAgain={logout} />
+            <ExamsPage session={session} now={now} today={currentDay()} />
           ) : (
-            <ClassesPage data={session.data} today={currentDay()} />
+            <ClassesPage session={session} now={now} today={currentDay()} />
           )}
           <BottomNav tab={tab} onChange={changeTab} />
         </>
@@ -85,8 +94,12 @@ export default function App() {
         <LoginPage
           pending={login.isPending}
           error={error}
-          expired={lapsed}
-          onSubmit={(username, password) => login.mutate({ username, password })}
+          expired={lapsed || ended}
+          initialUsername={lastUsername}
+          onSubmit={(username, password) => {
+            setLastUsername(username);
+            login.mutate({ username, password });
+          }}
         />
       )}
     </>

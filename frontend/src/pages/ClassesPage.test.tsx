@@ -1,13 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { saveSession } from "@/lib/session";
 import { classItem, response } from "@/test/factories";
 import { ClassesPage } from "./ClassesPage";
 
 const MONDAY = "2027-03-15";
 
-function show(classes = [classItem()], today = MONDAY) {
-  return render(<ClassesPage data={response({ classes })} today={today} />);
+const NOW = Date.parse("2027-03-15T10:00:00Z");
+
+function show(classes = [classItem()], today = MONDAY, now = NOW) {
+  const session = saveSession(response({ classes }), NOW);
+  return render(<ClassesPage session={session} now={now} today={today} />);
 }
 
 function panel(name: string) {
@@ -77,5 +81,21 @@ describe("ClassesPage", () => {
     await i18n.changeLanguage("th");
     show();
     expect(screen.getByText("แคลคูลัส 1")).toBeInTheDocument();
+  });
+
+  it("shows when the saved schedule will be cleared", () => {
+    show();
+    expect(screen.getByText(/Signed in until/)).toBeInTheDocument();
+  });
+
+  it("warns during the last five minutes, the same as the exam tab", () => {
+    const session = saveSession(response({ classes: [classItem()] }), NOW);
+    render(<ClassesPage session={session} now={session.expiresAt - 2 * 60_000} today={MONDAY} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("ends in 2 minutes");
+  });
+
+  it("does not warn earlier than that", () => {
+    show();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

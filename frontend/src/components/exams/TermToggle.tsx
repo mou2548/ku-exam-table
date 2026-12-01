@@ -13,7 +13,7 @@ export function TermToggle({ value, onChange }: { value: ExamType; onChange: (ty
           type="button"
           aria-pressed={value === type}
           onClick={() => onChange(type)}
-          className="min-h-10 rounded-[7px] px-3.5 font-medium text-muted aria-pressed:bg-accent-tint aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--line-strong)]"
+          className="min-h-11 rounded-[7px] px-3.5 font-medium text-muted aria-pressed:bg-accent-tint aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--line-strong)]"
         >
           {t(`exams.${type}`)}
         </button>

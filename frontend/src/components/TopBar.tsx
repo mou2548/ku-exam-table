@@ -16,10 +16,10 @@ export function TopBar({ onLogout, tab, onTab }: Props) {
   const { t } = useTranslation();
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
-      <div className="mx-auto flex h-14 max-w-[900px] items-center gap-5 px-4">
+      <div className="mx-auto flex min-h-14 max-w-[900px] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-1">
         <Brand />
         {tab && onTab && <TopNav tab={tab} onChange={onTab} />}
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto flex flex-wrap items-center gap-2.5">
           <LanguageToggle />
           <ThemeToggle />
           {onLogout && (

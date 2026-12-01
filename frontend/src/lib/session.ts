@@ -1,6 +1,7 @@
 import type { ExamsResponse } from "./types";
 
 const KEY = "exam-session";
+const ENDED = "exam-session-ended";
 export const SESSION_MS = 30 * 60 * 1000;
 export const WARNING_MS = 5 * 60 * 1000;
 
@@ -28,8 +29,13 @@ export function loadSession(now = Date.now()): Session | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const stored = JSON.parse(raw) as Stored;
-    if (typeof stored.expiresAt !== "number" || !stored.data || stored.expiresAt <= now) {
+    if (typeof stored.expiresAt !== "number" || !stored.data) {
       clearSession();
+      return null;
+    }
+    if (stored.expiresAt <= now) {
+      clearSession();
+      markEnded();
       return null;
     }
     const data = { ...stored.data, classes: stored.data.classes ?? [] };
@@ -45,6 +51,30 @@ export function clearSession() {
     localStorage.removeItem(KEY);
   } catch {
     // Nothing to clear when storage is unavailable.
+  }
+}
+
+export function markEnded() {
+  try {
+    localStorage.setItem(ENDED, "1");
+  } catch {
+    // Without storage the notice only shows while this tab stays open.
+  }
+}
+
+export function clearEnded() {
+  try {
+    localStorage.removeItem(ENDED);
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
+}
+
+export function hasEnded() {
+  try {
+    return localStorage.getItem(ENDED) === "1";
+  } catch {
+    return false;
   }
 }
 

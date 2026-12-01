@@ -12,6 +12,7 @@
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-field-line: var(--field-line);
   --color-ink: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
@@ -33,6 +34,7 @@
   --surface-2: #f8f8f6;
   --line: #e2e3e0;
   --line-strong: #c9cac4;
+  --field-line: #85847b;
   --text: #17140c;
   --muted: #55524a;
   --accent: #fbc02d;
@@ -72,6 +74,7 @@
   --surface-2: #252118;
   --line: #37321f;
   --line-strong: #4a4430;
+  --field-line: #7a7258;
   --text: #f6f1e2;
   --muted: #b8b098;
   --accent: #ffd23f;
@@ -108,6 +111,7 @@
     --surface-2: #252118;
     --line: #37321f;
     --line-strong: #4a4430;
+  --field-line: #7a7258;
     --text: #f6f1e2;
     --muted: #b8b098;
     --accent: #ffd23f;

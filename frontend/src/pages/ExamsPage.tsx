@@ -7,7 +7,7 @@ import { DownloadButton } from "@/components/exams/DownloadButton";
 import { MissingPanel } from "@/components/exams/MissingPanel";
 import { NextExam } from "@/components/exams/NextExam";
 import { OwnExamForm } from "@/components/exams/OwnExamForm";
-import { SessionLine, SessionWarning } from "@/components/exams/SessionLine";
+import { SessionLine, SessionNotice } from "@/components/exams/SessionLine";
 import { StatusPanel } from "@/components/exams/StatusPanel";
 import { TermToggle } from "@/components/exams/TermToggle";
 import { Footer } from "@/components/Footer";
@@ -16,17 +16,16 @@ import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
 import { defaultTerm, findOverlaps, groupExams, nextExam, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
 import { loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
-import { remainingMs, WARNING_MS, type Session } from "@/lib/session";
+import type { Session } from "@/lib/session";
 import type { ExamType } from "@/lib/types";
 
 interface Props {
   session: Session;
   now: number;
   today: string;
-  onLoginAgain: () => void;
 }
 
-export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
+export function ExamsPage({ session, now, today }: Props) {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language === "th" ? "th" : "en") as Lang;
   const { data } = session;
@@ -97,13 +96,11 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
   const download = { entries: current, term: data.term, type, lang, draftIds };
 
   const [year, semester] = data.term.split("/");
-  const left = remainingMs(session, now);
-  const warning = left > 0 && left <= WARNING_MS;
 
   return (
     <>
       <main className="mx-auto max-w-[900px] px-4 pb-24 pt-5 md:pb-10">
-        {warning && <SessionWarning minutes={Math.max(1, Math.ceil(left / 60000))} onLoginAgain={onLoginAgain} />}
+        <SessionNotice session={session} now={now} />
         <div className="mb-3.5 flex items-end justify-between gap-4">
           <div>
             <h1 className="text-[26px] font-bold leading-tight tracking-tight">{t("exams.title")}</h1>
@@ -127,7 +124,7 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
               <span className="text-sm text-muted">{t("own.count", { count: ownForTerm.length })}</span>
               <button
                 type="button"
-                className="min-h-9 rounded-lg px-2 text-sm font-semibold underline underline-offset-[3px]"
+                className="min-h-11 rounded-lg px-2 text-sm font-semibold underline underline-offset-[3px]"
                 onClick={() => {
                   if (confirmingRemoveAll) {
                     commit(own.filter((item) => item.term !== data.term));
