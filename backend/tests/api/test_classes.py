@@ -87,7 +87,9 @@ def post(client, **body):
 
 
 def test_returns_the_class_schedule(api):
-    client = api(httpx.Response(200, json=LOGIN_PAYLOAD), httpx.Response(200, json=SCHEDULE_PAYLOAD))
+    client = api(
+        httpx.Response(200, json=LOGIN_PAYLOAD), httpx.Response(200, json=SCHEDULE_PAYLOAD)
+    )
     response = post(client)
     assert response.status_code == 200
     body = response.json()
@@ -99,7 +101,9 @@ def test_returns_the_class_schedule(api):
 
 
 def test_response_never_contains_tokens_or_password(api):
-    client = api(httpx.Response(200, json=LOGIN_PAYLOAD), httpx.Response(200, json=SCHEDULE_PAYLOAD))
+    client = api(
+        httpx.Response(200, json=LOGIN_PAYLOAD), httpx.Response(200, json=SCHEDULE_PAYLOAD)
+    )
     text = post(client).text
     for secret in ("access-token-value", "renew-token-value", PASSWORD):
         assert secret not in text
