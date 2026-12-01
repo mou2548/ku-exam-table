@@ -1,4 +1,4 @@
-import type { DocumentItem, ExamItem, ExamsResponse, MissingItem } from "@/lib/types";
+import type { ClassItem, DocumentItem, ExamItem, ExamsResponse, MissingItem } from "@/lib/types";
 
 /* Sample data for the demo mode (VITE_DEMO=1). Names, rooms and dates are invented. */
 
@@ -73,6 +73,27 @@ const documents: DocumentItem[] = [
   { id: 4, exam_type: "midterm", publisher: "eng", version_label: null, is_draft: false, fetched_at: "2026-11-24T10:00:00Z" },
 ];
 
+const classes: ClassItem[] = [
+  ["01355112", "67", "Academic English", "ภาษาอังกฤษเชิงวิชาการ", "1", "Lecture", "MON", "9:00", "12:00", "LH4-506"],
+  ["01204437", "65", "Computer System Security", "ความมั่นคงของระบบคอมพิวเตอร์", "1", "Lecture", "MON", "13:00", "16:00", "E11-S604"],
+  ["01204321", "65", "Computer Networks", "เครือข่ายคอมพิวเตอร์", "1", "Lecture", "TUE", "9:30", "11:30", "E11-S603"],
+  ["01204321", "65", "Computer Networks", "เครือข่ายคอมพิวเตอร์", "11", "Laboratory", "TUE", "12:30", "15:30", "E603"],
+  ["01204322", "65", "Embedded Systems", "ระบบสมองกลฝังตัว", "1", "Lecture", "WED", "9:00", "12:00", "E11-S601"],
+  ["01204434", "65", "Parallel and Distributed Computing", "การคำนวณแบบขนานและแบบกระจาย", "1", "Lecture", "FRI", "13:00", "16:00", "E703"],
+].map(([id, suffix, en, th, section, type, day, from, to, room]) => ({
+  course_id: id,
+  course_suffix: suffix,
+  section_code: section,
+  section_type: type,
+  day,
+  time_from: from,
+  time_to: to,
+  room,
+  name_en: en,
+  name_th: th,
+  teacher: null,
+}));
+
 export function sampleResponse(): ExamsResponse {
   return {
     student_code: "6800000000",
@@ -80,5 +101,6 @@ export function sampleResponse(): ExamsResponse {
     exams: [...midterm.map((row) => toItem("midterm", row)), ...final.map((row) => toItem("final", row))],
     missing,
     documents,
+    classes,
   };
 }

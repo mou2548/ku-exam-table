@@ -32,7 +32,8 @@ export function loadSession(now = Date.now()): Session | null {
       clearSession();
       return null;
     }
-    return { ...stored, loggedInAt: stored.expiresAt - SESSION_MS };
+    const data = { ...stored.data, classes: stored.data.classes ?? [] };
+    return { ...stored, data, loggedInAt: stored.expiresAt - SESSION_MS };
   } catch {
     clearSession();
     return null;

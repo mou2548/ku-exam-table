@@ -1,4 +1,4 @@
-import type { DocumentItem, ExamItem, ExamsResponse, MissingItem } from "@/lib/types";
+import type { ClassItem, DocumentItem, ExamItem, ExamsResponse, MissingItem } from "@/lib/types";
 
 export function exam(overrides: Partial<ExamItem> = {}): ExamItem {
   return {
@@ -47,6 +47,23 @@ export function document(overrides: Partial<DocumentItem> = {}): DocumentItem {
   };
 }
 
+export function classItem(overrides: Partial<ClassItem> = {}): ClassItem {
+  return {
+    course_id: "01419211",
+    course_suffix: "67",
+    section_code: "1",
+    section_type: "Lecture",
+    day: "MON",
+    time_from: "9:00",
+    time_to: "12:00",
+    room: "LH4-506",
+    name_en: "Calculus I",
+    name_th: "แคลคูลัส 1",
+    teacher: "A. Teacher",
+    ...overrides,
+  };
+}
+
 export function response(overrides: Partial<ExamsResponse> = {}): ExamsResponse {
   return {
     student_code: "6810200000",
@@ -54,6 +71,7 @@ export function response(overrides: Partial<ExamsResponse> = {}): ExamsResponse 
     exams: [exam()],
     missing: [],
     documents: [document()],
+    classes: [],
     ...overrides,
   };
 }

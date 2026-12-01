@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { response } from "@/test/factories";
+import { classItem, response } from "@/test/factories";
 import { saveSession, SESSION_MS } from "@/lib/session";
 import App from "./App";
 import * as api from "@/lib/api";
@@ -113,6 +113,33 @@ describe("App", () => {
     });
     expect(screen.getByRole("status")).toHaveTextContent("session ended");
     expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
+  it("moves between the exam and class tabs and starts on exams", async () => {
+    saveSession(response({ classes: [classItem({ name_en: "Networking" })] }));
+    const user = userEvent.setup();
+    renderApp();
+    expect(screen.getByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Classes" })[0]);
+    expect(screen.getByRole("heading", { name: "Class schedule" })).toBeInTheDocument();
+    expect(screen.getByText("Networking")).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Exams" })[0]);
+    expect(screen.getByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
+  });
+
+  it("marks the open tab as the current page", async () => {
+    saveSession(response());
+    const user = userEvent.setup();
+    renderApp();
+    const [classes] = screen.getAllByRole("button", { name: "Classes" });
+    expect(classes).not.toHaveAttribute("aria-current");
+    await user.click(classes);
+    expect(screen.getAllByRole("button", { name: "Classes" })[0]).toHaveAttribute("aria-current", "page");
+  });
+
+  it("has no tabs on the login screen", () => {
+    renderApp();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
   it("switches the whole page to Thai", async () => {

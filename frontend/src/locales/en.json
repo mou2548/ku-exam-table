@@ -115,5 +115,21 @@
     "source": "Exam dates come from the registrar’s and the Engineering faculty’s PDFs. Always confirm with your instructor if something looks wrong.",
     "disclaimer": "Independent student project. Not affiliated with or endorsed by Kasetsart University."
   },
-  "demo": "Demo mode: sample data, nothing is sent to a server."
+  "demo": "Demo mode: sample data, nothing is sent to a server.",
+  "nav": {
+    "label": "Main",
+    "exams": "Exams",
+    "classes": "Classes"
+  },
+  "classes": {
+    "title": "Class schedule",
+    "sub": "Term {{year}}/{{n}} · from MyKU",
+    "empty": "MyKU returned no classes for this term.",
+    "none": "No classes",
+    "today": "Today",
+    "noRoom": "Room not listed",
+    "class_one": "{{count}} class",
+    "class_other": "{{count}} classes",
+    "otherDay": "Day not listed"
+  }
 }

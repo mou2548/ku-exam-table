@@ -2,15 +2,23 @@ import { LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Brand } from "@/components/Brand";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { TopNav, type Tab } from "@/components/Nav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 
-export function TopBar({ onLogout }: { onLogout?: () => void }) {
+interface Props {
+  onLogout?: () => void;
+  tab?: Tab;
+  onTab?: (tab: Tab) => void;
+}
+
+export function TopBar({ onLogout, tab, onTab }: Props) {
   const { t } = useTranslation();
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
       <div className="mx-auto flex h-14 max-w-[900px] items-center gap-5 px-4">
         <Brand />
+        {tab && onTab && <TopNav tab={tab} onChange={onTab} />}
         <div className="ml-auto flex items-center gap-2.5">
           <LanguageToggle />
           <ThemeToggle />

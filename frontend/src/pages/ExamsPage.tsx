@@ -70,7 +70,7 @@ export function ExamsPage({ session, now, today, onLoginAgain }: Props) {
 
   return (
     <>
-      <main className="mx-auto max-w-[900px] px-4 pb-10 pt-5">
+      <main className="mx-auto max-w-[900px] px-4 pb-24 pt-5 md:pb-10">
         {warning && <SessionWarning minutes={Math.max(1, Math.ceil(left / 60000))} onLoginAgain={onLoginAgain} />}
         <div className="mb-3.5 flex items-end justify-between gap-4">
           <div>

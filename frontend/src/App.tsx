@@ -1,10 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BottomNav, type Tab } from "@/components/Nav";
 import { TopBar } from "@/components/TopBar";
 import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
 import { todayISO } from "@/lib/dates";
 import { clearSession, loadSession, remainingMs, saveSession, type Session } from "@/lib/session";
+import { ClassesPage } from "@/pages/ClassesPage";
 import { ExamsPage } from "@/pages/ExamsPage";
 import { LoginPage } from "@/pages/LoginPage";
 
@@ -30,6 +32,7 @@ function currentDay() {
 export default function App() {
   const { t } = useTranslation();
   const [stored, setStored] = useState<Session | null>(() => loadSession());
+  const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV && new URLSearchParams(location.search).get("tab") === "classes" ? "classes" : "exams"));
   const now = useNow();
   const lapsed = stored !== null && remainingMs(stored, now) <= 0;
   const session = lapsed ? null : stored;
@@ -51,9 +54,15 @@ export default function App() {
     if (autoLogin) mutate({ username: "demo", password: "demo" });
   }, [autoLogin, mutate]);
 
+  function changeTab(next: Tab) {
+    setTab(next);
+    window.scrollTo(0, 0);
+  }
+
   function logout() {
     clearSession();
     setStored(null);
+    setTab("exams");
     login.reset();
   }
 
@@ -62,9 +71,16 @@ export default function App() {
   return (
     <>
       {import.meta.env.VITE_DEMO && <p className="bg-surface-2 px-4 py-1 text-center text-[13px] text-muted">{t("demo")}</p>}
-      <TopBar onLogout={session ? logout : undefined} />
+      <TopBar onLogout={session ? logout : undefined} tab={session ? tab : undefined} onTab={changeTab} />
       {session ? (
-        <ExamsPage session={session} now={now} today={currentDay()} onLoginAgain={logout} />
+        <>
+          {tab === "exams" ? (
+            <ExamsPage session={session} now={now} today={currentDay()} onLoginAgain={logout} />
+          ) : (
+            <ClassesPage data={session.data} today={currentDay()} />
+          )}
+          <BottomNav tab={tab} onChange={changeTab} />
+        </>
       ) : (
         <LoginPage
           pending={login.isPending}

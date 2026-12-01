@@ -38,10 +38,25 @@ export interface DocumentItem {
   fetched_at: string;
 }
 
+export interface ClassItem {
+  course_id: string;
+  course_suffix: string | null;
+  section_code: string;
+  section_type: string;
+  day: string;
+  time_from: string;
+  time_to: string;
+  room: string | null;
+  name_en: string | null;
+  name_th: string | null;
+  teacher: string | null;
+}
+
 export interface ExamsResponse {
   student_code: string;
   term: string;
   exams: ExamItem[];
   missing: MissingItem[];
   documents: DocumentItem[];
+  classes: ClassItem[];
 }

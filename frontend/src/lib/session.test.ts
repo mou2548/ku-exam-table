@@ -42,6 +42,12 @@ describe("session", () => {
     expect(loadSession(NOW)).toBeNull();
   });
 
+  it("reads a schedule saved before classes were included", () => {
+    const { classes: _classes, ...older } = response();
+    localStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: older }));
+    expect(loadSession(NOW)?.data.classes).toEqual([]);
+  });
+
   it("clears on request", () => {
     saveSession(response(), NOW);
     clearSession();
