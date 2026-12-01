@@ -1,9 +1,4 @@
-"""Run this yourself to check that MyKU still accepts a password login.
-
-From backend/:  .venv/bin/python scripts/try_login.py
-It asks for your username and password in the terminal. The password is not echoed,
-not written anywhere and not printed. Only the shape of the result is shown.
-"""
+"""Manual check: run from backend/ with `.venv/bin/python scripts/try_login.py`."""
 
 import asyncio
 import getpass
