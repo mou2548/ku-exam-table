@@ -1,0 +1,49 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+ansible/**/vault-pass*
+ansible/inventory/*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node and Vite
+node_modules/
+frontend/dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Data and backups. PDFs are ignored everywhere except test fixtures.
+*.pdf
+!backend/tests/fixtures/**/*.pdf
+backend/data/
+backend/downloads/
+ops/backups/
+*.sql
+*.dump
+pgdata/
+postgres-data/
+
+# Docker and compose
+docker-compose.override.yml
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
