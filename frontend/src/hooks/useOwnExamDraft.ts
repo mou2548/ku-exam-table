@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from "react";
+import { addMinutes } from "@/lib/pickers";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/ownDraft";
+import {
+  MANUAL_COURSE,
+  matchChoice,
+  switchExamType,
+  validateDraft,
+  type CourseChoice,
+  type OwnErrors,
+  type OwnExam,
+  type OwnExamDraft,
+  type OwnField,
+} from "@/lib/own";
+import type { ExamType } from "@/lib/types";
+
+interface Options {
+  owner: string;
+  initial?: OwnExam;
+  choices: CourseChoice[];
+  preselectCode?: string;
+  defaultType: ExamType;
+  onDirty?: (dirty: boolean) => void;
+}
+
+const FIELD_ORDER: OwnField[] = ["title", "date", "start", "end"];
+
+export function useOwnExamDraft({ owner, initial, choices, preselectCode, defaultType, onDirty }: Options) {
+  const [options] = useState(choices);
+  const [restored] = useState(() => (initial || preselectCode ? null : loadDraft(owner)));
+  const first = initial
+    ? undefined
+    : (options.find((choice) => choice.code === preselectCode && choice.examType === defaultType) ?? options.find((choice) => choice.examType === defaultType));
+  const [courseKey, setCourseKey] = useState(() => {
+    if (!restored) return first?.code ?? MANUAL_COURSE;
+    const stillThere = options.some((choice) => choice.code === restored.courseKey && choice.examType === restored.draft.examType);
+    return stillThere ? restored.courseKey : MANUAL_COURSE;
+  });
+  const blank = (): OwnExamDraft => ({
+    examType: initial?.examType ?? defaultType,
+    title: initial?.title ?? first?.title ?? "",
+    code: initial?.code ?? first?.code ?? "",
+    date: initial?.date ?? "",
+    start: initial?.start ?? "",
+    end: initial?.end ?? "",
+    room: initial?.room ?? "",
+    note: initial?.note ?? "",
+  });
+  const [draft, setDraft] = useState<OwnExamDraft>(() => restored?.draft ?? blank());
+  const [errors, setErrors] = useState<OwnErrors>({});
+  const endTouched = useRef(Boolean(initial?.end) || Boolean(restored?.endTouched));
+  const untouched = useRef(JSON.stringify(blank()));
+
+  const typeOptions = options.filter((choice) => choice.examType === draft.examType);
+  const chosen = typeOptions.find((choice) => choice.code === courseKey);
+  const linked = initial?.courseId
+    ? { courseId: initial.courseId, suffix: initial.suffix ?? null, code: initial.code, title: initial.title }
+    : chosen;
+  const matched = linked ? undefined : matchChoice(options, draft.code, draft.examType);
+
+  useEffect(() => {
+    const dirty = JSON.stringify(draft) !== untouched.current;
+    onDirty?.(dirty);
+    if (initial) return;
+    if (dirty) saveDraft(owner, { courseKey, draft, endTouched: endTouched.current });
+  }, [draft, courseKey, initial, owner, onDirty]);
+
+  useEffect(() => () => onDirty?.(false), [onDirty]);
+
+  const set = (name: keyof OwnExamDraft) => (value: string) => setDraft((current) => ({ ...current, [name]: value }));
+
+  function pickCourse(key: string) {
+    setCourseKey(key);
+    const next = typeOptions.find((choice) => choice.code === key);
+    setDraft((current) => ({ ...current, title: next?.title ?? "", code: next?.code ?? "" }));
+  }
+
+  function pickType(examType: ExamType) {
+    if (examType === draft.examType) return;
+    const next = switchExamType(options, draft, chosen, examType);
+    setCourseKey(next.courseKey);
+    setDraft((current) => ({ ...current, examType, title: next.title, code: next.code }));
+  }
+
+  function setStart(start: string) {
+    setDraft((current) => ({
+      ...current,
+      start,
+      end: endTouched.current ? current.end : (addMinutes(start, 120) ?? current.end),
+    }));
+  }
+
+  function setEnd(end: string) {
+    endTouched.current = true;
+    setDraft((current) => ({ ...current, end }));
+  }
+
+  function applySlot(slot: { start: string; end: string }) {
+    endTouched.current = true;
+    setDraft((current) => ({ ...current, start: slot.start, end: slot.end }));
+  }
+
+  function validate() {
+    const found = validateDraft(draft);
+    setErrors(found);
+    return FIELD_ORDER.find((field) => found[field]) ?? null;
+  }
+
+  function toSave(): OwnExamDraft {
+    const link = linked ?? matched;
+    return {
+      ...draft,
+      title: draft.title.trim(),
+      code: draft.code.trim(),
+      room: draft.room.trim(),
+      note: draft.note.trim(),
+      ...(link ? { courseId: link.courseId, suffix: link.suffix } : {}),
+    };
+  }
+
+  const discard = () => clearDraft(owner);
+
+  return { restored: restored !== null, draft, courseKey, errors, typeOptions, linked, matched, set, setStart, setEnd, applySlot, pickCourse, pickType, validate, toSave, discard };
+}

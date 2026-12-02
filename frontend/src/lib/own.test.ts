@@ -4,11 +4,14 @@ import { exam } from "@/test/factories";
 import { OWNER } from "@/test/own";
 import {
   loadOwnExams,
+  matchChoice,
   newId,
   ownToEntry,
   saveOwnExams,
   storageKey,
+  switchExamType,
   validateDraft,
+  type CourseChoice,
   type OwnExam,
   type OwnExamDraft,
 } from "./own";
@@ -148,5 +151,52 @@ describe("ownToEntry", () => {
   it("clashes with another of the student's own exams that overlaps", () => {
     const entries = [ownToEntry(own()), ownToEntry(own({ id: "b2", start: "10:00", end: "11:00" }))];
     expect(findOverlaps(entries).pairs).toHaveLength(1);
+  });
+});
+
+const stats: CourseChoice = { courseId: "01101371", suffix: "67", code: "01101371-67", title: "Statistics", examType: "midterm" };
+const statsOld: CourseChoice = { ...stats, suffix: "63", code: "01101371-63" };
+const thai: CourseChoice = { courseId: "01005101", suffix: "67", code: "01005101-67", title: "Thai", examType: "midterm" };
+const thaiFinal: CourseChoice = { ...thai, examType: "final" };
+
+describe("matchChoice", () => {
+  it("finds the one choice with the same course and type", () => {
+    expect(matchChoice([stats, thai], "01101371", "midterm")).toBe(stats);
+    expect(matchChoice([stats, thai], " 01101371-67 ", "midterm")).toBe(stats);
+  });
+
+  it("gives nothing when the type differs or the text is not a course code", () => {
+    expect(matchChoice([stats], "01101371", "final")).toBeUndefined();
+    expect(matchChoice([stats], "Statistics", "midterm")).toBeUndefined();
+    expect(matchChoice([stats], "0110137", "midterm")).toBeUndefined();
+  });
+
+  it("needs the suffix to settle between curriculum years", () => {
+    expect(matchChoice([stats, statsOld], "01101371", "midterm")).toBeUndefined();
+    expect(matchChoice([stats, statsOld], "01101371-63", "midterm")).toBe(statsOld);
+  });
+});
+
+describe("switchExamType", () => {
+  const blank = { title: "", code: "" };
+
+  it("moves a picked course to the first choice of the other type", () => {
+    expect(switchExamType([stats, thaiFinal], { title: stats.title, code: stats.code }, stats, "final")).toEqual({
+      courseKey: "01005101-67",
+      title: "Thai",
+      code: "01005101-67",
+    });
+  });
+
+  it("clears a picked course when the other type has no choice", () => {
+    expect(switchExamType([stats], { title: stats.title, code: stats.code }, stats, "final")).toEqual({ courseKey: "", title: "", code: "" });
+  });
+
+  it("keeps what was typed by hand", () => {
+    expect(switchExamType([thaiFinal], { title: "Quiz", code: "123" }, undefined, "final")).toEqual({ courseKey: "", title: "Quiz", code: "123" });
+  });
+
+  it("offers the first choice when nothing was typed or picked", () => {
+    expect(switchExamType([thaiFinal], blank, undefined, "final").courseKey).toBe("01005101-67");
   });
 });

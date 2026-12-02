@@ -30,6 +30,32 @@ export interface CourseChoice {
 
 export type OwnExamDraft = Omit<OwnExam, "id" | "term">;
 
+export const MANUAL_COURSE = "";
+
+export function matchChoice(choices: CourseChoice[], code: string, type: ExamType) {
+  const parts = /^(\d{8})(?:-(\d{2}))?$/.exec(code.trim());
+  if (!parts) return undefined;
+  const found = choices.filter(
+    (choice) => choice.courseId === parts[1] && choice.examType === type && (parts[2] ? choice.suffix === parts[2] : true),
+  );
+  return found.length === 1 ? found[0] : undefined;
+}
+
+export function switchExamType(
+  choices: CourseChoice[],
+  draft: Pick<OwnExamDraft, "title" | "code">,
+  chosen: CourseChoice | undefined,
+  examType: ExamType,
+) {
+  const typedByHand = !chosen && Boolean(draft.title.trim() || draft.code.trim());
+  const next = typedByHand ? undefined : choices.find((choice) => choice.examType === examType);
+  return {
+    courseKey: next?.code ?? MANUAL_COURSE,
+    title: next ? next.title : chosen ? "" : draft.title,
+    code: next ? next.code : chosen ? "" : draft.code,
+  };
+}
+
 export type OwnField = "title" | "date" | "start" | "end";
 export type OwnErrors = Partial<Record<OwnField, "required" | "invalid" | "order">>;
 
