@@ -54,7 +54,6 @@ class DocumentItem(BaseModel):
     exam_type: str
     publisher: str
     version_label: str | None
-    is_draft: bool
     is_latest: bool
     fetched_at: datetime
 
@@ -145,7 +144,6 @@ async def exams(
                 exam_type=document.exam_type,
                 publisher=document.publisher,
                 version_label=document.version_label,
-                is_draft=document.is_draft,
                 is_latest=document.id in newest,
                 fetched_at=document.fetched_at,
             )

@@ -57,19 +57,16 @@
     },
     "showEarlier_one": "Show {{count}} earlier day",
     "showEarlier_other": "Show {{count}} earlier days",
-    "hideEarlier": "Hide earlier days",
-    "nextDraft": "Draft PDF: this date may change."
+    "hideEarlier": "Hide earlier days"
   },
   "status": {
     "label": "Status of your schedule",
     "details": "Details",
-    "draft": "Draft: {{who}}",
     "overlap_one": "{{count}} overlap",
     "overlap_other": "{{count}} overlaps",
     "check": "{{count}} to check",
     "missing": "{{count}} not listed",
     "allClear": "All clear",
-    "draftLine": "The {{who}} PDF dated {{date}} is a draft and may change.",
     "overlapLine": "{{date}}: {{a}} overlaps {{b}}.",
     "checkLine_one": "{{count}} exam needs a check with the instructor.",
     "checkLine_other": "{{count}} exams need a check with the instructor.",
@@ -83,8 +80,6 @@
     "versions": "Versions",
     "versionsTitle": "PDF versions",
     "latest": "latest",
-    "draftWord": "Draft",
-    "publishedWord": "Published",
     "older": "Older version: {{who}}",
     "olderLine": "You are looking at an older {{who}} PDF, dated {{date}}. A newer version exists.",
     "versionsNoteMany": "The newest version is selected by default. Choose an older one to see the schedule as that PDF listed it.",
@@ -117,7 +112,7 @@
     "add": "Add date and time"
   },
   "footer": {
-    "source": "Dates come from the exam PDFs. If something looks wrong, ask your instructor.",
+    "source": "Unofficial. Dates come from the exam PDFs and can be wrong or out of date. Please check again with your instructor.",
     "disclaimer": "Independent student project, not affiliated with Kasetsart University.",
     "made": "Made with love by Patiphat"
   },
@@ -196,8 +191,6 @@
     "failed": "Could not create the calendar file. Please try again.",
     "check": "Check this exam with your instructor: the schedule listing was unclear.",
     "contact": "The schedule says to contact the instructor.",
-    "draft": "From a draft PDF, so it may change.",
-    "noteDraft": "Some dates come from a draft PDF.",
     "noteOwn_one": "{{count}} was added by you.",
     "noteOwn_other": "{{count}} were added by you.",
     "own": "Added by you, not from the registrar."
@@ -210,5 +203,43 @@
     "title": "Something went wrong",
     "body": "The page could not be shown. Your saved exams are safe in this browser. Log in again to reload your schedule.",
     "action": "Log in again"
+  },
+  "terms": {
+    "title": "Terms and disclaimer",
+    "link": "Terms and disclaimer",
+    "updated": "Last updated 2 December 2026",
+    "close": "Got it",
+    "independent": {
+      "title": "An independent project",
+      "body": "KU Exam Table is made by a student on their own. It is not run, checked or endorsed by Kasetsart University or any of its offices."
+    },
+    "source": {
+      "title": "Where the dates come from",
+      "body": "Dates, times and rooms are read automatically from the exam timetables that the registrar and the faculties publish, then matched to your courses from MyKU. Reading a PDF or matching a course can go wrong, and a timetable can change after we read it."
+    },
+    "unofficial": {
+      "title": "Not official, check again",
+      "body": "This site is not an official announcement. Before you rely on any date, time or room, check it again with your instructor, your faculty or the official timetable. If this site and an official source disagree, the official source is right."
+    },
+    "liability": {
+      "title": "No responsibility",
+      "body": "The site is provided as it is, with no promise that it is correct, complete or up to date. The person who made it is not responsible for a missed or wrong exam, a wrong room or time, an overlap that was not shown, a wrong calendar file, or any other loss that comes from using it. You use it at your own risk."
+    },
+    "own": {
+      "title": "Exams you add yourself",
+      "body": "Exams you add are your own entries. They are saved only in this browser and are included in the calendar file you download. We do not check them."
+    },
+    "privacy": {
+      "title": "Your account and your data",
+      "body": "Your Nontri password is sent to MyKU once to read your courses and is never stored or logged. Nothing about you is stored on our server. Your schedule stays in this browser for 30 minutes, and the exams you add stay until you delete them. There are no cookies and no third-party scripts."
+    },
+    "availability": {
+      "title": "Availability",
+      "body": "The site depends on MyKU and on the published timetables. It can be slow, wrong, changed or switched off at any time without notice."
+    },
+    "contact": {
+      "title": "Questions",
+      "body": "Found a wrong date or want to ask something? Message @_mourinyo on Instagram."
+    }
   }
 }

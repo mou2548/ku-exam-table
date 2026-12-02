@@ -20,8 +20,6 @@ def describe(session: Session, outcome: Outcome):
     if result.already_stored:
         return f"Already stored: {label} ({where})", False
     lines = [f"{result.status.capitalize()}: {label}, {result.row_count} rows ({where})"]
-    if document.is_draft:
-        lines.append("It is marked as a draft.")
     lines += [f"Blocked: {problem}" for problem in result.problems]
     if result.flagged:
         lines.append(f"{len(result.flagged)} rows flagged, students are told to check them.")

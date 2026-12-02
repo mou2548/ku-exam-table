@@ -7,8 +7,8 @@ import { ownToEntry } from "./own";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function build(entries: ExamEntry[] = groupExams([exam()]), draftIds = new Set<number>(), lang: "en" | "th" = "en") {
-  return buildIcsRequest(entries, { term: "2569/2", type: "final", lang, draftIds, t: i18n.getFixedT(lang) });
+function build(entries: ExamEntry[] = groupExams([exam()]), lang: "en" | "th" = "en") {
+  return buildIcsRequest(entries, { term: "2569/2", type: "final", lang, t: i18n.getFixedT(lang) });
 }
 
 const own = {
@@ -27,7 +27,7 @@ const own = {
 describe("buildIcsRequest", () => {
   it("names the calendar after the exam type and term", () => {
     expect(build().name).toBe("Final exams 2569/2");
-    expect(build(undefined, undefined, "th").name).toBe("ตารางสอบปลายภาค 2569/2");
+    expect(build(undefined, "th").name).toBe("ตารางสอบปลายภาค 2569/2");
   });
 
   it("builds a title from code, name and exam type", () => {
@@ -35,7 +35,7 @@ describe("buildIcsRequest", () => {
   });
 
   it("uses the Thai name in Thai", () => {
-    expect(build(undefined, undefined, "th").events[0].summary).toBe("01419211-67 แคลคูลัส 1 (ปลายภาค)");
+    expect(build(undefined, "th").events[0].summary).toBe("01419211-67 แคลคูลัส 1 (ปลายภาค)");
   });
 
   it("carries date, clock times and room", () => {
@@ -71,15 +71,6 @@ describe("buildIcsRequest", () => {
     const description = build(groupExams([exam({ contact_instructor: true })])).events[0].description;
     expect(description).toContain("contact the instructor");
     expect(description).not.toContain("Check this exam");
-  });
-
-  it("warns when the exam comes from a draft PDF", () => {
-    const description = build(groupExams([exam({ document_id: 7 })]), new Set([7])).events[0].description;
-    expect(description).toContain("draft PDF");
-  });
-
-  it("does not warn about a published PDF", () => {
-    expect(build(groupExams([exam({ document_id: 7 })]), new Set([9])).events[0].description).not.toContain("draft");
   });
 
   it("keeps the key the same when the date or time changes, so a re-import updates the event", () => {

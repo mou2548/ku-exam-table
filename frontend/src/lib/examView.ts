@@ -49,7 +49,6 @@ export function buildExamView({ data, chosen, own, type, today, time, lang }: In
   const earlierDays = days.filter((iso) => iso < today);
   const documents = data.documents.filter((document) => document.exam_type === type);
   const unscheduled = visibleMissing(data.missing, selected).filter((item) => !coversMissing(own, item, data.term));
-  const draftIds = new Set(selected.filter((document) => document.exam_type === type && document.is_draft).map((document) => document.id));
   const choices: CourseChoice[] = unscheduled.map((item) => ({
     courseId: item.course_id,
     suffix: item.course_suffix,
@@ -73,7 +72,6 @@ export function buildExamView({ data, chosen, own, type, today, time, lang }: In
     hasUpcomingDays: earlierDays.length < days.length,
     documents,
     missing: unscheduled.filter((item) => item.exam_type === type),
-    draftIds,
     choices,
   };
 }

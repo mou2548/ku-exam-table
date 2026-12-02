@@ -35,7 +35,6 @@ export interface DocumentItem {
   exam_type: ExamType;
   publisher: string;
   version_label: string | null;
-  is_draft: boolean;
   is_latest: boolean;
   fetched_at: string;
 }

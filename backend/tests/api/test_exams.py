@@ -327,11 +327,11 @@ def test_exam_without_a_room_keeps_its_flags(api, database):
     assert exam["contact_instructor"] is True
 
 
-def test_the_documents_used_are_listed_with_their_draft_flag(api, database):
+def test_the_documents_used_are_listed_without_any_draft_flag(api, database):
     document_id = database([make_row()], is_draft=True, version_label="_2")
     document = post(api([class_item("01419211-67")])).json()["documents"][0]
     assert document["id"] == document_id
-    assert document["is_draft"] is True
+    assert "is_draft" not in document
     assert document["version_label"] == "_2"
     assert document["publisher"] == "registrar"
 

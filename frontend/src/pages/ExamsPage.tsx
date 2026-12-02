@@ -58,7 +58,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
   const { current, overlaps, documents, missing, weeks, earlierDays } = view;
   const showEarlier = !view.hasUpcomingDays || earlierFor === type;
   const typeLabel = t(`exams.${type}`).toLowerCase();
-  const download = { entries: current, term: data.term, type, draftIds: view.draftIds };
+  const download = { entries: current, term: data.term, type };
   const [year, semester] = data.term.split("/");
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           )}
         >
           <div className="lg:col-start-1 lg:row-start-1">
-            {view.next && <NextExam entry={view.next} draft={view.next.kind === "official" && view.next.documentIds.some((id) => view.draftIds.has(id))} />}
+            {view.next && <NextExam entry={view.next} />}
             {(documents.length > 0 || overlaps.pairs.length > 0) && (
               <StatusPanel
                 entries={view.upcoming}

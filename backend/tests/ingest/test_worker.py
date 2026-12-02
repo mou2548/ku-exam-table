@@ -18,7 +18,7 @@ BEAT = "https://beat.example/ping/abc"
 def settings(**changes):
     values = {
         "listing_url": LISTING,
-        "interval_minutes": 60,
+        "interval_minutes": 180,
         "lookback_months": 9,
         "max_bytes": 40_000_000,
         "webhook_url": WEBHOOK,
@@ -137,7 +137,7 @@ def test_the_webhook_address_never_reaches_the_logs(monkeypatch, caplog):
 
 def test_loads_settings_with_defaults_and_overrides():
     plain = worker.load_settings({})
-    assert plain.listing_url == LISTING and plain.interval_minutes == 60
+    assert plain.listing_url == LISTING and plain.interval_minutes == 180
     assert plain.webhook_url is None and plain.heartbeat_url is None
     custom = worker.load_settings(
         {"FETCH_INTERVAL_MINUTES": "15", "DISCORD_WEBHOOK_URL": WEBHOOK, "FETCH_MAX_MB": "5"}

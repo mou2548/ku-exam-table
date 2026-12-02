@@ -65,11 +65,11 @@ function toItem(type: "midterm" | "final", row: Row): ExamItem {
 }
 
 const documents: DocumentItem[] = [
-  { id: 1, exam_type: "final", publisher: "registrar", version_label: null, is_draft: true, is_latest: true, fetched_at: "2026-11-28T10:00:00Z" },
-  { id: 5, exam_type: "final", publisher: "registrar", version_label: null, is_draft: true, is_latest: false, fetched_at: "2026-11-20T10:00:00Z" },
-  { id: 2, exam_type: "final", publisher: "eng", version_label: null, is_draft: false, is_latest: true, fetched_at: "2026-12-01T09:00:00Z" },
-  { id: 3, exam_type: "midterm", publisher: "registrar", version_label: null, is_draft: false, is_latest: true, fetched_at: "2026-11-20T10:00:00Z" },
-  { id: 4, exam_type: "midterm", publisher: "eng", version_label: null, is_draft: false, is_latest: true, fetched_at: "2026-11-24T10:00:00Z" },
+  { id: 1, exam_type: "final", publisher: "registrar", version_label: null, is_latest: true, fetched_at: "2026-11-28T10:00:00Z" },
+  { id: 5, exam_type: "final", publisher: "registrar", version_label: null, is_latest: false, fetched_at: "2026-11-20T10:00:00Z" },
+  { id: 2, exam_type: "final", publisher: "eng", version_label: null, is_latest: true, fetched_at: "2026-12-01T09:00:00Z" },
+  { id: 3, exam_type: "midterm", publisher: "registrar", version_label: null, is_latest: true, fetched_at: "2026-11-20T10:00:00Z" },
+  { id: 4, exam_type: "midterm", publisher: "eng", version_label: null, is_latest: true, fetched_at: "2026-11-24T10:00:00Z" },
 ];
 
 const unlisted: [string, string, string, string][] = [

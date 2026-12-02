@@ -42,7 +42,6 @@ export function document(overrides: Partial<DocumentItem> = {}): DocumentItem {
     exam_type: "final",
     publisher: "registrar",
     version_label: null,
-    is_draft: false,
     is_latest: true,
     fetched_at: "2026-11-28T10:00:00Z",
     ...overrides,

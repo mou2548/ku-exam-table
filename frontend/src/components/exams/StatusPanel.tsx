@@ -58,7 +58,6 @@ function VersionPicker({
   const describe = (document: DocumentItem) =>
     [
       fetchedStamp(document.fetched_at, lang),
-      document.is_draft ? t("status.draftWord") : t("status.publishedWord"),
       document.is_latest ? t("status.latest") : null,
     ]
       .filter(Boolean)
@@ -102,12 +101,11 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
   const lang = useLang();
   const publisher = (key: string) => (key === "registrar" || key === "eng" ? t(`publisher.${key}`) : key);
   const inUse = documents.filter((document) => selectedIds.has(document.id));
-  const drafts = inUse.filter((document) => document.is_draft);
   const older = inUse.filter((document) => !document.is_latest);
   const publishers = [...new Set(documents.map((document) => document.publisher))];
   const checkCount = entries.filter(needsCheck).length;
   const verifyCount = missing.filter((item) => item.needs_check).length;
-  const clean = !drafts.length && !older.length && !overlaps.pairs.length && !checkCount && !missing.length;
+  const clean = !older.length && !overlaps.pairs.length && !checkCount && !missing.length;
   const [open, setOpen] = useState(false);
   const firstOverlap = overlaps.pairs[0]?.[0].date;
   const firstCheck = entries.find(needsCheck)?.date;
@@ -133,11 +131,6 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
                   {t("status.missing", { count: missing.length })}
                 </Badge>
               )}
-              {drafts.length > 0 && (
-                <Badge tone="warn" icon={TriangleAlert}>
-                  {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
-                </Badge>
-              )}
               {older.length > 0 && (
                 <Badge tone="neutral" icon={History}>
                   {t("status.older", { who: older.map((document) => publisher(document.publisher)).join(", ") })}
@@ -156,14 +149,6 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
           </div>
           <DisclosureContent>
             <div className="flex flex-col border-t border-line px-3.5 pb-3.5 pt-1.5">
-              {drafts.map((document) => (
-                <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
-                  {t("status.draftLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
-                  <a href={VERSIONS_HREF} className={LINK}>
-                    {t("status.versions")}
-                  </a>
-                </Line>
-              ))}
               {older.map((document) => (
                 <Line key={`older-${document.id}`} tone="warn" icon={History}>
                   {t("status.olderLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}

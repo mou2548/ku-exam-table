@@ -31,7 +31,7 @@ class WorkerSettings:
 def load_settings(environ=os.environ):
     return WorkerSettings(
         listing_url=environ.get("EXAM_LISTING_URL", LISTING_URL),
-        interval_minutes=int(environ.get("FETCH_INTERVAL_MINUTES", "60")),
+        interval_minutes=int(environ.get("FETCH_INTERVAL_MINUTES", "180")),
         lookback_months=int(environ.get("FETCH_LOOKBACK_MONTHS", "9")),
         max_bytes=int(environ.get("FETCH_MAX_MB", "40")) * 1_000_000,
         webhook_url=environ.get("DISCORD_WEBHOOK_URL") or None,

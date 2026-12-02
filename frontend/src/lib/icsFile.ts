@@ -23,7 +23,6 @@ interface Options {
   term: string;
   type: ExamType;
   lang: Lang;
-  draftIds: Set<number>;
   t: TFunction;
 }
 
@@ -35,19 +34,18 @@ function eventKey(entry: ExamEntry, term: string, seen: Map<string, number>) {
   return count === 1 ? base : `${base}#${count}`;
 }
 
-function describe(entry: ExamEntry, draftIds: Set<number>, t: TFunction) {
+function describe(entry: ExamEntry, t: TFunction) {
   const lines: string[] = [];
   if (entry.kind === "official") {
     if (entry.sectionCode) lines.push(`${t("exams.section", { section: entry.sectionCode })} · ${sectionLabel(entry.sectionType, t)}`);
     if (entry.contactInstructor) lines.push(t("ics.contact"));
     else if (needsCheck(entry)) lines.push(t("ics.check"));
-    if (entry.documentIds.some((id) => draftIds.has(id))) lines.push(t("ics.draft"));
   } else lines.push(t("ics.own"));
   if (entry.note) lines.push(entry.note);
   return lines.join("\n");
 }
 
-export function buildIcsRequest(entries: ExamEntry[], { term, type, lang, draftIds, t }: Options): IcsRequest {
+export function buildIcsRequest(entries: ExamEntry[], { term, type, lang, t }: Options): IcsRequest {
   const seen = new Map<string, number>();
   const typeLabel = t(`exams.${type}`);
   return {
@@ -62,7 +60,7 @@ export function buildIcsRequest(entries: ExamEntry[], { term, type, lang, draftI
         start_time: entry.start,
         end_time: entry.end,
         location: entry.rooms.join(" / "),
-        description: describe(entry, draftIds, t),
+        description: describe(entry, t),
       };
     }),
   };

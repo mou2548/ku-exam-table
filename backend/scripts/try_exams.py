@@ -17,9 +17,7 @@ def main():
     body = response.json()
     print(f"term {body['term']}, documents used: {len(body['documents'])}")
     for document in body["documents"]:
-        print(
-            f"  {document['exam_type']} from {document['publisher']} (draft: {document['is_draft']})"
-        )
+        print(f"  {document['exam_type']} from {document['publisher']}")
     for exam in body["exams"]:
         flag = "  CHECK AGAIN" if exam["check_again"] else ""
         print(

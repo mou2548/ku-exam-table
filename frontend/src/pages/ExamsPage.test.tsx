@@ -86,22 +86,9 @@ describe("ExamsPage", () => {
     expect(screen.getByText("Held by the department")).toBeInTheDocument();
   });
 
-  it("says once which PDF is a draft, not on every row", () => {
-    show(response({ documents: [doc({ is_draft: true })] }));
-    expect(screen.getAllByText("Draft: Registrar")).toHaveLength(1);
-    expect(screen.queryByText("Draft PDF")).not.toBeInTheDocument();
-  });
-
-  it("warns under the next exam and under the calendar button when the dates come from a draft", () => {
-    show(response({ documents: [doc({ is_draft: true })] }));
-    expect(screen.getByText("Draft PDF: this date may change.")).toBeInTheDocument();
-    expect(screen.getAllByText(/Some dates come from a draft PDF/).length).toBeGreaterThan(0);
-  });
-
   it("says all clear for a published PDF with nothing to check", () => {
     show();
-    expect(screen.queryByText(/^Draft/)).not.toBeInTheDocument();
-    expect(screen.getByText("All clear")).toBeInTheDocument();
+        expect(screen.getByText("All clear")).toBeInTheDocument();
   });
 
   it("lists courses without an exam, separating the unverified ones", () => {

@@ -57,17 +57,15 @@ describe("buildExamView", () => {
     expect(view.partners.size).toBe(2);
   });
 
-  it("uses the version picked for a publisher and reports its drafts", () => {
+  it("uses the version picked for a publisher", () => {
     const data = response({
       exams: [exam({ document_id: 1 }), exam({ document_id: 2, room: "LH 2" })],
-      documents: [doc({ id: 1, is_latest: false }), doc({ id: 2, is_draft: true })],
+      documents: [doc({ id: 1, is_latest: false }), doc({ id: 2 })],
     });
     const latest = buildExamView({ ...base, data });
     expect([...latest.selectedIds]).toEqual([2]);
-    expect([...latest.draftIds]).toEqual([2]);
     const older = buildExamView({ ...base, data, chosen: { "final|registrar": 1 } });
     expect([...older.selectedIds]).toEqual([1]);
-    expect(older.draftIds.size).toBe(0);
   });
 
   it("offers unscheduled courses of both types and drops the ones the student added themselves", () => {

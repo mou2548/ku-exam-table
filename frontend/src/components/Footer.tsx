@@ -1,5 +1,8 @@
 import { Heart } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TermsDialog } from "@/components/TermsDialog";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 const BUTTON =
@@ -25,10 +28,15 @@ function InstagramMark() {
 
 export function Footer({ withSource = true, navPad = true }: { withSource?: boolean; navPad?: boolean }) {
   const { t } = useTranslation();
+  const [terms, setTerms] = useState(false);
   return (
     <footer className={cn("mx-auto mt-auto w-full max-w-[520px] px-4 pt-10 text-center text-[13px] leading-relaxed text-faint", navPad ? "pb-24 md:pb-8" : "pb-8")}>
       {withSource && <p className="text-pretty">{t("footer.source")}</p>}
       <p className="text-pretty">{t("footer.disclaimer")}</p>
+      <Button variant="link" className="text-[13px] text-faint hover:text-ink" onClick={() => setTerms(true)}>
+        {t("terms.link")}
+      </Button>
+      <TermsDialog open={terms} onOpenChange={setTerms} />
       <p className="mt-3 inline-flex items-center justify-center gap-1.5">
         <Heart className="size-3.5" aria-hidden />
         {t("footer.made")}
