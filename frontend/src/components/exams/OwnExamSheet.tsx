@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { OwnExamForm } from "@/components/exams/OwnExamForm";
 import { Sheet } from "@/components/ui/sheet";
 import { newId, type CourseChoice, type OwnExam, type OwnExamDraft } from "@/lib/own";
-import type { ExamEntry } from "@/lib/exams";
+import type { ExamEntry, OfficialEntry } from "@/lib/exams";
 import type { ExamType } from "@/lib/types";
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   owner: string;
   term: string;
   editing?: OwnExam;
+  original?: OfficialEntry;
+  onRevert?: () => void;
   preselectCode?: string;
   choices: CourseChoice[];
   defaultType: ExamType;
@@ -23,7 +25,7 @@ interface Props {
   onSaved: (exam: OwnExam) => void;
 }
 
-export function OwnExamSheet({ open, onOpenChange, owner, term, editing, preselectCode, choices, defaultType, today, monthHint, scheduled, onDirty, onSave, onSaved }: Props) {
+export function OwnExamSheet({ open, onOpenChange, owner, term, editing, original, onRevert, preselectCode, choices, defaultType, today, monthHint, scheduled, onDirty, onSave, onSaved }: Props) {
   const { t } = useTranslation();
   const [formKey, setFormKey] = useState(0);
   const attemptId = useRef<string | null>(null);
@@ -42,11 +44,13 @@ export function OwnExamSheet({ open, onOpenChange, owner, term, editing, presele
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={editing ? t("own.editTitle") : t("own.addTitle")}>
+    <Sheet open={open} onOpenChange={onOpenChange} title={original ? t("own.editTimeTitle") : editing ? t("own.editTitle") : t("own.addTitle")}>
       <OwnExamForm
         key={formKey}
         owner={owner}
         initial={editing}
+        original={original}
+        onRevert={onRevert}
         choices={choices}
         preselectCode={preselectCode}
         today={today}

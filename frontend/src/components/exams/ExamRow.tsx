@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useLang } from "@/hooks/useLang";
 import { cn } from "@/lib/cn";
 import { courseName, sectionLabel } from "@/lib/course";
+import { dayMonth } from "@/lib/dates";
 import { needsCheck, type ExamEntry } from "@/lib/exams";
 
 interface Props {
@@ -19,22 +20,24 @@ interface Props {
   onDelete?: () => void;
 }
 
-function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
+function Actions({ edited, onEdit, onDelete }: { edited: boolean; onEdit?: () => void; onDelete?: () => void }) {
   const { t } = useTranslation();
   const small = "min-w-12 rounded-lg px-3 text-sm";
   return (
-    <div className="flex flex-wrap gap-3 pt-0.5">
+    <div className="relative flex flex-wrap gap-3 pt-0.5">
       <Button variant="ghost" className={small} onClick={onEdit}>
         {t("own.edit")}
       </Button>
-      <ConfirmButton
-        variant="ghost"
-        className={small}
-        confirmClassName="border-clash-line bg-clash-bg text-clash-ink"
-        label={t("own.delete")}
-        confirmLabel={t("own.confirmDelete")}
-        onConfirm={() => onDelete?.()}
-      />
+      {onDelete && (
+        <ConfirmButton
+          variant="ghost"
+          className={small}
+          confirmClassName="border-clash-line bg-clash-bg text-clash-ink"
+          label={edited ? t("own.revert") : t("own.delete")}
+          confirmLabel={edited ? t("own.confirmRevert") : t("own.confirmDelete")}
+          onConfirm={onDelete}
+        />
+      )}
     </div>
   );
 }
@@ -43,6 +46,8 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
   const { t } = useTranslation();
   const lang = useLang();
   const official = entry.kind === "official" ? entry : null;
+  const source = official ?? (entry.kind === "own" ? entry.original : undefined);
+  const original = entry.kind === "own" ? entry.original : undefined;
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
   const warning = twoRooms ? t("row.twoRoomsNote") : official?.checkAgain ? t("row.checkNote") : null;
@@ -50,12 +55,20 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
   return (
     <li
       className={cn(
-        "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line px-4 py-3.5 first:border-t-0 @xl:grid-cols-[104px_minmax(0,1fr)_auto] @xl:items-start",
+        "relative grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line px-4 py-3.5 first:border-t-0 @xl:grid-cols-[104px_minmax(0,1fr)_auto] @xl:items-start",
         !past && overlapping && "bg-[color-mix(in_srgb,var(--clash-bg)_45%,var(--surface))]",
         !past && !overlapping && check && "bg-[color-mix(in_srgb,var(--warn-bg)_45%,var(--surface))]",
         past && "text-muted",
       )}
     >
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={t("own.editAria", { name: courseName(entry, lang, entry.code) })}
+          className="absolute inset-0 hover:bg-[color-mix(in_srgb,var(--ink)_4%,transparent)]"
+        />
+      )}
       <div className="flex flex-col leading-[1.15] tabular-nums @xl:order-1">
         <span className={cn("text-2xl font-bold tracking-tight", past && "font-semibold")}>{entry.start}</span>
         <span className="mt-[3px] text-sm text-muted">
@@ -82,12 +95,18 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
           {entry.code && <CourseChip code={entry.code} tint={entry.tint} />}
           <span className="font-semibold">{courseName(entry, lang, entry.code)}</span>
         </div>
-        {official ? (
+        {source && (
           <div className="text-sm text-muted">
-            {t("exams.section", { section: official.sectionCode })} · {sectionLabel(official.sectionType, t)}
+            {t("exams.section", { section: source.sectionCode })} · {sectionLabel(source.sectionType, t)}
           </div>
-        ) : (
-          entry.note && <div className="text-sm text-muted">{entry.note}</div>
+        )}
+        {!official && entry.note && <div className="text-sm text-muted">{entry.note}</div>}
+        {original && (
+          <div className="text-sm text-muted">
+            {t("own.officialLine", {
+              when: `${original.date === entry.date ? "" : `${dayMonth(original.date, lang)} `}${original.start} ${t("exams.to")} ${original.end}`,
+            })}
+          </div>
         )}
         <div className="flex flex-wrap gap-1.5">
           {next && <Badge tone="next">{t("exams.next")}</Badge>}
@@ -110,7 +129,7 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
               {t("row.online")}
             </Badge>
           )}
-          {!official && <Badge tone="neutral">{t("own.badge")}</Badge>}
+          {!official && <Badge tone="neutral">{original ? t("own.edited") : t("own.badge")}</Badge>}
         </div>
         {warning && (
           <p className="flex items-start gap-2 text-sm font-medium text-warn-ink">
@@ -118,7 +137,7 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
             {warning}
           </p>
         )}
-        {!official && <OwnActions onEdit={onEdit} onDelete={onDelete} />}
+        {onEdit && <Actions edited={Boolean(original)} onEdit={onEdit} onDelete={official ? undefined : onDelete} />}
       </div>
     </li>
   );

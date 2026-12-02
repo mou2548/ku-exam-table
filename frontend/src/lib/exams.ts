@@ -27,14 +27,20 @@ export interface OfficialEntry extends EntryBase {
   contactInstructor: boolean;
   checkAgain: boolean;
   documentIds: number[];
+  soleSlot: boolean;
 }
 
 export interface OwnEntry extends EntryBase {
   kind: "own";
   ownId: string;
+  original?: OfficialEntry;
 }
 
 export type ExamEntry = OfficialEntry | OwnEntry;
+
+export function canEdit(entry: ExamEntry) {
+  return entry.kind === "own" || entry.soleSlot;
+}
 
 export function needsCheck(entry: ExamEntry) {
   return entry.kind === "official" && (entry.checkAgain || entry.rooms.length > 1 || entry.contactInstructor);
@@ -78,13 +84,20 @@ export function groupExams(items: ExamItem[]): OfficialEntry[] {
       contactInstructor: item.contact_instructor,
       checkAgain: item.check_again,
       documentIds: [item.document_id],
+      soleSlot: true,
       tint: tintFor(item.course_id),
       note: "",
     });
   }
-  return [...entries.values()].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code),
-  );
+  const all = [...entries.values()];
+  const perCourse = new Map<string, number>();
+  for (const entry of all) perCourse.set(courseSlot(entry), (perCourse.get(courseSlot(entry)) ?? 0) + 1);
+  for (const entry of all) entry.soleSlot = perCourse.get(courseSlot(entry)) === 1;
+  return all.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code));
+}
+
+export function courseSlot(entry: Pick<EntryBase, "courseId" | "suffix" | "examType">) {
+  return [entry.courseId, entry.suffix, entry.examType].join("|");
 }
 
 export interface Overlaps {

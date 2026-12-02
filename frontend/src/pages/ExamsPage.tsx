@@ -17,11 +17,11 @@ import { useLang } from "@/hooks/useLang";
 import { useOwnExams } from "@/hooks/useOwnExams";
 import { dayId } from "@/lib/anchors";
 import { cn } from "@/lib/cn";
-import { courseCode } from "@/lib/course";
+import { courseCode, courseName } from "@/lib/course";
 import { devForm } from "@/lib/devFlags";
 import { buildExamView, initialExamType } from "@/lib/examView";
-import { versionKey } from "@/lib/exams";
-import type { OwnExam } from "@/lib/own";
+import { versionKey, type ExamEntry, type OfficialEntry } from "@/lib/exams";
+import { overrideFrom, type OwnExam } from "@/lib/own";
 import type { Session } from "@/lib/session";
 import type { ExamType } from "@/lib/types";
 
@@ -34,7 +34,8 @@ interface Props {
 }
 
 interface FormTarget {
-  id: string | null;
+  exam?: OwnExam;
+  original?: OfficialEntry;
   preselectCode?: string;
 }
 
@@ -48,7 +49,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
   const [type, setType] = useState<ExamType>(() => initialExamType(data, today));
   const [earlierFor, setEarlierFor] = useState<ExamType | null>(null);
   const openedByFlag = devForm();
-  const [form, setForm] = useState<FormTarget | null>(openedByFlag ? { id: null } : null);
+  const [form, setForm] = useState<FormTarget | null>(openedByFlag ? {} : null);
   const [formOpen, setFormOpen] = useState(openedByFlag);
   const pendingScroll = useRef<string | null>(null);
 
@@ -73,6 +74,14 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
     setFormOpen(true);
   }
 
+  function editEntry(entry: ExamEntry) {
+    if (entry.kind === "official") {
+      openForm({ exam: overrideFrom(entry, data.term, courseName(entry, lang, entry.code)), original: entry });
+      return;
+    }
+    openForm({ exam: ownExams.own.find((item) => item.id === entry.ownId), original: entry.original });
+  }
+
   function saved(exam: OwnExam) {
     pendingScroll.current = exam.date;
     if (exam.date < today) setEarlierFor(exam.examType);
@@ -88,7 +97,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
       overlapKeys={overlaps.keys}
       partners={view.partners}
       nextKey={view.next?.key}
-      onEditOwn={(id) => openForm({ id })}
+      onEdit={editEntry}
       onDeleteOwn={ownExams.remove}
     />
   );
@@ -106,7 +115,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
         <OwnExamsBar
           count={view.ownForTerm.length}
           error={ownExams.error}
-          onAdd={() => openForm({ id: null })}
+          onAdd={() => openForm({})}
           onRemoveAll={() => ownExams.removeAll(data.term)}
         />
         <div
@@ -130,7 +139,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
             )}
           </div>
           <div className="lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:col-start-1 lg:row-start-2 lg:self-start">
-            <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} onDay={(iso) => iso < today && setEarlierFor(type)} />
+            <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} onDay={(iso) => iso < today && setEarlierFor(type)} onEntry={editEntry} />
             {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}
           </div>
           <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -145,7 +154,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
               {earlierDays.map(renderDay)}
             </EarlierDays>
             {view.days.filter((iso) => iso >= today).map(renderDay)}
-            <MissingPanel items={missing} onAdd={(item) => openForm({ id: null, preselectCode: courseCode(item.course_id, item.course_suffix) })} />
+            <MissingPanel items={missing} onAdd={(item) => openForm({ preselectCode: courseCode(item.course_id, item.course_suffix) })} />
           </div>
         </div>
       </main>
@@ -155,7 +164,16 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
           onOpenChange={setFormOpen}
           owner={data.student_code}
           term={data.term}
-          editing={form.id ? ownExams.own.find((item) => item.id === form.id) : undefined}
+          editing={form.exam}
+          original={form.original}
+          onRevert={
+            form.original && form.exam && ownExams.own.some((item) => item.id === form.exam?.id)
+              ? () => {
+                  ownExams.remove(form.exam?.id ?? "");
+                  setFormOpen(false);
+                }
+              : undefined
+          }
           preselectCode={form.preselectCode}
           choices={view.choices}
           defaultType={type}

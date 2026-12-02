@@ -27,7 +27,7 @@ export function MissingPanel({ items, onAdd }: Props) {
         {items.map((item) => {
           const code = courseCode(item.course_id, item.course_suffix);
           return (
-            <div key={code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-4 py-3 first:border-t-0">
+            <div key={code} className="flex flex-col items-start gap-2 border-t border-line px-4 py-3 first:border-t-0">
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <CourseChip code={code} tint={tintFor(item.course_id)} />

@@ -40,6 +40,9 @@ function describe(entry: ExamEntry, t: TFunction) {
     if (entry.sectionCode) lines.push(`${t("exams.section", { section: entry.sectionCode })} · ${sectionLabel(entry.sectionType, t)}`);
     if (entry.contactInstructor) lines.push(t("ics.contact"));
     else if (needsCheck(entry)) lines.push(t("ics.check"));
+  } else if (entry.original) {
+    const { original } = entry;
+    lines.push(t("ics.edited", { when: `${original.date} ${original.start} ${t("exams.to")} ${original.end}` }));
   } else lines.push(t("ics.own"));
   if (entry.note) lines.push(entry.note);
   return lines.join("\n");

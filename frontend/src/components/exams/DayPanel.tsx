@@ -7,7 +7,7 @@ import { dayId } from "@/lib/anchors";
 import { cn } from "@/lib/cn";
 import { courseName } from "@/lib/course";
 import { longDate } from "@/lib/dates";
-import type { ExamEntry } from "@/lib/exams";
+import { canEdit, type ExamEntry } from "@/lib/exams";
 
 interface Props {
   iso: string;
@@ -16,11 +16,12 @@ interface Props {
   overlapKeys: Set<string>;
   partners: Map<string, ExamEntry[]>;
   nextKey: string | undefined;
-  onEditOwn?: (id: string) => void;
+  onEdit?: (entry: ExamEntry) => void;
   onDeleteOwn?: (id: string) => void;
 }
 
-export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, onEditOwn, onDeleteOwn }: Props) {
+
+export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, onEdit, onDeleteOwn }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   const past = iso < today;
@@ -46,7 +47,7 @@ export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, 
               overlapNames={(partners.get(entry.key) ?? []).map((other) => courseName(other, lang, other.code))}
               next={entry.key === nextKey}
               past={past}
-              onEdit={entry.kind === "own" ? () => onEditOwn?.(entry.ownId) : undefined}
+              onEdit={onEdit && canEdit(entry) ? () => onEdit(entry) : undefined}
               onDelete={entry.kind === "own" ? () => onDeleteOwn?.(entry.ownId) : undefined}
             />
           ))}

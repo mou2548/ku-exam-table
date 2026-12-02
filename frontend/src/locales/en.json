@@ -8,7 +8,7 @@
   "login": {
     "title": "Log in",
     "lead": "Use your Nontri account.",
-    "assurance": "Your password is used once and never stored.",
+    "assurance": "Your password is not stored.",
     "username": "Nontri username",
     "usernameHint": "b6xxxxxxxxx",
     "password": "Password",
@@ -17,8 +17,8 @@
     "expired": "Session expired. Please log in again.",
     "storesTitle": "What does this site store?",
     "stores": {
-      "server": "On our server: only the exams you add yourself, filed under an anonymous code made from your student ID so they follow you to other devices. Your password is held in memory only for the few seconds the login takes and is never stored.",
-      "browser": "In this browser: your schedule for 30 minutes and a short-lived key for saving your own exams. No cookies and no third-party scripts."
+      "server": "On our server: only the exams you add yourself, saved under an anonymous code. Your password is not stored.",
+      "browser": "In this browser: your schedule and a session token. No cookies and no third-party scripts."
     },
     "showPassword": "Show password",
     "hidePassword": "Hide password"
@@ -104,7 +104,8 @@
     "label": "Calendar of your exam weeks",
     "overlap": "Overlap",
     "check": "Check",
-    "today": "Today"
+    "today": "Today",
+    "editExam": "Edit {{name}}, {{start}} to {{end}}"
   },
   "missing": {
     "title": "No exam date yet",
@@ -112,9 +113,10 @@
     "add": "Add date and time"
   },
   "footer": {
-    "source": "Unofficial. Dates come from the exam PDFs and can be wrong or out of date. Please check again with your instructor.",
+    "source": "Not official. Dates come from the exam PDFs and can be wrong or out of date.",
     "disclaimer": "Independent student project, not affiliated with Kasetsart University.",
-    "made": "Made with love by Patiphat"
+    "made": "Made with love by Patiphat",
+    "official": "Official exam timetable"
   },
   "demo": "Demo mode: sample data, nothing is sent to a server.",
   "nav": {
@@ -169,8 +171,8 @@
     "confirmDelete": "Confirm delete",
     "removeAll": "Remove all mine",
     "confirmRemoveAll": "Confirm: remove all",
-    "count_one": "{{count}} exam added by you",
-    "count_other": "{{count}} exams added by you",
+    "count_one": "{{count}} exam added or edited by you",
+    "count_other": "{{count}} exams added or edited by you",
     "errors": {
       "required": "This is required.",
       "invalid": "This is not a valid value.",
@@ -187,7 +189,13 @@
     "startOver": "Start over",
     "alsoOn": "Already on {{date}}: {{list}}.",
     "andMore": "and {{count}} more",
-    "clash": "This overlaps {{list}}."
+    "clash": "This overlaps {{list}}.",
+    "edited": "Edited by you",
+    "editTimeTitle": "Edit exam time",
+    "officialLine": "Official: {{when}}",
+    "revert": "Revert to official",
+    "confirmRevert": "Confirm revert",
+    "editAria": "Edit {{name}}"
   },
   "ics": {
     "name": "{{type}} exams {{term}}",
@@ -198,9 +206,10 @@
     "failed": "Could not create the calendar file. Please try again.",
     "check": "Check this exam with your instructor: the schedule listing was unclear.",
     "contact": "The schedule says to contact the instructor.",
-    "noteOwn_one": "{{count}} was added by you.",
-    "noteOwn_other": "{{count}} were added by you.",
-    "own": "Added by you, not from the registrar."
+    "noteOwn_one": "{{count}} was added or edited by you.",
+    "noteOwn_other": "{{count}} were added or edited by you.",
+    "own": "Added by you, not from the registrar.",
+    "edited": "Edited by you. The official time was {{when}}."
   },
   "languageTo": {
     "th": "Switch to Thai",
@@ -225,20 +234,21 @@
       "body": "Dates, times and rooms are read automatically from the exam timetables that the registrar and the faculties publish, then matched to your courses from MyKU. Reading a PDF or matching a course can go wrong, and a timetable can change after we read it."
     },
     "unofficial": {
-      "title": "Not official, check again",
-      "body": "This site is not an official announcement. Before you rely on any date, time or room, check it again with your instructor, your faculty or the official timetable. If this site and an official source disagree, the official source is right."
+      "title": "Not official",
+      "body": "This site is not an official announcement. If anything here disagrees with an official source, the official source is right.",
+      "link": "Official exam timetable"
     },
     "liability": {
       "title": "No responsibility",
       "body": "The site is provided as it is, with no promise that it is correct, complete or up to date. The person who made it is not responsible for a missed or wrong exam, a wrong room or time, an overlap that was not shown, a wrong calendar file, or any other loss that comes from using it. You use it at your own risk."
     },
     "own": {
-      "title": "Exams you add yourself",
-      "body": "Exams you add are your own entries. They are saved on our server under an anonymous code made from your student ID, so they appear when you log in on another device. They are included in the calendar file you download. We do not check them. Remove them any time with Delete or Remove all mine."
+      "title": "Exams you add or edit yourself",
+      "body": "Exams you add, and times you change on an official exam, are your own entries. They are saved on our server under an anonymous code and are included in the calendar file you download. We do not check them. Delete an entry or revert a changed time at any time."
     },
     "privacy": {
       "title": "Your account and your data",
-      "body": "Your Nontri password is sent to MyKU once to read your courses and is never stored or logged. The only thing we keep about you is the exams you add yourself, filed under an anonymous code made from your student ID. An unsaved draft of one stays in this browser. Your schedule stays in this browser for 30 minutes. There are no cookies and no third-party scripts."
+      "body": "Your Nontri password is sent to MyKU to read your courses and is not stored or logged. The only thing we keep about you is the exams you add or edit yourself, saved under an anonymous code. An unsaved draft stays in this browser. Your schedule and a session token are kept in this browser. There are no cookies and no third-party scripts."
     },
     "availability": {
       "title": "Availability",
@@ -246,7 +256,7 @@
     },
     "contact": {
       "title": "Questions",
-      "body": "Found a wrong date or want to ask something? Message @_mourinyo on Instagram."
+      "body": "Found a wrong date or want to ask something? Message <ig>@_mourinyo</ig> on Instagram."
     }
   }
 }

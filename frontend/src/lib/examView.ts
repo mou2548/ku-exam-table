@@ -1,7 +1,7 @@
 import { buildWeeks } from "./calendar";
 import { courseCode, courseName } from "./course";
 import type { Lang } from "./dates";
-import { defaultExamType, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, visibleMissing, type ExamEntry } from "./exams";
+import { courseSlot, defaultExamType, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, visibleMissing, type ExamEntry, type OfficialEntry } from "./exams";
 import { coversMissing, ownToEntry, type CourseChoice, type OwnExam } from "./own";
 import type { ExamsResponse, ExamType } from "./types";
 
@@ -35,15 +35,26 @@ function byTime(a: ExamEntry, b: ExamEntry) {
   return a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code);
 }
 
+function withOwn(official: OfficialEntry[], own: OwnExam[]) {
+  const slots = new Map<string, OfficialEntry>();
+  for (const entry of official) if (entry.soleSlot) slots.set(courseSlot(entry), entry);
+  const replaced = new Set<string>();
+  const mine = own.map((exam) => {
+    const original = exam.courseId ? slots.get(courseSlot({ courseId: exam.courseId, suffix: exam.suffix ?? null, examType: exam.examType })) : undefined;
+    if (original) replaced.add(original.key);
+    return ownToEntry(exam, original);
+  });
+  return [...official.filter((entry) => !replaced.has(entry.key)), ...mine].sort(byTime);
+}
+
 export function buildExamView({ data, chosen, own, ownLoading, type, today, time, lang }: Input) {
   const { selected, selectedIds, byType } = entriesByType(data, chosen);
   const ownForTerm = own.filter((item) => item.term === data.term);
-  const mine = ownForTerm.filter((item) => item.examType === type).map(ownToEntry);
-  const current = [...byType[type], ...mine].sort(byTime);
   const scheduled = {
-    midterm: [...byType.midterm, ...ownForTerm.filter((item) => item.examType === "midterm").map(ownToEntry)].sort(byTime),
-    final: [...byType.final, ...ownForTerm.filter((item) => item.examType === "final").map(ownToEntry)].sort(byTime),
+    midterm: withOwn(byType.midterm, ownForTerm.filter((item) => item.examType === "midterm")),
+    final: withOwn(byType.final, ownForTerm.filter((item) => item.examType === "final")),
   };
+  const current = scheduled[type];
   const upcoming = current.filter((entry) => entry.date >= today);
   const overlaps = findOverlaps(upcoming);
   const days = [...new Set(current.map((entry) => entry.date))];

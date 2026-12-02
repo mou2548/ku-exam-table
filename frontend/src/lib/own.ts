@@ -1,6 +1,6 @@
 import { clockTime, minutes } from "./dates";
 import { tintFor } from "./course";
-import type { OwnEntry } from "./exams";
+import type { OfficialEntry, OwnEntry } from "./exams";
 import type { ExamType, MissingItem } from "./types";
 
 export interface OwnExam {
@@ -149,7 +149,7 @@ export function clearLegacyKeys(keys: string[]) {
   }
 }
 
-export function ownToEntry(exam: OwnExam): OwnEntry {
+export function ownToEntry(exam: OwnExam, original?: OfficialEntry): OwnEntry {
   const code = exam.code.trim();
   return {
     kind: "own",
@@ -157,8 +157,8 @@ export function ownToEntry(exam: OwnExam): OwnEntry {
     courseId: exam.courseId ?? `own-${exam.id}`,
     suffix: exam.suffix ?? null,
     code,
-    nameEn: exam.title.trim(),
-    nameTh: exam.title.trim(),
+    nameEn: original ? original.nameEn : exam.title.trim(),
+    nameTh: original ? original.nameTh : exam.title.trim(),
     examType: exam.examType,
     date: exam.date,
     start: clockTime(exam.start),
@@ -167,6 +167,24 @@ export function ownToEntry(exam: OwnExam): OwnEntry {
     tint: exam.courseId ? tintFor(exam.courseId) : "slate",
     note: exam.note.trim(),
     ownId: exam.id,
+    ...(original ? { original } : {}),
+  };
+}
+
+export function overrideFrom(entry: OfficialEntry, term: string, title: string): OwnExam {
+  return {
+    id: newId(),
+    term,
+    examType: entry.examType,
+    title,
+    code: entry.code,
+    date: entry.date,
+    start: entry.start,
+    end: entry.end,
+    room: entry.rooms.join(" / "),
+    note: "",
+    courseId: entry.courseId,
+    suffix: entry.suffix,
   };
 }
 

@@ -292,7 +292,7 @@ describe("ExamsPage", () => {
       const user = userEvent.setup();
       server.seed([mine]);
       await show();
-      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit" }));
       expect(screen.getByRole("dialog", { name: "Edit your exam" })).toBeInTheDocument();
       const room = screen.getByLabelText(/Room/);
       await user.clear(room);
@@ -321,13 +321,13 @@ describe("ExamsPage", () => {
       const user = userEvent.setup();
       server.seed([mine, { ...mine, id: "b2", title: "Second" }, { ...mine, id: "c3", term: "2569/1" }]);
       await show();
-      expect(screen.getByText("2 exams added by you")).toBeInTheDocument();
+      expect(screen.getByText("2 exams added or edited by you")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Remove all mine" }));
       expect(server.list()).toHaveLength(3);
       await user.click(screen.getByRole("button", { name: "Confirm: remove all" }));
       await waitFor(() => expect(server.list().map((item) => item.id)).toEqual(["c3"]));
       expect(server.callsTo("DELETE")[0].path).toBe("/api/own?term=2569%2F2");
-      expect(screen.queryByText(/exams added by you/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/exams added or edited by you/)).not.toBeInTheDocument();
     });
 
     it("never flags one of yours as needing a check", async () => {
@@ -421,7 +421,7 @@ describe("ExamsPage", () => {
       const user = userEvent.setup();
       server.seed([mine]);
       await show();
-      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit" }));
       const room = screen.getByLabelText(/Room/);
       await user.clear(room);
       await user.type(room, "B2");
@@ -452,7 +452,7 @@ describe("ExamsPage", () => {
       await user.click(screen.getByRole("button", { name: "Remove all mine" }));
       await user.click(screen.getByRole("button", { name: "Confirm: remove all" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("Could not delete");
-      expect(screen.getByText("2 exams added by you")).toBeInTheDocument();
+      expect(screen.getByText("2 exams added or edited by you")).toBeInTheDocument();
     });
 
     it("says when the added exams could not be loaded", async () => {
@@ -506,7 +506,7 @@ describe("ExamsPage", () => {
       await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
       expect(localStorage.getItem("own-exams")).toBeNull();
       expect(server.callsTo("GET")).toHaveLength(1);
-      expect(screen.getByText("3 exams added by you")).toBeInTheDocument();
+      expect(screen.getByText("3 exams added or edited by you")).toBeInTheDocument();
     });
 
     it("skips the ones the server already has", async () => {

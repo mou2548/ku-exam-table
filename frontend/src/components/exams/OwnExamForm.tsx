@@ -7,17 +7,22 @@ import { DateSection } from "@/components/exams/DateSection";
 import { TimeRangeSection } from "@/components/exams/TimeRangeSection";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { TextField } from "@/components/ui/text-field";
+import { useLang } from "@/hooks/useLang";
 import { useOwnExamDraft } from "@/hooks/useOwnExamDraft";
+import { dayMonth } from "@/lib/dates";
 import { tintFor } from "@/lib/course";
 import { LIMITS, type CourseChoice, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
-import { clashesWith, type ExamEntry } from "@/lib/exams";
+import { clashesWith, type ExamEntry, type OfficialEntry } from "@/lib/exams";
 import { OwnApiError } from "@/lib/ownApi";
 import type { ExamType } from "@/lib/types";
 
 interface Props {
   owner: string;
   initial?: OwnExam;
+  original?: OfficialEntry;
+  onRevert?: () => void;
   choices: CourseChoice[];
   preselectCode?: string;
   defaultType: ExamType;
@@ -35,8 +40,9 @@ type Picker = "date" | "start" | "end";
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
 const NONE: Record<ExamType, ExamEntry[]> = { midterm: [], final: [] };
 
-export function OwnExamForm({ owner, initial, choices, preselectCode, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, original, onRevert, choices, preselectCode, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
   const own = useOwnExamDraft({ owner, initial, choices, preselectCode, defaultType, onDirty });
   const { draft, errors, linked, matched, set } = own;
   const [picker, setPicker] = useState<Picker | null>(null);
@@ -48,7 +54,7 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
   const endTrigger = useRef<HTMLButtonElement>(null);
   const message = (field: OwnField) => (errors[field] ? t(`own.errors.${errors[field]}`) : undefined);
   const choosing = !initial && own.typeOptions.length > 0;
-  const others = scheduled[draft.examType].filter((entry) => !(entry.kind === "own" && entry.ownId === initial?.id));
+  const others = scheduled[draft.examType].filter((entry) => !(entry.kind === "own" && entry.ownId === initial?.id) && entry.key !== original?.key);
   const clashes = clashesWith(others, { date: draft.date, start: draft.start, end: draft.end, courseId: linked?.courseId });
 
   function closeDate() {
@@ -105,6 +111,22 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <CourseChip code={linked.code} tint={tintFor(linked.courseId)} />
               <span className="font-semibold">{linked.title}</span>
+            </div>
+          )}
+          {original && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-[10px] bg-surface-2 px-3 py-1 text-sm">
+              <span className="py-2">
+                {t("own.officialLine", { when: `${dayMonth(original.date, lang)} ${original.start} ${t("exams.to")} ${original.end}` })}
+              </span>
+              {onRevert && (
+                <ConfirmButton
+                  variant="link"
+                  label={t("own.revert")}
+                  confirmLabel={t("own.confirmRevert")}
+                  confirmClassName="text-clash-ink"
+                  onConfirm={onRevert}
+                />
+              )}
             </div>
           )}
           {!initial?.courseId && (
