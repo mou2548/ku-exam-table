@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { pickDate, pickTime } from "@/test/own";
+import { OWNER, pickDate, pickTime } from "@/test/own";
+import { loadDraft } from "@/lib/ownDraft";
 import { OwnExamForm, type Prefill } from "./OwnExamForm";
 
 const STATS: Prefill = { courseId: "01101371", suffix: "67", code: "01101371-67", title: "Statistics", examType: "midterm" };
@@ -12,7 +13,7 @@ function setup(props: Partial<React.ComponentProps<typeof OwnExamForm>> = {}) {
   const onSave = vi.fn();
   const onCancel = vi.fn();
   const view = render(
-    <OwnExamForm choices={[]} defaultType="final" today="2027-03-16" monthHint="2027-03-15" lang="en" onSave={onSave} onCancel={onCancel} {...props} />,
+    <OwnExamForm owner={OWNER} choices={[]} defaultType="final" today="2027-03-16" monthHint="2027-03-15" lang="en" onSave={onSave} onCancel={onCancel} {...props} />,
   );
   return { onSave, onCancel, user: userEvent.setup(), unmount: view.unmount };
 }
@@ -212,8 +213,8 @@ describe("OwnExamForm", () => {
     it("opens the start at 09:00 and moves the end two hours after it", async () => {
       const { user } = setup();
       await user.click(screen.getByRole("button", { name: "Starts" }));
-      expect(screen.getByRole("button", { name: "Starts" })).toHaveTextContent("09:00");
-      expect(screen.getByRole("button", { name: "Ends" })).toHaveTextContent("11:00");
+      expect(screen.getByRole("button", { name: "Starts", hidden: true })).toHaveTextContent("09:00");
+      expect(screen.getByRole("button", { name: "Ends", hidden: true })).toHaveTextContent("11:00");
     });
 
     it("keeps the end following the start until the student sets the end", async () => {
@@ -233,7 +234,7 @@ describe("OwnExamForm", () => {
       expect(screen.getAllByRole("listbox", { name: "Hour" })).toHaveLength(1);
       await user.click(screen.getByRole("button", { name: "Done" }));
       await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
-      expect(screen.getByRole("button", { name: "Ends" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Starts" })).toHaveAttribute("aria-expanded", "false");
     });
   });
 
@@ -260,5 +261,48 @@ describe("OwnExamForm", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalled();
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  describe("unsaved draft", () => {
+    it("is kept while the student types, so closing the overlay loses nothing", async () => {
+      const { user } = setup();
+      await user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
+      expect(loadDraft(OWNER)?.draft.title).toBe("Quiz");
+    });
+
+    it("comes back the next time the form opens, with a way to start over", async () => {
+      const first = setup();
+      await first.user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
+      first.unmount();
+      const onStartOver = vi.fn();
+      const second = setup({ onStartOver });
+      expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Quiz");
+      expect(screen.getByText("Restored your unsaved exam.")).toBeInTheDocument();
+      await second.user.click(screen.getByRole("button", { name: "Start over" }));
+      expect(onStartOver).toHaveBeenCalled();
+      expect(loadDraft(OWNER)).toBeNull();
+    });
+
+    it("is not offered when a specific course was tapped or an exam is being edited", async () => {
+      const first = setup();
+      await first.user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
+      first.unmount();
+      setup({ choices: [STATS], selected: "01101371-67", defaultType: "midterm" });
+      expect(screen.queryByText("Restored your unsaved exam.")).not.toBeInTheDocument();
+    });
+
+    it("is dropped when the student cancels on purpose", async () => {
+      const { user } = setup();
+      await user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(loadDraft(OWNER)).toBeNull();
+    });
+
+    it("is dropped once the exam is saved", async () => {
+      const { user } = setup();
+      await fill(user, { title: "Quiz", date: "2027-03-20", start: "09:00", end: "10:00" });
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(loadDraft(OWNER)).toBeNull();
+    });
   });
 });

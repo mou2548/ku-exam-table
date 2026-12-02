@@ -51,8 +51,8 @@ export function DownloadButton({ entries, term, type, lang, draftIds, id, classN
       </Button>
       <p id={`${id}-note`} className="mt-1 text-sm text-muted md:text-right" role={failed ? "alert" : undefined}>
         {failed ? t("ics.failed") : empty ? t("ics.nothing") : t("ics.note", { count: entries.length })}
-        {!failed && !empty && fromDraft && <> {t("ics.noteDraft")}</>}
-        {!failed && !empty && mine > 0 && <> {t("ics.noteOwn", { count: mine })}</>}
+        {!failed && !empty && fromDraft && <span className="block">{t("ics.noteDraft")}</span>}
+        {!failed && !empty && mine > 0 && <span className="block">{t("ics.noteOwn", { count: mine })}</span>}
       </p>
     </div>
   );

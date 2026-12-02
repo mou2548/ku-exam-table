@@ -59,17 +59,17 @@ export function TimeWheel({ value, onChange }: { value: string; onChange: (value
 }
 
 interface PickerProps {
-  titleId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   active: "start" | "end";
   start: string;
   end: string;
   onActive: (which: "start" | "end") => void;
   onStart: (value: string) => void;
   onEnd: (value: string) => void;
-  onClosed: () => void;
 }
 
-export function TimePicker({ titleId, active, start, end, onActive, onStart, onEnd, onClosed }: PickerProps) {
+export function TimePicker({ open, onOpenChange, active, start, end, onActive, onStart, onEnd }: PickerProps) {
   const { t } = useTranslation();
   const tab = (which: "start" | "end", label: string, value: string) => (
     <button
@@ -83,23 +83,19 @@ export function TimePicker({ titleId, active, start, end, onActive, onStart, onE
     </button>
   );
   return (
-    <Sheet title={t("own.timeTitle")} titleId={titleId} narrow onClosed={onClosed}>
-      {(close) => (
-        <>
-          <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-2 pt-2">
-            <div className="mb-2 flex gap-2.5">
-              {tab("start", t("own.start"), start)}
-              {tab("end", t("own.end"), end)}
-            </div>
-            <TimeWheel value={active === "start" ? start : end} onChange={active === "start" ? onStart : onEnd} />
-          </div>
-          <div className="shrink-0 border-t border-line px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-            <Button type="button" className="w-full" onClick={close}>
-              {t("own.done")}
-            </Button>
-          </div>
-        </>
-      )}
+    <Sheet open={open} onOpenChange={onOpenChange} title={t("own.timeTitle")} narrow>
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-2 pt-2">
+        <div className="mb-2 flex gap-2.5">
+          {tab("start", t("own.start"), start)}
+          {tab("end", t("own.end"), end)}
+        </div>
+        <TimeWheel value={active === "start" ? start : end} onChange={active === "start" ? onStart : onEnd} />
+      </div>
+      <div className="shrink-0 border-t border-line px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <Button type="button" className="w-full" onClick={() => onOpenChange(false)}>
+          {t("own.done")}
+        </Button>
+      </div>
     </Sheet>
   );
 }

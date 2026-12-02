@@ -9,6 +9,7 @@ import { TimeButton, TimePicker } from "@/components/ui/time-field";
 import type { Lang } from "@/lib/dates";
 import { tintFor } from "@/lib/exams";
 import { addMinutes, parseTime, SLOTS } from "@/lib/pickers";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/ownDraft";
 import { LIMITS, validateDraft, type OwnErrors, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
 import type { ExamType } from "@/lib/types";
 
@@ -21,6 +22,7 @@ export interface Prefill {
 }
 
 interface Props {
+  owner: string;
   initial?: OwnExam;
   choices: Prefill[];
   selected?: string;
@@ -29,6 +31,7 @@ interface Props {
   monthHint: string;
   lang: Lang;
   onDirty?: (dirty: boolean) => void;
+  onStartOver?: () => void;
   onSave: (draft: OwnExamDraft) => void;
   onCancel: () => void;
 }
@@ -67,16 +70,21 @@ function matchChoice(choices: Prefill[], code: string, type: ExamType) {
   return found.length === 1 ? found[0] : undefined;
 }
 
-export function OwnExamForm({ initial, choices, selected, defaultType, today, monthHint, lang, onDirty, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, choices, selected, defaultType, today, monthHint, lang, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [options] = useState(choices);
+  const [restored] = useState(() => (initial || selected ? null : loadDraft(owner)));
   const first = initial
     ? undefined
     : (options.find((choice) => choice.code === selected && choice.examType === defaultType) ?? options.find((choice) => choice.examType === defaultType));
-  const [courseKey, setCourseKey] = useState(first?.code ?? MANUAL);
-  const [draft, setDraft] = useState<OwnExamDraft>(() => ({
+  const [courseKey, setCourseKey] = useState(() => {
+    if (!restored) return first?.code ?? MANUAL;
+    const stillThere = options.some((choice) => choice.code === restored.courseKey && choice.examType === restored.draft.examType);
+    return stillThere ? restored.courseKey : MANUAL;
+  });
+  const blank = (): OwnExamDraft => ({
     examType: initial?.examType ?? defaultType,
     title: initial?.title ?? first?.title ?? "",
     code: initial?.code ?? first?.code ?? "",
@@ -85,7 +93,8 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
     end: initial?.end ?? "",
     room: initial?.room ?? "",
     note: initial?.note ?? "",
-  }));
+  });
+  const [draft, setDraft] = useState<OwnExamDraft>(() => restored?.draft ?? blank());
   const typeOptions = options.filter((choice) => choice.examType === draft.examType);
   const chosen = typeOptions.find((choice) => choice.code === courseKey);
   const linked = initial?.courseId
@@ -94,12 +103,16 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
   const matched = linked ? undefined : matchChoice(options, draft.code, draft.examType);
   const [errors, setErrors] = useState<OwnErrors>({});
   const [picker, setPicker] = useState<Picker | null>(null);
-  const endTouched = useRef(Boolean(initial?.end));
-  const untouched = useRef(JSON.stringify(draft));
+  const [timeTarget, setTimeTarget] = useState<"start" | "end">("start");
+  const endTouched = useRef(Boolean(initial?.end) || Boolean(restored?.endTouched));
+  const untouched = useRef(JSON.stringify(blank()));
 
   useEffect(() => {
-    onDirty?.(JSON.stringify(draft) !== untouched.current);
-  }, [draft, onDirty]);
+    const dirty = JSON.stringify(draft) !== untouched.current;
+    onDirty?.(dirty);
+    if (initial) return;
+    if (dirty) saveDraft(owner, { courseKey, draft, endTouched: endTouched.current });
+  }, [draft, courseKey, initial, owner, onDirty]);
 
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
@@ -150,13 +163,14 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
   function closePicker() {
     const name = picker;
     setPicker(null);
-    if (name) document.getElementById(id(name))?.focus();
+    if (name === "date") document.getElementById(id("date"))?.focus();
   }
 
   function toggle(name: Picker) {
     if (picker === name) return closePicker();
     if (name === "start" && !draft.start) setStart("09:00");
     if (name === "end" && !draft.end) setEnd(addMinutes(draft.start, 120) ?? "11:00");
+    if (name !== "date") setTimeTarget(name);
     setPicker(name);
   }
 
@@ -183,6 +197,7 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
       return;
     }
     const link = linked ?? matched;
+    clearDraft(owner);
     onSave({
       ...draft,
       title: draft.title.trim(),
@@ -199,6 +214,21 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
     <form ref={formRef} noValidate onSubmit={submit} onKeyDown={keys} className="flex min-h-0 flex-auto flex-col">
       <div className="max-h-[calc(92dvh-9.5rem)] min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-4 pt-2">
         <div className="grid gap-3.5">
+          {restored && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-[10px] bg-accent-tint px-3 py-1 text-sm">
+              <span>{t("own.restored")}</span>
+              <button
+                type="button"
+                className="press min-h-11 rounded-lg px-2 font-semibold underline underline-offset-[3px]"
+                onClick={() => {
+                  clearDraft(owner);
+                  onStartOver?.();
+                }}
+              >
+                {t("own.startOver")}
+              </button>
+            </div>
+          )}
           {initial?.courseId && linked && (
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <CourseChip code={linked.code} tint={tintFor(linked.courseId)} />
@@ -337,21 +367,20 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
                 />
               </Field>
             </div>
-            {(picker === "start" || picker === "end") && (
-              <TimePicker
-                titleId={id("time-title")}
-                active={picker}
-                start={draft.start}
-                end={draft.end}
-                onActive={(which) => {
-                  if (which === "end" && !draft.end) setEnd(addMinutes(draft.start, 120) ?? "11:00");
-                  setPicker(which);
-                }}
-                onStart={setStart}
-                onEnd={setEnd}
-                onClosed={closePicker}
-              />
-            )}
+            <TimePicker
+              open={picker === "start" || picker === "end"}
+              onOpenChange={(open) => !open && setPicker(null)}
+              active={timeTarget}
+              start={draft.start}
+              end={draft.end}
+              onActive={(which) => {
+                if (which === "end" && !draft.end) setEnd(addMinutes(draft.start, 120) ?? "11:00");
+                setTimeTarget(which);
+                setPicker(which);
+              }}
+              onStart={setStart}
+              onEnd={setEnd}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted">{t("own.usualSlots")}</span>
@@ -383,7 +412,13 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
         <Button type="submit" className="flex-1 md:flex-none">
           {initial ? t("own.saveChanges") : t("own.save")}
         </Button>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            clearDraft(owner);
+            onCancel();
+          }}
+        >
           {t("own.cancel")}
         </Button>
       </div>

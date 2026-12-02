@@ -51,9 +51,15 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
   const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
 
   const [own, setOwn] = useState<OwnExam[]>(() => loadOwnExams(data.student_code));
-  const [form, setForm] = useState<{ id: string | null; selected?: string } | null>(() =>
-    import.meta.env.DEV && new URLSearchParams(location.search).get("form") === "new" ? { id: null } : null,
-  );
+  const devForm = import.meta.env.DEV && new URLSearchParams(location.search).get("form") === "new";
+  const [form, setForm] = useState<{ id: string | null; selected?: string } | null>(devForm ? { id: null } : null);
+  const [formOpen, setFormOpen] = useState(devForm);
+  const [formKey, setFormKey] = useState(0);
+
+  function openForm(next: { id: string | null; selected?: string }) {
+    setForm(next);
+    setFormOpen(true);
+  }
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
   const pendingScroll = useRef<string | null>(null);
   const ownForTerm = useMemo(() => own.filter((item) => item.term === data.term), [own, data.term]);
@@ -124,7 +130,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
       overlapKeys={overlaps.keys}
       partners={partners}
       nextKey={next?.key}
-      onEditOwn={(id) => setForm({ id })}
+      onEditOwn={(id) => openForm({ id })}
       onDeleteOwn={(id) => commit(own.filter((item) => item.id !== id))}
     />
   );
@@ -145,7 +151,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
         </div>
         <TermToggle value={type} onChange={setType} />
         <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button variant="ghost" onClick={() => setForm({ id: null })}>
+          <Button variant="ghost" onClick={() => openForm({ id: null })}>
             <Plus className="size-5" strokeWidth={1.75} aria-hidden />
             {t("own.add")}
           </Button>
@@ -211,33 +217,30 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
             )}
             {earlierDays.length > 0 && <Collapse open={showEarlier}>{earlierDays.map(renderDay)}</Collapse>}
             {days.filter((iso) => iso >= today).map(renderDay)}
-            <MissingPanel items={missing} lang={lang} onAdd={(item) => setForm({ id: null, selected: courseCode(item.course_id, item.course_suffix) })} />
+            <MissingPanel items={missing} lang={lang} onAdd={(item) => openForm({ id: null, selected: courseCode(item.course_id, item.course_suffix) })} />
           </div>
         </div>
       </main>
       {form && (
-        <Sheet
-          title={editing ? t("own.editTitle") : t("own.addTitle")}
-          titleId="own-sheet-title"
-          onClosed={() => setForm(null)}
-        >
-          {(close) => (
-            <OwnExamForm
-              initial={editing}
-              choices={choices}
-              selected={form.selected}
-              today={today}
-              monthHint={current[0]?.date ?? today}
-              lang={lang}
-              defaultType={type}
-              onDirty={onBusy}
-              onSave={(draft) => {
-                saveOwn(draft);
-                close();
-              }}
-              onCancel={close}
-            />
-          )}
+        <Sheet open={formOpen} onOpenChange={setFormOpen} title={editing ? t("own.editTitle") : t("own.addTitle")}>
+          <OwnExamForm
+            key={formKey}
+            owner={data.student_code}
+            initial={editing}
+            choices={choices}
+            selected={form.selected}
+            today={today}
+            monthHint={current[0]?.date ?? today}
+            lang={lang}
+            defaultType={type}
+            onDirty={onBusy}
+            onStartOver={() => setFormKey((value) => value + 1)}
+            onSave={(draft) => {
+              saveOwn(draft);
+              setFormOpen(false);
+            }}
+            onCancel={() => setFormOpen(false)}
+          />
         </Sheet>
       )}
       <Footer />

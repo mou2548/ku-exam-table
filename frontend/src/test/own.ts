@@ -21,3 +21,8 @@ export async function pickTime(user: User, label: "Starts" | "Ends", time: strin
   await user.click(screen.getByRole("button", { name: "Done" }));
   await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
 }
+
+export async function tapOutside(user: User) {
+  const overlays = document.querySelectorAll('[data-slot="dialog-overlay"]');
+  await user.click(overlays[overlays.length - 1] ?? document.body);
+}

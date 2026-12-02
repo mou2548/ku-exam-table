@@ -178,29 +178,22 @@ html {
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease;
+.fold[data-state="open"] {
+  animation: fold-down 480ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.fold[data-open="true"] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition: grid-template-rows 480ms cubic-bezier(0.32, 0.72, 0, 1), opacity 360ms ease 60ms;
+.fold[data-state="closed"] {
+  animation: fold-up 420ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.press {
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms, color 160ms, border-color 160ms, filter 160ms;
+@keyframes fold-down {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; }
 }
 
-.press:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-details[open] > :not(summary) {
-  animation: rise 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+@keyframes fold-up {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
 }
 
 @keyframes sheet-up {
@@ -212,11 +205,11 @@ details[open] > :not(summary) {
 }
 
 @keyframes sheet-pop {
-  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)) scale(0.97); }
 }
 
 @keyframes sheet-pop-out {
-  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.98); }
 }
 
 @keyframes veil-in {
@@ -227,29 +220,36 @@ details[open] > :not(summary) {
   to { opacity: 0; }
 }
 
-.sheet {
+.sheet[data-state="open"] {
   animation: sheet-up 460ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.sheet[data-closing] {
+.sheet[data-state="closed"] {
   animation: sheet-down 320ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
 }
 
-.sheet::backdrop {
+.veil {
   background: rgb(20 18 11 / 0.5);
+}
+
+.veil[data-state="open"] {
   animation: veil-in 360ms ease;
 }
 
-.sheet[data-closing]::backdrop {
+.veil[data-state="closed"] {
   animation: veil-out 320ms ease forwards;
 }
 
 @media (min-width: 45rem) {
   .sheet {
+    transform: translate(-50%, -50%);
+  }
+
+  .sheet[data-state="open"] {
     animation: sheet-pop 380ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
-  .sheet[data-closing] {
+  .sheet[data-state="closed"] {
     animation: sheet-pop-out 240ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
   }
 }

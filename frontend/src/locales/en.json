@@ -185,7 +185,9 @@
     "hour": "Hour",
     "minute": "Minute",
     "usualSlots": "Usual times",
-    "timeTitle": "Exam time"
+    "timeTitle": "Exam time",
+    "restored": "Restored your unsaved exam.",
+    "startOver": "Start over"
   },
   "ics": {
     "name": "{{type}} exams {{term}}",

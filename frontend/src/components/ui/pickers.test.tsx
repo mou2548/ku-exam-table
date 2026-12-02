@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { tapOutside } from "@/test/own";
 import { DateButton, DatePanel } from "./date-field";
 import { TimeButton, TimePicker, TimeWheel } from "./time-field";
 
@@ -44,10 +45,25 @@ function Times({ initial = "" }) {
 }
 
 function Picker({ onClosed = () => {} }) {
+  const [open, setOpen] = useState(true);
   const [start, setStart] = useState("09:00");
   const [end, setEnd] = useState("11:00");
   const [active, setActive] = useState<"start" | "end">("start");
-  return <TimePicker titleId="t" active={active} start={start} end={end} onActive={setActive} onStart={setStart} onEnd={setEnd} onClosed={onClosed} />;
+  return (
+    <TimePicker
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) onClosed();
+      }}
+      active={active}
+      start={start}
+      end={end}
+      onActive={setActive}
+      onStart={setStart}
+      onEnd={setEnd}
+    />
+  );
 }
 
 describe("DateButton and DatePanel", () => {
@@ -223,7 +239,15 @@ describe("TimePicker", () => {
     const onClosed = vi.fn();
     const user = userEvent.setup();
     render(<Picker onClosed={onClosed} />);
-    await user.click(screen.getByRole("dialog"));
+    await tapOutside(user);
+    await waitFor(() => expect(onClosed).toHaveBeenCalled());
+  });
+
+  it("closes with Escape", async () => {
+    const onClosed = vi.fn();
+    const user = userEvent.setup();
+    render(<Picker onClosed={onClosed} />);
+    await user.keyboard("{Escape}");
     await waitFor(() => expect(onClosed).toHaveBeenCalled());
   });
 

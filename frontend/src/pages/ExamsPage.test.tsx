@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { document as doc, exam, missing, response } from "@/test/factories";
 import { saveOwnExams, loadOwnExams } from "@/lib/own";
 import { saveSession } from "@/lib/session";
-import { OWNER, pickDate, pickTime } from "@/test/own";
+import { OWNER, pickDate, pickTime, tapOutside } from "@/test/own";
 import { ExamsPage } from "./ExamsPage";
 
 const NOW = Date.parse("2027-03-16T10:00:00Z");
@@ -389,8 +389,20 @@ describe("ExamsPage add exam overlay", () => {
     await user.click(screen.getByRole("button", { name: "Add an exam" }));
     await user.selectOptions(screen.getByLabelText("Course"), "");
     await user.type(screen.getByLabelText(/Course or exam name/), "Q");
-    await user.click(screen.getByRole("dialog"));
+    await tapOutside(user);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("keeps what was typed when the overlay is dismissed, and offers it again", async () => {
+    const user = userEvent.setup();
+    show(one());
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
+    await user.selectOptions(screen.getByLabelText("Course"), "");
+    await user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
+    await tapOutside(user);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
+    expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Quiz");
   });
 
   it("shows an earlier day when the saved date is in the past", async () => {
