@@ -175,6 +175,13 @@ describe("TimeButton and TimeWheel", () => {
     expect(minutes().getByRole("option", { name: "05" })).toHaveAttribute("aria-selected", "true");
   });
 
+  it("keeps the exact minute when only the hour changes", async () => {
+    const user = userEvent.setup();
+    render(<Times initial="09:07" />);
+    await user.click(hours().getByRole("option", { name: "10" }));
+    expect(screen.getByTestId("value")).toHaveTextContent("10:07");
+  });
+
   it("steps with the arrow keys", async () => {
     const user = userEvent.setup();
     render(<Times initial="09:00" />);

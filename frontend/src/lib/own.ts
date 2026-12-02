@@ -67,21 +67,47 @@ function isOwnExam(value: unknown): value is OwnExam {
   return Object.keys(validateDraft(draft)).length === 0;
 }
 
-export function loadOwnExams(): OwnExam[] {
+const LEGACY_KEY = "own-exams";
+
+function hash(text: string) {
+  let value = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    value ^= text.charCodeAt(index);
+    value = Math.imul(value, 0x01000193);
+  }
+  return (value >>> 0).toString(36);
+}
+
+export function storageKey(prefix: string, owner: string) {
+  return `${prefix}-${hash(owner)}`;
+}
+
+function readList(key: string): OwnExam[] | null {
+  const raw = localStorage.getItem(key);
+  if (raw === null) return null;
+  const parsed: unknown = JSON.parse(raw);
+  return Array.isArray(parsed) ? parsed.filter(isOwnExam) : [];
+}
+
+export function loadOwnExams(owner: string): OwnExam[] {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isOwnExam) : [];
+    const mine = readList(storageKey(KEY, owner));
+    if (mine) return mine;
+    const legacy = readList(LEGACY_KEY);
+    if (!legacy) return [];
+    saveOwnExams(owner, legacy);
+    localStorage.removeItem(LEGACY_KEY);
+    return legacy;
   } catch {
     return [];
   }
 }
 
-export function saveOwnExams(list: OwnExam[]) {
+export function saveOwnExams(owner: string, list: OwnExam[]) {
   try {
-    if (list.length) localStorage.setItem(KEY, JSON.stringify(list));
-    else localStorage.removeItem(KEY);
+    const key = storageKey(KEY, owner);
+    if (list.length) localStorage.setItem(key, JSON.stringify(list));
+    else localStorage.removeItem(key);
   } catch {
     // The list still works for this visit when storage is blocked.
   }

@@ -10,9 +10,27 @@ export function addDays(iso: string, days: number) {
   return new Date(parseISO(iso).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+const BANGKOK = "Asia/Bangkok";
+const bangkokDay = new Intl.DateTimeFormat("en-CA", { timeZone: BANGKOK, year: "numeric", month: "2-digit", day: "2-digit" });
+const bangkokClock = new Intl.DateTimeFormat("en-GB", { timeZone: BANGKOK, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 export function todayISO(now = new Date()) {
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
+  return bangkokDay.format(now);
+}
+
+export function clockNow(now = new Date()) {
+  return bangkokClock.format(now);
+}
+
+export function fetchedStamp(iso: string, lang: Lang) {
+  return new Intl.DateTimeFormat(locales[lang], {
+    timeZone: BANGKOK,
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
 }
 
 export function formatDate(iso: string, lang: Lang, options: Intl.DateTimeFormatOptions) {

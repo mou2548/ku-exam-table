@@ -16,20 +16,20 @@ import { Collapse } from "@/components/ui/collapse";
 import { Sheet } from "@/components/ui/sheet";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
-import { defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
+import { courseCode, defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
 import { coversMissing, loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
 import type { Session } from "@/lib/session";
-import { courseCode } from "@/lib/exams";
 import { courseName } from "@/lib/names";
 import type { ExamType } from "@/lib/types";
 
 interface Props {
   session: Session;
   today: string;
+  time?: string;
   onBusy?: (busy: boolean) => void;
 }
 
-export function ExamsPage({ session, today, onBusy }: Props) {
+export function ExamsPage({ session, today, time, onBusy }: Props) {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language === "th" ? "th" : "en") as Lang;
   const { data } = session;
@@ -50,7 +50,7 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   );
   const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
 
-  const [own, setOwn] = useState<OwnExam[]>(loadOwnExams);
+  const [own, setOwn] = useState<OwnExam[]>(() => loadOwnExams(data.student_code));
   const [form, setForm] = useState<{ id: string | null; selected?: string } | null>(() =>
     import.meta.env.DEV && new URLSearchParams(location.search).get("form") === "new" ? { id: null } : null,
   );
@@ -76,7 +76,7 @@ export function ExamsPage({ session, today, onBusy }: Props) {
 
   function commit(next: OwnExam[]) {
     setOwn(next);
-    saveOwnExams(next);
+    saveOwnExams(data.student_code, next);
   }
 
   function saveOwn(draft: OwnExamDraft) {
@@ -91,7 +91,7 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   const editing = form?.id ? own.find((item) => item.id === form.id) : undefined;
   const upcoming = useMemo(() => current.filter((entry) => entry.date >= today), [current, today]);
   const overlaps = useMemo(() => findOverlaps(upcoming), [upcoming]);
-  const next = nextExam(current, today);
+  const next = nextExam(current, today, time);
   const weeks = useMemo(() => buildWeeks(current), [current]);
   const partners = useMemo(() => overlapPartners(overlaps), [overlaps]);
   const days = [...new Set(current.map((entry) => entry.date))];
@@ -176,7 +176,7 @@ export function ExamsPage({ session, today, onBusy }: Props) {
           )}
         >
           <div className="lg:col-start-1 lg:row-start-1">
-            {next && <NextExam entry={next} lang={lang} />}
+            {next && <NextExam entry={next} lang={lang} draft={next.documentIds.some((id) => draftIds.has(id))} />}
             {(documents.length > 0 || overlaps.pairs.length > 0) && (
               <StatusPanel
                 entries={upcoming}

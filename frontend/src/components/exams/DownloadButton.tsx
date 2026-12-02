@@ -22,6 +22,8 @@ export function DownloadButton({ entries, term, type, lang, draftIds, id, classN
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const empty = entries.length === 0;
+  const fromDraft = entries.some((entry) => entry.documentIds.some((id) => draftIds.has(id)));
+  const mine = entries.filter((entry) => entry.own).length;
 
   async function download() {
     setBusy(true);
@@ -49,6 +51,8 @@ export function DownloadButton({ entries, term, type, lang, draftIds, id, classN
       </Button>
       <p id={`${id}-note`} className="mt-1 text-sm text-muted md:text-right" role={failed ? "alert" : undefined}>
         {failed ? t("ics.failed") : empty ? t("ics.nothing") : t("ics.note", { count: entries.length })}
+        {!failed && !empty && fromDraft && <> {t("ics.noteDraft")}</>}
+        {!failed && !empty && mine > 0 && <> {t("ics.noteOwn", { count: mine })}</>}
       </p>
     </div>
   );

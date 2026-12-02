@@ -45,10 +45,11 @@ export function TimeWheel({ value, onChange }: { value: string; onChange: (value
   const { t } = useTranslation();
   const time = parseTime(value) ?? "09:00";
   const hour = time.slice(0, 2);
-  const minute = pad(nearestStep(Number(time.slice(3))));
+  const exactMinute = time.slice(3);
+  const minute = pad(nearestStep(Number(exactMinute)));
   return (
     <div className="flex items-center justify-center gap-1 px-3 py-2">
-      <Wheel items={HOURS} value={hour} onChange={(next) => onChange(`${next}:${minute}`)} label={t("own.hour")} className="w-24" />
+      <Wheel items={HOURS} value={hour} onChange={(next) => onChange(`${next}:${exactMinute}`)} label={t("own.hour")} className="w-24" />
       <span aria-hidden className="pb-0.5 text-[22px] font-bold">
         :
       </span>

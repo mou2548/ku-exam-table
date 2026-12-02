@@ -104,7 +104,7 @@ describe("buildIcsRequest", () => {
     const [event] = build([ownToEntry(own)]).events;
     expect(event.summary).toBe("Make-up quiz (Final)");
     expect(event.key).toBe("own|abc");
-    expect(event.description).toBe("Bring a calculator");
+    expect(event.description).toBe("Added by you, not from the registrar.\nBring a calculator");
     expect(event.start_time).toBe("13:00");
   });
 

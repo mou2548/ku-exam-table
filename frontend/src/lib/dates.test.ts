@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, clockTime, longDate, minutes, shortDate, todayISO } from "./dates";
+import { addDays, clockNow, clockTime, fetchedStamp, longDate, minutes, shortDate, todayISO } from "./dates";
 
 describe("dates", () => {
   it("shows Thai dates in the Buddhist era and English dates in the Christian era", () => {
@@ -22,8 +22,18 @@ describe("dates", () => {
     expect(minutes("14:30")).toBe(870);
   });
 
-  it("gives today's date in the viewer's own time zone", () => {
-    expect(todayISO(new Date(2027, 2, 16, 23, 30))).toBe("2027-03-16");
-    expect(todayISO(new Date(2027, 2, 16, 0, 5))).toBe("2027-03-16");
+  it("gives today's date in Bangkok whatever the viewer's time zone", () => {
+    expect(todayISO(new Date("2027-03-16T16:59:00Z"))).toBe("2027-03-16");
+    expect(todayISO(new Date("2027-03-16T17:01:00Z"))).toBe("2027-03-17");
+    expect(todayISO(new Date("2027-03-15T17:05:00Z"))).toBe("2027-03-16");
+  });
+
+  it("gives the time of day in Bangkok", () => {
+    expect(clockNow(new Date("2027-03-16T07:05:00Z"))).toBe("14:05");
+    expect(clockNow(new Date("2027-03-16T17:00:00Z"))).toBe("00:00");
+  });
+
+  it("shows when a PDF was fetched in Bangkok time with the hour", () => {
+    expect(fetchedStamp("2026-12-02T18:00:00Z", "en")).toBe("3 Dec, 01:00");
   });
 });

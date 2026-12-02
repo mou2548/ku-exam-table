@@ -44,6 +44,7 @@ function describe(entry: ExamEntry, draftIds: Set<number>, t: TFunction) {
   if (entry.contactInstructor) lines.push(t("ics.contact"));
   else if (needsCheck(entry)) lines.push(t("ics.check"));
   if (entry.documentIds.some((id) => draftIds.has(id))) lines.push(t("ics.draft"));
+  if (entry.own) lines.push(t("ics.own"));
   if (entry.note) lines.push(entry.note);
   return lines.join("\n");
 }

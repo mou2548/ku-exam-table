@@ -22,6 +22,12 @@ describe("session", () => {
     expect(loadSession(NOW + SESSION_MS + 1)).toBeNull();
   });
 
+  it("drops a stored schedule whose shape no longer fits, instead of crashing the page", () => {
+    localStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: { term: "2569/2", exams: [] } }));
+    expect(loadSession(NOW)).toBeNull();
+    expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
   it("reports the time left", () => {
     const session = saveSession(response(), NOW);
     expect(remainingMs(session, NOW + 10 * 60 * 1000)).toBe(20 * 60 * 1000);

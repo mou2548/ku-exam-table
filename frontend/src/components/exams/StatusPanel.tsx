@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Collapse } from "@/components/ui/collapse";
 import { cn } from "@/lib/cn";
-import { dayMonth, shortDate, type Lang } from "@/lib/dates";
+import { dayMonth, fetchedStamp, type Lang } from "@/lib/dates";
 import { needsCheck, type ExamEntry, type Overlaps } from "@/lib/exams";
 import { courseName } from "@/lib/names";
 import type { DocumentItem, MissingItem } from "@/lib/types";
@@ -38,7 +38,7 @@ function Chip({ tone, icon: Icon, href, children }: { tone: Tone; icon: LucideIc
   const className = cn(
     "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-[3px] pl-2 pr-2.5 text-[13px] font-semibold leading-[1.45]",
     CHIP[tone],
-    href && "press no-underline hover:brightness-95",
+    href && "press relative no-underline hover:brightness-95 after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']",
   );
   const content = (
     <>
@@ -82,7 +82,7 @@ function VersionPicker({
   const { t } = useTranslation();
   const describe = (document: DocumentItem) =>
     [
-      shortDate(document.fetched_at.slice(0, 10), lang),
+      fetchedStamp(document.fetched_at, lang),
       document.is_draft ? t("status.draftWord") : t("status.publishedWord"),
       document.is_latest ? t("status.latest") : null,
     ]
@@ -160,7 +160,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
             </Chip>
           )}
           {drafts.length > 0 && (
-            <Chip tone="info" icon={TriangleAlert}>
+            <Chip tone="warn" icon={TriangleAlert}>
               {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
             </Chip>
           )}
@@ -190,7 +190,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
       <div className="flex flex-col border-t border-line px-3.5 pb-3.5 pt-1.5">
         {drafts.map((document) => (
           <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
-            {t("status.draftLine", { who: publisher(document.publisher), date: shortDate(document.fetched_at.slice(0, 10), lang) })}{" "}
+            {t("status.draftLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
             <a href="#versions" className={LINK}>
               {t("status.versions")}
             </a>
@@ -198,7 +198,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
         ))}
         {older.map((document) => (
           <Line key={`older-${document.id}`} tone="warn" icon={History}>
-            {t("status.olderLine", { who: publisher(document.publisher), date: shortDate(document.fetched_at.slice(0, 10), lang) })}{" "}
+            {t("status.olderLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
             <a href="#versions" className={LINK}>
               {t("status.versions")}
             </a>

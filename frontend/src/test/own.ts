@@ -2,6 +2,8 @@ import { expect } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 
+export const OWNER = "6810200000";
+
 type User = ReturnType<typeof userEvent.setup>;
 
 const LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

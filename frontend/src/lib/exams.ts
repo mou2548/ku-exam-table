@@ -111,8 +111,8 @@ export function findOverlaps(entries: ExamEntry[]): Overlaps {
   return { pairs, keys };
 }
 
-export function nextExam(entries: ExamEntry[], today: string) {
-  return entries.find((entry) => entry.date >= today);
+export function nextExam(entries: ExamEntry[], today: string, time = "00:00") {
+  return entries.find((entry) => entry.date > today || (entry.date === today && entry.end > time));
 }
 
 export function defaultTerm(byType: Record<ExamType, ExamEntry[]>, today: string): ExamType {

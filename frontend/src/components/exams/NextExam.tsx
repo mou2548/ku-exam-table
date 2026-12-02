@@ -4,7 +4,7 @@ import { weekdayDayMonth, type Lang } from "@/lib/dates";
 import type { ExamEntry } from "@/lib/exams";
 import { courseName } from "@/lib/names";
 
-export function NextExam({ entry, lang }: { entry: ExamEntry; lang: Lang }) {
+export function NextExam({ entry, lang, draft }: { entry: ExamEntry; lang: Lang; draft?: boolean }) {
   const { t } = useTranslation();
   return (
     <a
@@ -20,6 +20,7 @@ export function NextExam({ entry, lang }: { entry: ExamEntry; lang: Lang }) {
             , <b className="font-bold tabular-nums">{entry.rooms.join(" / ")}</b>
           </>
         )}
+        {draft && <span className="mt-0.5 block text-sm font-medium text-warn-ink">{t("exams.nextDraft")}</span>}
       </span>
     </a>
   );

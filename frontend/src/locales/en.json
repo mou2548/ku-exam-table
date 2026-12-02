@@ -58,7 +58,8 @@
     },
     "showEarlier_one": "Show {{count}} earlier day",
     "showEarlier_other": "Show {{count}} earlier days",
-    "hideEarlier": "Hide earlier days"
+    "hideEarlier": "Hide earlier days",
+    "nextDraft": "Draft PDF: this date may change."
   },
   "status": {
     "label": "Status of your schedule",
@@ -195,10 +196,19 @@
     "failed": "Could not create the calendar file. Please try again.",
     "check": "Check this exam with your instructor: the schedule listing was unclear.",
     "contact": "The schedule says to contact the instructor.",
-    "draft": "From a draft PDF, so it may change."
+    "draft": "From a draft PDF, so it may change.",
+    "noteDraft": "Some dates come from a draft PDF.",
+    "noteOwn_one": "{{count}} was added by you.",
+    "noteOwn_other": "{{count}} were added by you.",
+    "own": "Added by you, not from the registrar."
   },
   "languageTo": {
     "th": "Switch to Thai",
     "en": "Switch to English"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "The page could not be shown. Your saved exams are safe in this browser. Log in again to reload your schedule.",
+    "action": "Log in again"
   }
 }

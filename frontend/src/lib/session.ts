@@ -37,7 +37,12 @@ export function loadSession(now = Date.now()): Session | null {
       markEnded();
       return null;
     }
-    const data = { ...stored.data, classes: stored.data.classes ?? [] };
+    const { documents, exams, missing, classes } = stored.data;
+    if (![documents, exams, missing].every(Array.isArray) || typeof stored.data.term !== "string") {
+      clearSession();
+      return null;
+    }
+    const data = { ...stored.data, classes: Array.isArray(classes) ? classes : [] };
     return { ...stored, data, loggedInAt: stored.expiresAt - SESSION_MS };
   } catch {
     clearSession();

@@ -1,3 +1,4 @@
+import unicodedata
 from datetime import UTC, date, datetime, time
 
 from fastapi import APIRouter, Response
@@ -10,6 +11,10 @@ router = APIRouter(prefix="/api")
 MAX_EVENTS = 200
 
 
+def has_visible_text(value: str) -> bool:
+    return any(not char.isspace() and not unicodedata.category(char).startswith("C") for char in value)
+
+
 class IcsEvent(BaseModel):
     key: str = Field(min_length=1, max_length=200)
     summary: str = Field(min_length=1, max_length=200)
@@ -18,6 +23,13 @@ class IcsEvent(BaseModel):
     end_time: time
     location: str = Field(default="", max_length=200)
     description: str = Field(default="", max_length=1000)
+
+    @field_validator("summary")
+    @classmethod
+    def summary_is_visible(cls, value):
+        if not has_visible_text(value):
+            raise ValueError("the summary needs visible text")
+        return value
 
     @field_validator("start_time", "end_time")
     @classmethod
@@ -36,6 +48,13 @@ class IcsEvent(BaseModel):
 class IcsRequest(BaseModel):
     name: str = Field(default="Exam schedule", min_length=1, max_length=100)
     events: list[IcsEvent] = Field(min_length=1, max_length=MAX_EVENTS)
+
+    @field_validator("name")
+    @classmethod
+    def name_is_visible(cls, value):
+        if not has_visible_text(value):
+            raise ValueError("the calendar name needs visible text")
+        return value
 
     @model_validator(mode="after")
     def keys_are_unique(self):

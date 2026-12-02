@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { findOverlaps, groupExams } from "./exams";
 import { exam } from "@/test/factories";
+import { OWNER } from "@/test/own";
 import {
   loadOwnExams,
   newId,
   ownToEntry,
   saveOwnExams,
+  storageKey,
   validateDraft,
   type OwnExam,
   type OwnExamDraft,
@@ -60,34 +62,55 @@ describe("validateDraft", () => {
 });
 
 describe("saving and loading", () => {
+  const key = storageKey("own-exams", OWNER);
+
   it("round-trips a list", () => {
-    saveOwnExams([own()]);
-    expect(loadOwnExams()).toEqual([own()]);
+    saveOwnExams(OWNER, [own()]);
+    expect(loadOwnExams(OWNER)).toEqual([own()]);
   });
 
   it("removes the key when the list is empty", () => {
-    saveOwnExams([own()]);
-    saveOwnExams([]);
-    expect(localStorage.getItem("own-exams")).toBeNull();
+    saveOwnExams(OWNER, [own()]);
+    saveOwnExams(OWNER, []);
+    expect(localStorage.getItem(key)).toBeNull();
   });
 
   it("starts empty", () => {
-    expect(loadOwnExams()).toEqual([]);
+    expect(loadOwnExams(OWNER)).toEqual([]);
+  });
+
+  it("keeps each student's exams apart on one browser", () => {
+    saveOwnExams("6810200000", [own({ id: "a" })]);
+    saveOwnExams("6810200999", [own({ id: "b" })]);
+    expect(loadOwnExams("6810200000").map((item) => item.id)).toEqual(["a"]);
+    expect(loadOwnExams("6810200999").map((item) => item.id)).toEqual(["b"]);
+  });
+
+  it("does not put the student code in the storage key", () => {
+    saveOwnExams(OWNER, [own()]);
+    expect(Object.keys(localStorage).some((name) => name.includes(OWNER))).toBe(false);
+  });
+
+  it("hands exams saved before the split to the first student who logs in, once", () => {
+    localStorage.setItem("own-exams", JSON.stringify([own({ id: "old" })]));
+    expect(loadOwnExams(OWNER).map((item) => item.id)).toEqual(["old"]);
+    expect(localStorage.getItem("own-exams")).toBeNull();
+    expect(loadOwnExams("6810200999")).toEqual([]);
   });
 
   it("ignores stored text that is not JSON", () => {
-    localStorage.setItem("own-exams", "{oops");
-    expect(loadOwnExams()).toEqual([]);
+    localStorage.setItem(key, "{oops");
+    expect(loadOwnExams(OWNER)).toEqual([]);
   });
 
   it("ignores stored data that is not a list", () => {
-    localStorage.setItem("own-exams", JSON.stringify({ hello: 1 }));
-    expect(loadOwnExams()).toEqual([]);
+    localStorage.setItem(key, JSON.stringify({ hello: 1 }));
+    expect(loadOwnExams(OWNER)).toEqual([]);
   });
 
   it("drops only the entries that are damaged", () => {
-    localStorage.setItem("own-exams", JSON.stringify([own(), { id: "x" }, own({ id: "b2", date: "nope" })]));
-    expect(loadOwnExams().map((item) => item.id)).toEqual(["a1"]);
+    localStorage.setItem(key, JSON.stringify([own(), { id: "x" }, own({ id: "b2", date: "nope" })]));
+    expect(loadOwnExams(OWNER).map((item) => item.id)).toEqual(["a1"]);
   });
 
   it("makes ids that differ", () => {

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { BottomNav, type Tab } from "@/components/Nav";
 import { TopBar } from "@/components/TopBar";
 import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
-import { todayISO } from "@/lib/dates";
+import { clockNow, todayISO } from "@/lib/dates";
 import { clearEnded, clearSession, hasEnded, loadSession, markEnded, remainingMs, saveSession, type Session } from "@/lib/session";
 import { ClassesPage } from "@/pages/ClassesPage";
 import { ExamsPage } from "@/pages/ExamsPage";
@@ -21,12 +21,13 @@ function useNow() {
   return now;
 }
 
-function currentDay() {
+function currentMoment() {
   if (import.meta.env.DEV) {
     const override = new URLSearchParams(location.search).get("today");
-    if (override && /^\d{4}-\d{2}-\d{2}$/.test(override)) return override;
+    if (override && /^\d{4}-\d{2}-\d{2}$/.test(override)) return { day: override, time: "00:00" };
   }
-  return todayISO();
+  const now = new Date();
+  return { day: todayISO(now), time: clockNow(now) };
 }
 
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
   const [homeKey, setHomeKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const now = useNow();
+  const moment = currentMoment();
   const lapsed = stored !== null && remainingMs(stored, now) <= 0 && !busy;
   const session = lapsed ? null : stored;
 
@@ -92,12 +94,13 @@ export default function App() {
       <TopBar onHome={home} onLogout={session ? logout : undefined} tab={session ? tab : undefined} onTab={changeTab} />
       {session ? (
         <>
-          <div key={`${tab}-${homeKey}`} className="rise flex flex-1 flex-col">
-            {tab === "exams" ? (
-              <ExamsPage session={session} today={currentDay()} onBusy={setBusy} />
-            ) : (
-              <ClassesPage data={session.data} today={currentDay()} />
-            )}
+          <div key={homeKey} className="contents">
+            <div hidden={tab !== "exams"} className="rise flex flex-1 flex-col">
+              <ExamsPage session={session} today={moment.day} time={moment.time} onBusy={setBusy} />
+            </div>
+            <div hidden={tab !== "classes"} className="rise flex flex-1 flex-col">
+              <ClassesPage data={session.data} today={moment.day} />
+            </div>
           </div>
           <BottomNav tab={tab} onChange={changeTab} />
         </>

@@ -127,6 +127,17 @@ describe("nextExam", () => {
     expect(nextExam(entries, "2027-03-16")?.courseId).toBe("01000002");
   });
 
+  it("skips an exam that has already ended today", () => {
+    const day = groupExams([
+      exam({ course_id: "01000003", exam_date: "2027-03-16", start_time: "09:00:00", end_time: "11:00:00" }),
+      exam({ course_id: "01000004", exam_date: "2027-03-16", start_time: "14:30:00", end_time: "16:30:00" }),
+    ]);
+    expect(nextExam(day, "2027-03-16", "08:00")?.courseId).toBe("01000003");
+    expect(nextExam(day, "2027-03-16", "10:59")?.courseId).toBe("01000003");
+    expect(nextExam(day, "2027-03-16", "11:00")?.courseId).toBe("01000004");
+    expect(nextExam(day, "2027-03-16", "16:30")).toBeUndefined();
+  });
+
   it("is nothing once every exam has passed", () => {
     expect(nextExam(entries, "2027-04-01")).toBeUndefined();
   });
