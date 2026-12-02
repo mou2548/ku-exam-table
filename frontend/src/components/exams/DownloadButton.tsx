@@ -2,7 +2,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import type { Lang } from "@/lib/dates";
+import { useLang } from "@/hooks/useLang";
 import type { ExamEntry } from "@/lib/exams";
 import { buildIcsRequest, fetchIcs, saveFile } from "@/lib/icsFile";
 import type { ExamType } from "@/lib/types";
@@ -11,14 +11,14 @@ interface Props {
   entries: ExamEntry[];
   term: string;
   type: ExamType;
-  lang: Lang;
   draftIds: Set<number>;
   id: string;
   className?: string;
 }
 
-export function DownloadButton({ entries, term, type, lang, draftIds, id, className }: Props) {
+export function DownloadButton({ entries, term, type, draftIds, id, className }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const empty = entries.length === 0;

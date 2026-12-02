@@ -8,7 +8,6 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { TimeButton, TimePicker } from "@/components/ui/time-field";
-import type { Lang } from "@/lib/dates";
 import { tintFor } from "@/lib/course";
 import { addMinutes, parseTime, SLOTS } from "@/lib/pickers";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/ownDraft";
@@ -31,7 +30,6 @@ interface Props {
   defaultType: ExamType;
   today: string;
   monthHint: string;
-  lang: Lang;
   onDirty?: (dirty: boolean) => void;
   onStartOver?: () => void;
   onSave: (draft: OwnExamDraft) => void;
@@ -52,7 +50,7 @@ function matchChoice(choices: Prefill[], code: string, type: ExamType) {
   return found.length === 1 ? found[0] : undefined;
 }
 
-export function OwnExamForm({ owner, initial, choices, selected, defaultType, today, monthHint, lang, onDirty, onStartOver, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, choices, selected, defaultType, today, monthHint, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const uid = useId();
   const fieldRefs = useRef<Partial<Record<OwnField, HTMLElement | null>>>({});
@@ -294,7 +292,6 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
                   }}
                   name="date"
                   value={draft.date}
-                  lang={lang}
                   open={picker === "date"}
                   aria-controls={id("date-panel")}
                   onClick={() => toggle("date")}
@@ -309,7 +306,6 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
                     set("date")(iso);
                     closePicker();
                   }}
-                  lang={lang}
                   today={today}
                   monthHint={monthHint}
                   onClose={closePicker}

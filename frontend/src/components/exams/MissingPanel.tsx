@@ -3,19 +3,19 @@ import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import type { Lang } from "@/lib/dates";
+import { useLang } from "@/hooks/useLang";
 import { MISSING_ID } from "@/lib/anchors";
 import { courseCode, courseName, tintFor } from "@/lib/course";
 import type { MissingItem } from "@/lib/types";
 
 interface Props {
   items: MissingItem[];
-  lang: Lang;
   onAdd?: (item: MissingItem) => void;
 }
 
-export function MissingPanel({ items, lang, onAdd }: Props) {
+export function MissingPanel({ items, onAdd }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
   if (!items.length) return null;
   return (
     <Card asChild className="mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] overflow-clip">

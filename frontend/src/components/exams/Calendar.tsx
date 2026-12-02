@@ -1,25 +1,26 @@
 import { CircleAlert, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
+import { useLang } from "@/hooks/useLang";
 import { cn } from "@/lib/cn";
 import { dayHref } from "@/lib/anchors";
 import type { CalendarDay } from "@/lib/calendar";
 import { courseName } from "@/lib/course";
-import { dayMonth, longDate, weekdayShort, type Lang } from "@/lib/dates";
+import { dayMonth, longDate, weekdayShort } from "@/lib/dates";
 import { needsCheck } from "@/lib/exams";
 
 interface Props {
   weeks: CalendarDay[][];
   overlapKeys: Set<string>;
   today: string;
-  lang: Lang;
   onDay?: (iso: string) => void;
 }
 
 const MARK = "size-[13px]";
 
-export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
+export function Calendar({ weeks, overlapKeys, today, onDay }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
   if (!weeks.length) return null;
   const firstIso = weeks[0][0].iso;
   return (

@@ -1,14 +1,15 @@
 import { ChevronDown, CircleAlert, CircleCheck, History, Info, TriangleAlert, type LucideIcon } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Collapse } from "@/components/ui/collapse";
+import { Disclosure, DisclosureContent, DisclosureTrigger } from "@/components/ui/disclosure";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useLang } from "@/hooks/useLang";
 import { dayHref, MISSING_HREF, VERSIONS_HREF, VERSIONS_ID } from "@/lib/anchors";
 import { cn } from "@/lib/cn";
 import { courseName } from "@/lib/course";
-import { dayMonth, fetchedStamp, type Lang } from "@/lib/dates";
+import { dayMonth, fetchedStamp } from "@/lib/dates";
 import { needsCheck, type ExamEntry, type Overlaps } from "@/lib/exams";
 import type { DocumentItem, MissingItem } from "@/lib/types";
 
@@ -19,7 +20,6 @@ interface Props {
   documents: DocumentItem[];
   selectedIds: Set<number>;
   onSelect: (document: DocumentItem) => void;
-  lang: Lang;
 }
 
 type Tone = "warn" | "clash" | "info" | "ok";
@@ -47,15 +47,14 @@ function VersionPicker({
   versions,
   selectedIds,
   onSelect,
-  lang,
 }: {
   label: string;
   versions: DocumentItem[];
   selectedIds: Set<number>;
   onSelect: (document: DocumentItem) => void;
-  lang: Lang;
 }) {
   const { t } = useTranslation();
+  const lang = useLang();
   const describe = (document: DocumentItem) =>
     [
       fetchedStamp(document.fetched_at, lang),
@@ -98,8 +97,9 @@ function VersionPicker({
   );
 }
 
-export function StatusPanel({ entries, overlaps, missing, documents, selectedIds, onSelect, lang }: Props) {
+export function StatusPanel({ entries, overlaps, missing, documents, selectedIds, onSelect }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
   const publisher = (key: string) => (key === "registrar" || key === "eng" ? t(`publisher.${key}`) : key);
   const inUse = documents.filter((document) => selectedIds.has(document.id));
   const drafts = inUse.filter((document) => document.is_draft);
@@ -109,130 +109,124 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
   const verifyCount = missing.filter((item) => item.needs_check).length;
   const clean = !drafts.length && !older.length && !overlaps.pairs.length && !checkCount && !missing.length;
   const [open, setOpen] = useState(false);
-  const detailsId = useId();
   const firstOverlap = overlaps.pairs[0]?.[0].date;
   const firstCheck = entries.find(needsCheck)?.date;
 
   return (
     <Card asChild className="mb-3.5">
       <section>
-        <div className="flex items-start gap-2 py-1.5 pl-3 pr-1.5">
-          <div className="flex flex-1 flex-wrap items-center gap-1.5 whitespace-nowrap py-2" role="group" aria-label={t("status.label")}>
-            {overlaps.pairs.length > 0 && (
-              <Badge tone="clash" icon={CircleAlert} href={firstOverlap ? dayHref(firstOverlap) : undefined}>
-                {t("status.overlap", { count: overlaps.pairs.length })}
-              </Badge>
-            )}
-            {checkCount > 0 && (
-              <Badge tone="warn" icon={TriangleAlert} href={firstCheck ? dayHref(firstCheck) : undefined}>
-                {t("status.check", { count: checkCount })}
-              </Badge>
-            )}
-            {missing.length > 0 && (
-              <Badge tone={verifyCount ? "warn" : "neutral"} icon={verifyCount ? TriangleAlert : Info} href={MISSING_HREF}>
-                {t("status.missing", { count: missing.length })}
-              </Badge>
-            )}
-            {drafts.length > 0 && (
-              <Badge tone="warn" icon={TriangleAlert}>
-                {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
-              </Badge>
-            )}
-            {older.length > 0 && (
-              <Badge tone="neutral" icon={History}>
-                {t("status.older", { who: older.map((document) => publisher(document.publisher)).join(", ") })}
-              </Badge>
-            )}
-            {clean && (
-              <Badge tone="neutral" icon={CircleCheck}>
-                {t("status.allClear")}
-              </Badge>
-            )}
+        <Disclosure open={open} onOpenChange={setOpen}>
+          <div className="flex items-start gap-2 py-1.5 pl-3 pr-1.5">
+            <div className="flex flex-1 flex-wrap items-center gap-1.5 whitespace-nowrap py-2" role="group" aria-label={t("status.label")}>
+              {overlaps.pairs.length > 0 && (
+                <Badge tone="clash" icon={CircleAlert} href={firstOverlap ? dayHref(firstOverlap) : undefined}>
+                  {t("status.overlap", { count: overlaps.pairs.length })}
+                </Badge>
+              )}
+              {checkCount > 0 && (
+                <Badge tone="warn" icon={TriangleAlert} href={firstCheck ? dayHref(firstCheck) : undefined}>
+                  {t("status.check", { count: checkCount })}
+                </Badge>
+              )}
+              {missing.length > 0 && (
+                <Badge tone={verifyCount ? "warn" : "neutral"} icon={verifyCount ? TriangleAlert : Info} href={MISSING_HREF}>
+                  {t("status.missing", { count: missing.length })}
+                </Badge>
+              )}
+              {drafts.length > 0 && (
+                <Badge tone="warn" icon={TriangleAlert}>
+                  {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
+                </Badge>
+              )}
+              {older.length > 0 && (
+                <Badge tone="neutral" icon={History}>
+                  {t("status.older", { who: older.map((document) => publisher(document.publisher)).join(", ") })}
+                </Badge>
+              )}
+              {clean && (
+                <Badge tone="neutral" icon={CircleCheck}>
+                  {t("status.allClear")}
+                </Badge>
+              )}
+            </div>
+            <DisclosureTrigger variant="bare" className="group shrink-0 gap-1 rounded-lg text-sm">
+              {t("status.details")}
+              <ChevronDown className="size-5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-data-[state=open]:rotate-180" aria-hidden />
+            </DisclosureTrigger>
           </div>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={detailsId}
-            onClick={() => setOpen((now) => !now)}
-            className="press flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink"
-          >
-            {t("status.details")}
-            <ChevronDown className={cn("size-5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]", open && "rotate-180")} aria-hidden />
-          </button>
-        </div>
-        <Collapse open={open} id={detailsId}>
-          <div className="flex flex-col border-t border-line px-3.5 pb-3.5 pt-1.5">
-            {drafts.map((document) => (
-              <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
-                {t("status.draftLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
-                <a href={VERSIONS_HREF} className={LINK}>
-                  {t("status.versions")}
-                </a>
-              </Line>
-            ))}
-            {older.map((document) => (
-              <Line key={`older-${document.id}`} tone="warn" icon={History}>
-                {t("status.olderLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
-                <a href={VERSIONS_HREF} className={LINK}>
-                  {t("status.versions")}
-                </a>
-              </Line>
-            ))}
-            {overlaps.pairs.map(([a, b]) => (
-              <Line key={`${a.key}-${b.key}`} tone="clash" icon={CircleAlert}>
-                {t("status.overlapLine", {
-                  date: dayMonth(a.date, lang),
-                  a: `${courseName(a, lang, a.code)} (${a.start}–${a.end})`,
-                  b: `${courseName(b, lang, b.code)} (${b.start}–${b.end})`,
-                })}{" "}
-                <a href={dayHref(a.date)} className={LINK}>
-                  {t("status.show")}
-                </a>
-              </Line>
-            ))}
-            {checkCount > 0 && (
-              <Line tone="warn" icon={TriangleAlert}>
-                {t("status.checkLine", { count: checkCount })}
-              </Line>
-            )}
-            {missing.length > 0 && (
-              <Line tone={verifyCount ? "warn" : "info"} icon={verifyCount ? TriangleAlert : Info}>
-                {t("status.missingLine", { count: missing.length })}
-                {verifyCount > 0 && <> {t("status.missingVerify", { count: verifyCount })}</>}{" "}
-                <a href={MISSING_HREF} className={LINK}>
-                  {t("status.seeList")}
-                </a>
-              </Line>
-            )}
-            {clean && (
-              <Line tone="ok" icon={CircleCheck}>
-                {t("status.okLine")}
-              </Line>
-            )}
-            {documents.length > 0 && (
-              <div id={VERSIONS_ID} className="scroll-mt-20 border-t border-line pt-3">
-                <p className="mb-2 font-semibold">{t("status.versionsTitle")}</p>
-                <div className="flex flex-col gap-2.5 text-sm">
-                  {publishers.map((name) => (
-                    <VersionPicker
-                      key={name}
-                      label={publisher(name)}
-                      versions={documents.filter((document) => document.publisher === name)}
-                      selectedIds={selectedIds}
-                      onSelect={onSelect}
-                      lang={lang}
-                    />
-                  ))}
+          <DisclosureContent>
+            <div className="flex flex-col border-t border-line px-3.5 pb-3.5 pt-1.5">
+              {drafts.map((document) => (
+                <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
+                  {t("status.draftLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
+                  <a href={VERSIONS_HREF} className={LINK}>
+                    {t("status.versions")}
+                  </a>
+                </Line>
+              ))}
+              {older.map((document) => (
+                <Line key={`older-${document.id}`} tone="warn" icon={History}>
+                  {t("status.olderLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
+                  <a href={VERSIONS_HREF} className={LINK}>
+                    {t("status.versions")}
+                  </a>
+                </Line>
+              ))}
+              {overlaps.pairs.map(([a, b]) => (
+                <Line key={`${a.key}-${b.key}`} tone="clash" icon={CircleAlert}>
+                  {t("status.overlapLine", {
+                    date: dayMonth(a.date, lang),
+                    a: `${courseName(a, lang, a.code)} (${a.start}–${a.end})`,
+                    b: `${courseName(b, lang, b.code)} (${b.start}–${b.end})`,
+                  })}{" "}
+                  <a href={dayHref(a.date)} className={LINK}>
+                    {t("status.show")}
+                  </a>
+                </Line>
+              ))}
+              {checkCount > 0 && (
+                <Line tone="warn" icon={TriangleAlert}>
+                  {t("status.checkLine", { count: checkCount })}
+                </Line>
+              )}
+              {missing.length > 0 && (
+                <Line tone={verifyCount ? "warn" : "info"} icon={verifyCount ? TriangleAlert : Info}>
+                  {t("status.missingLine", { count: missing.length })}
+                  {verifyCount > 0 && <> {t("status.missingVerify", { count: verifyCount })}</>}{" "}
+                  <a href={MISSING_HREF} className={LINK}>
+                    {t("status.seeList")}
+                  </a>
+                </Line>
+              )}
+              {clean && (
+                <Line tone="ok" icon={CircleCheck}>
+                  {t("status.okLine")}
+                </Line>
+              )}
+              {documents.length > 0 && (
+                <div id={VERSIONS_ID} className="scroll-mt-20 border-t border-line pt-3">
+                  <p className="mb-2 font-semibold">{t("status.versionsTitle")}</p>
+                  <div className="flex flex-col gap-2.5 text-sm">
+                    {publishers.map((name) => (
+                      <VersionPicker
+                        key={name}
+                        label={publisher(name)}
+                        versions={documents.filter((document) => document.publisher === name)}
+                        selectedIds={selectedIds}
+                        onSelect={onSelect}
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-2 text-sm text-muted">
+                    {publishers.some((name) => documents.filter((document) => document.publisher === name).length > 1)
+                      ? t("status.versionsNoteMany")
+                      : t("status.versionsNoteOne")}
+                  </p>
                 </div>
-                <p className="mt-2 text-sm text-muted">
-                  {publishers.some((name) => documents.filter((document) => document.publisher === name).length > 1)
-                    ? t("status.versionsNoteMany")
-                    : t("status.versionsNoteOne")}
-                </p>
-              </div>
-            )}
-          </div>
-        </Collapse>
+              )}
+            </div>
+          </DisclosureContent>
+        </Disclosure>
       </section>
     </Card>
   );

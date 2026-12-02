@@ -3,19 +3,18 @@ import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent } 
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { PickerTrigger } from "@/components/ui/picker-trigger";
+import { useLang } from "@/hooks/useLang";
 import { cn } from "@/lib/cn";
-import { addDays, formatDate, longDate, monthName, weekdayShort, type Lang } from "@/lib/dates";
+import { addDays, formatDate, longDate, monthName, weekdayShort } from "@/lib/dates";
 import { monthGrid, monthStart, sameDayInMonth } from "@/lib/pickers";
 
 interface ButtonProps extends Omit<ComponentProps<typeof PickerTrigger>, "icon" | "text" | "placeholder"> {
   value: string;
-  lang: Lang;
 }
 
 interface PanelProps {
   value: string;
   onChange: (iso: string) => void;
-  lang: Lang;
   today: string;
   monthHint: string;
   onClose: () => void;
@@ -23,14 +22,16 @@ interface PanelProps {
 
 const SUNDAY = "2027-03-14";
 
-export function DateButton({ value, lang, ...props }: ButtonProps) {
+export function DateButton({ value, ...props }: ButtonProps) {
   const { t } = useTranslation();
+  const lang = useLang();
   const text = value ? formatDate(value, lang, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
   return <PickerTrigger icon={CalendarDays} text={text} placeholder={t("own.chooseDate")} {...props} />;
 }
 
-export function DatePanel({ value, onChange, lang, today, monthHint, onClose }: PanelProps) {
+export function DatePanel({ value, onChange, today, monthHint, onClose }: PanelProps) {
   const { t } = useTranslation();
+  const lang = useLang();
   const [cursor, setCursor] = useState(value || monthHint);
   const root = useRef<HTMLDivElement>(null);
   const view = monthStart(cursor);

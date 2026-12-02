@@ -7,13 +7,13 @@ import { tapOutside } from "@/test/own";
 import { DateButton, DatePanel } from "./date-field";
 import { TimeButton, TimePicker, TimeWheel } from "./time-field";
 
-function Dates({ initial = "", lang = "en" as "en" | "th" }) {
+function Dates({ initial = "" }) {
   const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
   return (
     <>
       <label htmlFor="d">Date</label>
-      <DateButton id="d" name="date" value={value} lang={lang} open={open} aria-controls="panel" onClick={() => setOpen((now) => !now)} />
+      <DateButton id="d" name="date" value={value} open={open} aria-controls="panel" onClick={() => setOpen((now) => !now)} />
       {open && (
         <DatePanel
           value={value}
@@ -21,7 +21,6 @@ function Dates({ initial = "", lang = "en" as "en" | "th" }) {
             setValue(iso);
             setOpen(false);
           }}
-          lang={lang}
           today="2027-03-16"
           monthHint="2027-03-15"
           onClose={() => setOpen(false)}
@@ -139,7 +138,7 @@ describe("DateButton and DatePanel", () => {
   it("reads in Thai", async () => {
     await i18n.changeLanguage("th");
     const user = userEvent.setup();
-    render(<Dates lang="th" />);
+    render(<Dates />);
     await user.click(screen.getByRole("button", { name: /Date/ }));
     expect(screen.getByText(/มีนาคม/)).toBeInTheDocument();
   });

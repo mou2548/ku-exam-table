@@ -5,14 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyNote } from "@/components/ui/empty-note";
 import { PageHeader } from "@/components/ui/page-header";
+import { useLang } from "@/hooks/useLang";
 import { groupByDay, parseClasses, referenceDay, weekdayIndex } from "@/lib/classes";
-import { formatDate, type Lang } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 import type { ExamsResponse } from "@/lib/types";
 import { useMemo } from "react";
 
 export function ClassesPage({ data, today }: { data: ExamsResponse; today: string }) {
-  const { t, i18n } = useTranslation();
-  const lang = (i18n.language === "th" ? "th" : "en") as Lang;
+  const { t } = useTranslation();
+  const lang = useLang();
   const entries = useMemo(() => parseClasses(data.classes), [data.classes]);
   const days = useMemo(() => groupByDay(entries), [entries]);
   const todayDay = weekdayIndex(today);
@@ -41,7 +42,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
                   {dayEntries.length > 0 ? (
                     <ul className="m-0 list-none p-0">
                       {dayEntries.map((entry) => (
-                        <ClassRow key={entry.key} entry={entry} lang={lang} />
+                        <ClassRow key={entry.key} entry={entry} />
                       ))}
                     </ul>
                   ) : (

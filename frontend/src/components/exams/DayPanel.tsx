@@ -2,16 +2,16 @@ import { useTranslation } from "react-i18next";
 import { ExamRow } from "@/components/exams/ExamRow";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
+import { useLang } from "@/hooks/useLang";
 import { dayId } from "@/lib/anchors";
 import { cn } from "@/lib/cn";
 import { courseName } from "@/lib/course";
-import { longDate, type Lang } from "@/lib/dates";
+import { longDate } from "@/lib/dates";
 import type { ExamEntry } from "@/lib/exams";
 
 interface Props {
   iso: string;
   entries: ExamEntry[];
-  lang: Lang;
   today: string;
   overlapKeys: Set<string>;
   partners: Map<string, ExamEntry[]>;
@@ -20,8 +20,9 @@ interface Props {
   onDeleteOwn?: (id: string) => void;
 }
 
-export function DayPanel({ iso, entries, lang, today, overlapKeys, partners, nextKey, onEditOwn, onDeleteOwn }: Props) {
+export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, onEditOwn, onDeleteOwn }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
   const past = iso < today;
   return (
     <Card
@@ -41,7 +42,6 @@ export function DayPanel({ iso, entries, lang, today, overlapKeys, partners, nex
             <ExamRow
               key={entry.key}
               entry={entry}
-              lang={lang}
               overlapping={overlapKeys.has(entry.key)}
               overlapNames={(partners.get(entry.key) ?? []).map((other) => courseName(other, lang, other.code))}
               next={entry.key === nextKey}

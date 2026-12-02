@@ -1,12 +1,13 @@
 import { MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
+import { useLang } from "@/hooks/useLang";
 import type { ClassEntry } from "@/lib/classes";
 import { courseName, sectionLabel } from "@/lib/course";
-import type { Lang } from "@/lib/dates";
 
-export function ClassRow({ entry, lang }: { entry: ClassEntry; lang: Lang }) {
+export function ClassRow({ entry }: { entry: ClassEntry }) {
   const { t } = useTranslation();
+  const lang = useLang();
   return (
     <li className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line px-4 py-3.5 first:border-t-0 @xl:grid-cols-[104px_minmax(0,1fr)_auto] @xl:items-start">
       <div className="flex flex-col leading-[1.15] tabular-nums @xl:order-1">

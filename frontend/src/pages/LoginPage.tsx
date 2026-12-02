@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Collapse } from "@/components/ui/collapse";
+import { Disclosure, DisclosureContent, DisclosureTrigger } from "@/components/ui/disclosure";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { ApiErrorKind } from "@/lib/api";
@@ -97,21 +97,17 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
             <Button type="submit" className="w-full" disabled={pending}>
               {pending ? t("login.submitting") : t("login.submit")}
             </Button>
-            <Button
-              variant="link"
-              aria-expanded={showStores}
-              aria-controls="stores"
-              onClick={() => setShowStores((now) => !now)}
-              className="mt-3 flex w-full text-sm font-normal text-muted hover:text-ink"
-            >
-              {t("login.storesTitle")}
-            </Button>
-            <Collapse open={showStores} id="stores">
-              <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-1 text-sm text-muted">
-                <li>{t("login.stores.server")}</li>
-                <li>{t("login.stores.browser")}</li>
-              </ul>
-            </Collapse>
+            <Disclosure open={showStores} onOpenChange={setShowStores}>
+              <DisclosureTrigger variant="link" className="mt-3 flex w-full text-sm font-normal text-muted hover:text-ink">
+                {t("login.storesTitle")}
+              </DisclosureTrigger>
+              <DisclosureContent>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-1 text-sm text-muted">
+                  <li>{t("login.stores.server")}</li>
+                  <li>{t("login.stores.browser")}</li>
+                </ul>
+              </DisclosureContent>
+            </Disclosure>
           </form>
         </Card>
       </main>

@@ -1,17 +1,16 @@
 import { CircleAlert, Info, MapPin, TriangleAlert } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { useLang } from "@/hooks/useLang";
 import { cn } from "@/lib/cn";
 import { courseName, sectionLabel } from "@/lib/course";
-import type { Lang } from "@/lib/dates";
 import { needsCheck, type ExamEntry } from "@/lib/exams";
 
 interface Props {
   entry: ExamEntry;
-  lang: Lang;
   overlapping: boolean;
   overlapNames: string[];
   next: boolean;
@@ -22,27 +21,27 @@ interface Props {
 
 function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
   const small = "min-w-12 rounded-lg px-3 text-sm";
   return (
     <div className="flex flex-wrap gap-3 pt-0.5">
       <Button variant="ghost" className={small} onClick={onEdit}>
         {t("own.edit")}
       </Button>
-      <Button
+      <ConfirmButton
         variant="ghost"
-        className={cn(small, confirming && "border-clash-line bg-clash-bg text-clash-ink")}
-        onClick={() => (confirming ? onDelete?.() : setConfirming(true))}
-        onBlur={() => setConfirming(false)}
-      >
-        {confirming ? t("own.confirmDelete") : t("own.delete")}
-      </Button>
+        className={small}
+        confirmClassName="border-clash-line bg-clash-bg text-clash-ink"
+        label={t("own.delete")}
+        confirmLabel={t("own.confirmDelete")}
+        onConfirm={() => onDelete?.()}
+      />
     </div>
   );
 }
 
-export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, onEdit, onDelete }: Props) {
+export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, onDelete }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
   const warning = twoRooms ? t("row.twoRoomsNote") : entry.checkAgain ? t("row.checkNote") : null;

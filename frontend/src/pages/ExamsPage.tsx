@@ -10,16 +10,17 @@ import { OwnExamForm, type Prefill } from "@/components/exams/OwnExamForm";
 import { StatusPanel } from "@/components/exams/StatusPanel";
 import { TermToggle } from "@/components/exams/TermToggle";
 import { Footer } from "@/components/Footer";
+import { useLang } from "@/hooks/useLang";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
-import { Collapse } from "@/components/ui/collapse";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { Disclosure, DisclosureContent, DisclosureTrigger } from "@/components/ui/disclosure";
 import { EmptyNote } from "@/components/ui/empty-note";
 import { PageHeader } from "@/components/ui/page-header";
 import { Sheet } from "@/components/ui/sheet";
 import { dayId } from "@/lib/anchors";
 import { devForm } from "@/lib/devFlags";
 import { buildWeeks } from "@/lib/calendar";
-import type { Lang } from "@/lib/dates";
 import { courseCode, courseName } from "@/lib/course";
 import { defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
 import { coversMissing, loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
@@ -34,8 +35,8 @@ interface Props {
 }
 
 export function ExamsPage({ session, today, time, onBusy }: Props) {
-  const { t, i18n } = useTranslation();
-  const lang = (i18n.language === "th" ? "th" : "en") as Lang;
+  const { t } = useTranslation();
+  const lang = useLang();
   const { data } = session;
 
   const [chosen, setChosen] = useState<Record<string, number>>({});
@@ -64,7 +65,6 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
     setForm(next);
     setFormOpen(true);
   }
-  const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
   const pendingScroll = useRef<string | null>(null);
   const ownForTerm = useMemo(() => own.filter((item) => item.term === data.term), [own, data.term]);
   const mine = useMemo(
@@ -114,7 +114,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
   const missing = unscheduled.filter((item) => item.exam_type === type);
   const draftIds = new Set(selectedHere.filter((document) => document.is_draft).map((document) => document.id));
   const typeLabel = t(`exams.${type}`).toLowerCase();
-  const download = { entries: current, term: data.term, type, lang, draftIds };
+  const download = { entries: current, term: data.term, type, draftIds };
 
   const choices: Prefill[] = unscheduled.map((item) => ({
     courseId: item.course_id,
@@ -129,7 +129,6 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
       key={iso}
       iso={iso}
       entries={current.filter((entry) => entry.date === iso)}
-      lang={lang}
       today={today}
       overlapKeys={overlaps.keys}
       partners={partners}
@@ -159,19 +158,13 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           {ownForTerm.length > 0 && (
             <>
               <span className="text-sm text-muted">{t("own.count", { count: ownForTerm.length })}</span>
-              <Button
+              <ConfirmButton
                 variant="link"
                 className="text-sm"
-                onClick={() => {
-                  if (confirmingRemoveAll) {
-                    commit(own.filter((item) => item.term !== data.term));
-                    setConfirmingRemoveAll(false);
-                  } else setConfirmingRemoveAll(true);
-                }}
-                onBlur={() => setConfirmingRemoveAll(false)}
-              >
-                {confirmingRemoveAll ? t("own.confirmRemoveAll") : t("own.removeAll")}
-              </Button>
+                label={t("own.removeAll")}
+                confirmLabel={t("own.confirmRemoveAll")}
+                onConfirm={() => commit(own.filter((item) => item.term !== data.term))}
+              />
             </>
           )}
         </div>
@@ -183,7 +176,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           )}
         >
           <div className="lg:col-start-1 lg:row-start-1">
-            {next && <NextExam entry={next} lang={lang} draft={next.documentIds.some((id) => draftIds.has(id))} />}
+            {next && <NextExam entry={next} draft={next.documentIds.some((id) => draftIds.has(id))} />}
             {(documents.length > 0 || overlaps.pairs.length > 0) && (
               <StatusPanel
                 entries={upcoming}
@@ -192,25 +185,28 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
                 documents={documents}
                 selectedIds={selectedIds}
                 onSelect={(document) => setChosen((previous) => ({ ...previous, [versionKey(document)]: document.id }))}
-                lang={lang}
               />
             )}
           </div>
           <div className="lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:col-start-1 lg:row-start-2 lg:self-start">
-            <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} lang={lang} onDay={(iso) => iso < today && setEarlierFor(type)} />
+            <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} onDay={(iso) => iso < today && setEarlierFor(type)} />
             {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}
           </div>
           <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
             {documents.length === 0 && <EmptyNote>{t("exams.empty", { type: typeLabel })}</EmptyNote>}
             {documents.length > 0 && current.length === 0 && <EmptyNote>{t("exams.noExamsForYou", { type: typeLabel })}</EmptyNote>}
-            {hasUpcomingDays && earlierDays.length > 0 && (
-              <Button variant="ghost" className="mb-3.5 w-full" aria-expanded={showEarlier} onClick={() => setEarlierFor(showEarlier ? null : type)}>
-                {showEarlier ? t("exams.hideEarlier") : t("exams.showEarlier", { count: earlierDays.length })}
-              </Button>
+            {earlierDays.length > 0 && (
+              <Disclosure open={showEarlier} onOpenChange={(open) => setEarlierFor(open ? type : null)}>
+                {hasUpcomingDays && (
+                  <DisclosureTrigger variant="ghost" className="mb-3.5 w-full">
+                    {showEarlier ? t("exams.hideEarlier") : t("exams.showEarlier", { count: earlierDays.length })}
+                  </DisclosureTrigger>
+                )}
+                <DisclosureContent>{earlierDays.map(renderDay)}</DisclosureContent>
+              </Disclosure>
             )}
-            {earlierDays.length > 0 && <Collapse open={showEarlier}>{earlierDays.map(renderDay)}</Collapse>}
             {days.filter((iso) => iso >= today).map(renderDay)}
-            <MissingPanel items={missing} lang={lang} onAdd={(item) => openForm({ id: null, selected: courseCode(item.course_id, item.course_suffix) })} />
+            <MissingPanel items={missing} onAdd={(item) => openForm({ id: null, selected: courseCode(item.course_id, item.course_suffix) })} />
           </div>
         </div>
       </main>
@@ -224,7 +220,6 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
             selected={form.selected}
             today={today}
             monthHint={current[0]?.date ?? today}
-            lang={lang}
             defaultType={type}
             onDirty={onBusy}
             onStartOver={() => setFormKey((value) => value + 1)}

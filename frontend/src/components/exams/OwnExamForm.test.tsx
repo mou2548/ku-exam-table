@@ -13,7 +13,7 @@ function setup(props: Partial<React.ComponentProps<typeof OwnExamForm>> = {}) {
   const onSave = vi.fn();
   const onCancel = vi.fn();
   const view = render(
-    <OwnExamForm owner={OWNER} choices={[]} defaultType="final" today="2027-03-16" monthHint="2027-03-15" lang="en" onSave={onSave} onCancel={onCancel} {...props} />,
+    <OwnExamForm owner={OWNER} choices={[]} defaultType="final" today="2027-03-16" monthHint="2027-03-15" onSave={onSave} onCancel={onCancel} {...props} />,
   );
   return { onSave, onCancel, user: userEvent.setup(), unmount: view.unmount };
 }

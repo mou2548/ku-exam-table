@@ -1,12 +1,14 @@
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useLang } from "@/hooks/useLang";
 import { dayHref } from "@/lib/anchors";
 import { courseName } from "@/lib/course";
-import { weekdayDayMonth, type Lang } from "@/lib/dates";
+import { weekdayDayMonth } from "@/lib/dates";
 import type { ExamEntry } from "@/lib/exams";
 
-export function NextExam({ entry, lang, draft }: { entry: ExamEntry; lang: Lang; draft?: boolean }) {
+export function NextExam({ entry, draft }: { entry: ExamEntry; draft?: boolean }) {
   const { t } = useTranslation();
+  const lang = useLang();
   return (
     <a
       href={dayHref(entry.date)}
