@@ -103,7 +103,7 @@ export function nextExam(entries: ExamEntry[], today: string, time = "00:00") {
   return entries.find((entry) => entry.date > today || (entry.date === today && entry.end > time));
 }
 
-export function defaultTerm(byType: Record<ExamType, ExamEntry[]>, today: string): ExamType {
+export function defaultExamType(byType: Record<ExamType, ExamEntry[]>, today: string): ExamType {
   const upcoming = (type: ExamType) => byType[type].some((entry) => entry.date >= today);
   if (upcoming("midterm")) return "midterm";
   if (upcoming("final")) return "final";

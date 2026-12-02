@@ -4,7 +4,7 @@ import type { ExamType } from "@/lib/types";
 
 const TYPES: ExamType[] = ["midterm", "final"];
 
-export function TermToggle({ value, onChange }: { value: ExamType; onChange: (type: ExamType) => void }) {
+export function ExamTypeToggle({ value, onChange }: { value: ExamType; onChange: (type: ExamType) => void }) {
   const { t } = useTranslation();
   return (
     <Segmented

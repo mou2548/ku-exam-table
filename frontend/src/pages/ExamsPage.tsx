@@ -1,29 +1,27 @@
-import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar } from "@/components/exams/Calendar";
 import { DayPanel } from "@/components/exams/DayPanel";
 import { DownloadButton } from "@/components/exams/DownloadButton";
+import { EarlierDays } from "@/components/exams/EarlierDays";
+import { ExamTypeToggle } from "@/components/exams/ExamTypeToggle";
 import { MissingPanel } from "@/components/exams/MissingPanel";
 import { NextExam } from "@/components/exams/NextExam";
-import { OwnExamForm, type Prefill } from "@/components/exams/OwnExamForm";
+import { OwnExamSheet } from "@/components/exams/OwnExamSheet";
+import { OwnExamsBar } from "@/components/exams/OwnExamsBar";
 import { StatusPanel } from "@/components/exams/StatusPanel";
-import { TermToggle } from "@/components/exams/TermToggle";
 import { Footer } from "@/components/Footer";
-import { useLang } from "@/hooks/useLang";
-import { cn } from "@/lib/cn";
-import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
-import { Disclosure, DisclosureContent, DisclosureTrigger } from "@/components/ui/disclosure";
 import { EmptyNote } from "@/components/ui/empty-note";
 import { PageHeader } from "@/components/ui/page-header";
-import { Sheet } from "@/components/ui/sheet";
+import { useLang } from "@/hooks/useLang";
+import { useOwnExams } from "@/hooks/useOwnExams";
 import { dayId } from "@/lib/anchors";
+import { cn } from "@/lib/cn";
+import { courseCode } from "@/lib/course";
 import { devForm } from "@/lib/devFlags";
-import { buildWeeks } from "@/lib/calendar";
-import { courseCode, courseName } from "@/lib/course";
-import { defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
-import { coversMissing, loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
+import { buildExamView, initialExamType } from "@/lib/examView";
+import { versionKey } from "@/lib/exams";
+import type { OwnExam } from "@/lib/own";
 import type { Session } from "@/lib/session";
 import type { ExamType } from "@/lib/types";
 
@@ -34,49 +32,34 @@ interface Props {
   onBusy?: (busy: boolean) => void;
 }
 
+interface FormTarget {
+  id: string | null;
+  preselectCode?: string;
+}
+
 export function ExamsPage({ session, today, time, onBusy }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   const { data } = session;
+  const ownExams = useOwnExams(data.student_code);
 
   const [chosen, setChosen] = useState<Record<string, number>>({});
-  const selected = useMemo(() => selectDocuments(data.documents, chosen), [data.documents, chosen]);
-  const selectedIds = useMemo(() => new Set(selected.map((document) => document.id)), [selected]);
-  const entries = useMemo(
-    () => groupExams(data.exams.filter((item) => selectedIds.has(item.document_id))),
-    [data.exams, selectedIds],
-  );
-  const byType = useMemo(
-    () => ({
-      midterm: entries.filter((entry) => entry.examType === "midterm"),
-      final: entries.filter((entry) => entry.examType === "final"),
-    }),
-    [entries],
-  );
-  const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
-
-  const [own, setOwn] = useState<OwnExam[]>(() => loadOwnExams(data.student_code));
-  const openedByFlag = devForm();
-  const [form, setForm] = useState<{ id: string | null; selected?: string } | null>(openedByFlag ? { id: null } : null);
-  const [formOpen, setFormOpen] = useState(openedByFlag);
-  const [formKey, setFormKey] = useState(0);
-
-  function openForm(next: { id: string | null; selected?: string }) {
-    setForm(next);
-    setFormOpen(true);
-  }
-  const pendingScroll = useRef<string | null>(null);
-  const ownForTerm = useMemo(() => own.filter((item) => item.term === data.term), [own, data.term]);
-  const mine = useMemo(
-    () => ownForTerm.filter((item) => item.examType === type).map(ownToEntry),
-    [ownForTerm, type],
-  );
-  const current = useMemo(
-    () => [...byType[type], ...mine].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code)),
-    [byType, type, mine],
-  );
-
+  const [type, setType] = useState<ExamType>(() => initialExamType(data, today));
   const [earlierFor, setEarlierFor] = useState<ExamType | null>(null);
+  const openedByFlag = devForm();
+  const [form, setForm] = useState<FormTarget | null>(openedByFlag ? { id: null } : null);
+  const [formOpen, setFormOpen] = useState(openedByFlag);
+  const pendingScroll = useRef<string | null>(null);
+
+  const view = useMemo(
+    () => buildExamView({ data, chosen, own: ownExams.own, type, today, time, lang }),
+    [data, chosen, ownExams.own, type, today, time, lang],
+  );
+  const { current, overlaps, documents, missing, weeks, earlierDays } = view;
+  const showEarlier = !view.hasUpcomingDays || earlierFor === type;
+  const typeLabel = t(`exams.${type}`).toLowerCase();
+  const download = { entries: current, term: data.term, type, draftIds: view.draftIds };
+  const [year, semester] = data.term.split("/");
 
   useEffect(() => {
     if (!pendingScroll.current) return;
@@ -84,45 +67,18 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
     pendingScroll.current = null;
   }, [current]);
 
-  function commit(next: OwnExam[]) {
-    setOwn(next);
-    saveOwnExams(data.student_code, next);
+  function openForm(next: FormTarget) {
+    setForm(next);
+    setFormOpen(true);
   }
 
-  function saveOwn(draft: OwnExamDraft) {
-    const id = form?.id ?? newId();
-    const saved: OwnExam = { id, term: data.term, ...draft };
-    commit(form?.id ? own.map((item) => (item.id === id ? saved : item)) : [...own, saved]);
-    pendingScroll.current = draft.date;
-    if (draft.date < today) setEarlierFor(draft.examType);
-    setType(draft.examType);
+  function saved(exam: OwnExam) {
+    if (form?.id) ownExams.update(exam);
+    else ownExams.add(exam);
+    pendingScroll.current = exam.date;
+    if (exam.date < today) setEarlierFor(exam.examType);
+    setType(exam.examType);
   }
-
-  const editing = form?.id ? own.find((item) => item.id === form.id) : undefined;
-  const upcoming = useMemo(() => current.filter((entry) => entry.date >= today), [current, today]);
-  const overlaps = useMemo(() => findOverlaps(upcoming), [upcoming]);
-  const next = nextExam(current, today, time);
-  const weeks = useMemo(() => buildWeeks(current), [current]);
-  const partners = useMemo(() => overlapPartners(overlaps), [overlaps]);
-  const days = [...new Set(current.map((entry) => entry.date))];
-  const earlierDays = days.filter((iso) => iso < today);
-  const hasUpcomingDays = earlierDays.length < days.length;
-  const showEarlier = !hasUpcomingDays || earlierFor === type;
-  const documents = data.documents.filter((document) => document.exam_type === type);
-  const selectedHere = selected.filter((document) => document.exam_type === type);
-  const unscheduled = visibleMissing(data.missing, selected).filter((item) => !coversMissing(own, item, data.term));
-  const missing = unscheduled.filter((item) => item.exam_type === type);
-  const draftIds = new Set(selectedHere.filter((document) => document.is_draft).map((document) => document.id));
-  const typeLabel = t(`exams.${type}`).toLowerCase();
-  const download = { entries: current, term: data.term, type, draftIds };
-
-  const choices: Prefill[] = unscheduled.map((item) => ({
-    courseId: item.course_id,
-    suffix: item.course_suffix,
-    code: courseCode(item.course_id, item.course_suffix),
-    title: courseName({ nameEn: item.name_en, nameTh: item.name_th }, lang, item.course_id),
-    examType: item.exam_type,
-  }));
 
   const renderDay = (iso: string) => (
     <DayPanel
@@ -131,14 +87,12 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
       entries={current.filter((entry) => entry.date === iso)}
       today={today}
       overlapKeys={overlaps.keys}
-      partners={partners}
-      nextKey={next?.key}
+      partners={view.partners}
+      nextKey={view.next?.key}
       onEditOwn={(id) => openForm({ id })}
-      onDeleteOwn={(id) => commit(own.filter((item) => item.id !== id))}
+      onDeleteOwn={ownExams.remove}
     />
   );
-
-  const [year, semester] = data.term.split("/");
 
   return (
     <>
@@ -149,25 +103,8 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
         >
           <DownloadButton {...download} id="download-top" className="hidden md:block" />
         </PageHeader>
-        <TermToggle value={type} onChange={setType} />
-        <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button variant="ghost" onClick={() => openForm({ id: null })}>
-            <Plus className="size-5" aria-hidden />
-            {t("own.add")}
-          </Button>
-          {ownForTerm.length > 0 && (
-            <>
-              <span className="text-sm text-muted">{t("own.count", { count: ownForTerm.length })}</span>
-              <ConfirmButton
-                variant="link"
-                className="text-sm"
-                label={t("own.removeAll")}
-                confirmLabel={t("own.confirmRemoveAll")}
-                onConfirm={() => commit(own.filter((item) => item.term !== data.term))}
-              />
-            </>
-          )}
-        </div>
+        <ExamTypeToggle value={type} onChange={setType} />
+        <OwnExamsBar count={view.ownForTerm.length} onAdd={() => openForm({ id: null })} onRemoveAll={() => ownExams.removeAll(data.term)} />
         <div
           key={type}
           className={cn(
@@ -176,14 +113,14 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           )}
         >
           <div className="lg:col-start-1 lg:row-start-1">
-            {next && <NextExam entry={next} draft={next.documentIds.some((id) => draftIds.has(id))} />}
+            {view.next && <NextExam entry={view.next} draft={view.next.documentIds.some((id) => view.draftIds.has(id))} />}
             {(documents.length > 0 || overlaps.pairs.length > 0) && (
               <StatusPanel
-                entries={upcoming}
+                entries={view.upcoming}
                 overlaps={overlaps}
                 missing={missing}
                 documents={documents}
-                selectedIds={selectedIds}
+                selectedIds={view.selectedIds}
                 onSelect={(document) => setChosen((previous) => ({ ...previous, [versionKey(document)]: document.id }))}
               />
             )}
@@ -195,41 +132,34 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
             {documents.length === 0 && <EmptyNote>{t("exams.empty", { type: typeLabel })}</EmptyNote>}
             {documents.length > 0 && current.length === 0 && <EmptyNote>{t("exams.noExamsForYou", { type: typeLabel })}</EmptyNote>}
-            {earlierDays.length > 0 && (
-              <Disclosure open={showEarlier} onOpenChange={(open) => setEarlierFor(open ? type : null)}>
-                {hasUpcomingDays && (
-                  <DisclosureTrigger variant="ghost" className="mb-3.5 w-full">
-                    {showEarlier ? t("exams.hideEarlier") : t("exams.showEarlier", { count: earlierDays.length })}
-                  </DisclosureTrigger>
-                )}
-                <DisclosureContent>{earlierDays.map(renderDay)}</DisclosureContent>
-              </Disclosure>
-            )}
-            {days.filter((iso) => iso >= today).map(renderDay)}
-            <MissingPanel items={missing} onAdd={(item) => openForm({ id: null, selected: courseCode(item.course_id, item.course_suffix) })} />
+            <EarlierDays
+              count={earlierDays.length}
+              open={showEarlier}
+              collapsible={view.hasUpcomingDays}
+              onOpenChange={(open) => setEarlierFor(open ? type : null)}
+            >
+              {earlierDays.map(renderDay)}
+            </EarlierDays>
+            {view.days.filter((iso) => iso >= today).map(renderDay)}
+            <MissingPanel items={missing} onAdd={(item) => openForm({ id: null, preselectCode: courseCode(item.course_id, item.course_suffix) })} />
           </div>
         </div>
       </main>
       {form && (
-        <Sheet open={formOpen} onOpenChange={setFormOpen} title={editing ? t("own.editTitle") : t("own.addTitle")}>
-          <OwnExamForm
-            key={formKey}
-            owner={data.student_code}
-            initial={editing}
-            choices={choices}
-            selected={form.selected}
-            today={today}
-            monthHint={current[0]?.date ?? today}
-            defaultType={type}
-            onDirty={onBusy}
-            onStartOver={() => setFormKey((value) => value + 1)}
-            onSave={(draft) => {
-              saveOwn(draft);
-              setFormOpen(false);
-            }}
-            onCancel={() => setFormOpen(false)}
-          />
-        </Sheet>
+        <OwnExamSheet
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          owner={data.student_code}
+          term={data.term}
+          editing={form.id ? ownExams.own.find((item) => item.id === form.id) : undefined}
+          preselectCode={form.preselectCode}
+          choices={view.choices}
+          defaultType={type}
+          today={today}
+          monthHint={current[0]?.date ?? today}
+          onDirty={onBusy}
+          onSaved={saved}
+        />
       )}
       <Footer />
     </>

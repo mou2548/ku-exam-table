@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { document as doc, exam, missing } from "@/test/factories";
 import {
-  defaultTerm,
+  defaultExamType,
   findOverlaps,
   groupExams,
   needsCheck,
@@ -141,26 +141,26 @@ describe("nextExam", () => {
   });
 });
 
-describe("defaultTerm", () => {
+describe("defaultExamType", () => {
   const byType = (midterm: string[], final: string[]) => ({
     midterm: groupExams(midterm.map((date) => exam({ exam_date: date, exam_type: "midterm" }))),
     final: groupExams(final.map((date) => exam({ exam_date: date }))),
   });
 
   it("opens the midterm while it still has an exam ahead", () => {
-    expect(defaultTerm(byType(["2027-01-12"], ["2027-03-17"]), "2027-01-10")).toBe("midterm");
+    expect(defaultExamType(byType(["2027-01-12"], ["2027-03-17"]), "2027-01-10")).toBe("midterm");
   });
 
   it("moves to the final once the midterm is over", () => {
-    expect(defaultTerm(byType(["2027-01-12"], ["2027-03-17"]), "2027-02-01")).toBe("final");
+    expect(defaultExamType(byType(["2027-01-12"], ["2027-03-17"]), "2027-02-01")).toBe("final");
   });
 
   it("opens the final when only a final exists", () => {
-    expect(defaultTerm(byType([], ["2027-03-17"]), "2027-04-01")).toBe("final");
+    expect(defaultExamType(byType([], ["2027-03-17"]), "2027-04-01")).toBe("final");
   });
 
   it("opens the midterm when everything is over but only a midterm exists", () => {
-    expect(defaultTerm(byType(["2027-01-12"], []), "2027-04-01")).toBe("midterm");
+    expect(defaultExamType(byType(["2027-01-12"], []), "2027-04-01")).toBe("midterm");
   });
 });
 

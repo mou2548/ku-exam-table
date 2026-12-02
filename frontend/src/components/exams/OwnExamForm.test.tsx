@@ -3,11 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { OWNER, pickDate, pickTime } from "@/test/own";
 import { loadDraft } from "@/lib/ownDraft";
-import { OwnExamForm, type Prefill } from "./OwnExamForm";
+import type { CourseChoice } from "@/lib/own";
+import { OwnExamForm } from "./OwnExamForm";
 
-const STATS: Prefill = { courseId: "01101371", suffix: "67", code: "01101371-67", title: "Statistics", examType: "midterm" };
-const THAI: Prefill = { courseId: "01005101", suffix: "67", code: "01005101-67", title: "Thai for Communication", examType: "midterm" };
-const PHYSICS: Prefill = { courseId: "01420111", suffix: "67", code: "01420111-67", title: "Physics I", examType: "final" };
+const STATS: CourseChoice = { courseId: "01101371", suffix: "67", code: "01101371-67", title: "Statistics", examType: "midterm" };
+const THAI: CourseChoice = { courseId: "01005101", suffix: "67", code: "01005101-67", title: "Thai for Communication", examType: "midterm" };
+const PHYSICS: CourseChoice = { courseId: "01420111", suffix: "67", code: "01420111-67", title: "Physics I", examType: "final" };
 
 function setup(props: Partial<React.ComponentProps<typeof OwnExamForm>> = {}) {
   const onSave = vi.fn();
@@ -127,7 +128,7 @@ describe("OwnExamForm", () => {
     });
 
     it("starts on the course that was tapped, with its schedule still shown as chosen", async () => {
-      const { onSave, user } = setup({ choices: [STATS, THAI], selected: "01101371-67", defaultType: "midterm" });
+      const { onSave, user } = setup({ choices: [STATS, THAI], preselectCode: "01101371-67", defaultType: "midterm" });
       expect(screen.getByLabelText("Course")).toHaveValue("01101371-67");
       expect(screen.queryByLabelText(/Course or exam name/)).not.toBeInTheDocument();
       expect(screen.getByRole("radio", { name: "Midterm" })).toBeChecked();
@@ -139,7 +140,7 @@ describe("OwnExamForm", () => {
     });
 
     it("switches to another course or back to typing it yourself", async () => {
-      const { user } = setup({ choices: [STATS, THAI], selected: "01101371-67", defaultType: "midterm" });
+      const { user } = setup({ choices: [STATS, THAI], preselectCode: "01101371-67", defaultType: "midterm" });
       await user.selectOptions(screen.getByLabelText("Course"), "01005101-67");
       expect(screen.queryByLabelText(/Course or exam name/)).not.toBeInTheDocument();
       await user.selectOptions(screen.getByLabelText("Course"), "");
@@ -160,7 +161,7 @@ describe("OwnExamForm", () => {
     });
 
     it("lets go of the picked course when the schedule is changed, and asks for the name by hand", async () => {
-      const { user } = setup({ choices: [STATS], selected: "01101371-67", defaultType: "midterm" });
+      const { user } = setup({ choices: [STATS], preselectCode: "01101371-67", defaultType: "midterm" });
       await user.click(screen.getByRole("radio", { name: "Final" }));
       expect(screen.queryByLabelText("Course")).not.toBeInTheDocument();
       expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("");
@@ -287,7 +288,7 @@ describe("OwnExamForm", () => {
       const first = setup();
       await first.user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
       first.unmount();
-      setup({ choices: [STATS], selected: "01101371-67", defaultType: "midterm" });
+      setup({ choices: [STATS], preselectCode: "01101371-67", defaultType: "midterm" });
       expect(screen.queryByText("Restored your unsaved exam.")).not.toBeInTheDocument();
     });
 

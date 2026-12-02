@@ -11,22 +11,14 @@ import { TimeButton, TimePicker } from "@/components/ui/time-field";
 import { tintFor } from "@/lib/course";
 import { addMinutes, parseTime, SLOTS } from "@/lib/pickers";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/ownDraft";
-import { LIMITS, validateDraft, type OwnErrors, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
+import { LIMITS, validateDraft, type CourseChoice, type OwnErrors, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
 import type { ExamType } from "@/lib/types";
-
-export interface Prefill {
-  courseId: string;
-  suffix: string | null;
-  code: string;
-  title: string;
-  examType: ExamType;
-}
 
 interface Props {
   owner: string;
   initial?: OwnExam;
-  choices: Prefill[];
-  selected?: string;
+  choices: CourseChoice[];
+  preselectCode?: string;
   defaultType: ExamType;
   today: string;
   monthHint: string;
@@ -41,7 +33,7 @@ type Picker = "date" | "start" | "end";
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
 const MANUAL = "";
 
-function matchChoice(choices: Prefill[], code: string, type: ExamType) {
+function matchChoice(choices: CourseChoice[], code: string, type: ExamType) {
   const parts = /^(\d{8})(?:-(\d{2}))?$/.exec(code.trim());
   if (!parts) return undefined;
   const found = choices.filter(
@@ -50,16 +42,16 @@ function matchChoice(choices: Prefill[], code: string, type: ExamType) {
   return found.length === 1 ? found[0] : undefined;
 }
 
-export function OwnExamForm({ owner, initial, choices, selected, defaultType, today, monthHint, onDirty, onStartOver, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, choices, preselectCode, defaultType, today, monthHint, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const uid = useId();
   const fieldRefs = useRef<Partial<Record<OwnField, HTMLElement | null>>>({});
   const dateTrigger = useRef<HTMLButtonElement>(null);
   const [options] = useState(choices);
-  const [restored] = useState(() => (initial || selected ? null : loadDraft(owner)));
+  const [restored] = useState(() => (initial || preselectCode ? null : loadDraft(owner)));
   const first = initial
     ? undefined
-    : (options.find((choice) => choice.code === selected && choice.examType === defaultType) ?? options.find((choice) => choice.examType === defaultType));
+    : (options.find((choice) => choice.code === preselectCode && choice.examType === defaultType) ?? options.find((choice) => choice.examType === defaultType));
   const [courseKey, setCourseKey] = useState(() => {
     if (!restored) return first?.code ?? MANUAL;
     const stillThere = options.some((choice) => choice.code === restored.courseKey && choice.examType === restored.draft.examType);

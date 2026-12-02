@@ -20,6 +20,14 @@ export interface OwnExam {
   suffix?: string | null;
 }
 
+export interface CourseChoice {
+  courseId: string;
+  suffix: string | null;
+  code: string;
+  title: string;
+  examType: ExamType;
+}
+
 export type OwnExamDraft = Omit<OwnExam, "id" | "term">;
 
 export type OwnField = "title" | "date" | "start" | "end";
