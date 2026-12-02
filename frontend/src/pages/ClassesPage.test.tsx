@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { classItem, response } from "@/test/factories";
 import { ClassesPage } from "./ClassesPage";
@@ -13,6 +13,21 @@ function show(classes = [classItem()], today = MONDAY) {
 function panel(name: string) {
   return screen.getByRole("heading", { name: new RegExp(name) }).closest("section")!;
 }
+
+describe("ClassesPage on a wide screen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fills two columns by height so a short day never leaves a gap beside a long one", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const busy = Array.from({ length: 4 }, (_, index) => classItem({ day: "MON", time_from: `${index + 8}:00`, time_to: `${index + 9}:00`, course_id: `0100000${index}` }));
+    const { container } = show([...busy, classItem({ day: "WED" })], "2027-03-20");
+    const columns = [...new Set([...container.querySelectorAll("section")].map((section) => section.parentElement!))];
+    expect(columns).toHaveLength(2);
+    const names = columns.map((column) => [...column.querySelectorAll("h2")].map((heading) => heading.textContent));
+    expect(names[0]).toEqual(["Monday", "Friday"]);
+    expect(names[1]).toEqual(["Tuesday", "Wednesday", "Thursday"]);
+  });
+});
 
 describe("ClassesPage", () => {
   it("shows a class with its time, room, course and section", () => {
