@@ -137,7 +137,7 @@ describe("ExamsPage", () => {
   it("links every calendar day that has an exam to its entry in the list", async () => {
     await show();
     const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
-    const link = within(group).getByRole("link");
+    const link = within(group).getByRole("link", { name: /^Wednesday, 17 March 2027/ });
     expect(link).toHaveAttribute("href", "#day-2027-03-17");
     expect(document.getElementById("day-2027-03-17")).not.toBeNull();
   });
@@ -292,7 +292,7 @@ describe("ExamsPage", () => {
       const user = userEvent.setup();
       server.seed([mine]);
       await show();
-      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit" }));
+      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit Make-up quiz" }));
       expect(screen.getByRole("dialog", { name: "Edit your exam" })).toBeInTheDocument();
       const room = screen.getByLabelText(/Room/);
       await user.clear(room);
@@ -309,7 +309,8 @@ describe("ExamsPage", () => {
       const user = userEvent.setup();
       server.seed([mine]);
       await show();
-      await user.click(screen.getByRole("button", { name: "Delete" }));
+      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit Make-up quiz" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
       expect(server.list()).toHaveLength(1);
       await user.click(screen.getByRole("button", { name: "Confirm delete" }));
       await waitFor(() => expect(server.list()).toHaveLength(0));
@@ -421,7 +422,7 @@ describe("ExamsPage", () => {
       const user = userEvent.setup();
       server.seed([mine]);
       await show();
-      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit" }));
+      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit Make-up quiz" }));
       const room = screen.getByLabelText(/Room/);
       await user.clear(room);
       await user.type(room, "B2");
@@ -437,7 +438,8 @@ describe("ExamsPage", () => {
       server.seed([mine]);
       await show();
       server.fail("server", "DELETE");
-      await user.click(screen.getByRole("button", { name: "Delete" }));
+      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit Make-up quiz" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
       await user.click(screen.getByRole("button", { name: "Confirm delete" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("Could not delete. Check your connection and try again.");
       expect(within(document.getElementById("day-2027-03-20")!).getByText("Make-up quiz")).toBeInTheDocument();
@@ -484,7 +486,8 @@ describe("ExamsPage", () => {
       server.seed([mine]);
       await show(response(), "2027-03-16", NOW, ended);
       server.fail("unauthorized", "DELETE");
-      await user.click(screen.getByRole("button", { name: "Delete" }));
+      await user.click(within(document.getElementById("day-2027-03-20")!).getByRole("button", { name: "Edit Make-up quiz" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
       await user.click(screen.getByRole("button", { name: "Confirm delete" }));
       await waitFor(() => expect(ended).toHaveBeenCalledTimes(1));
     });

@@ -98,7 +98,7 @@
     "overlap": "สอบชนกัน",
     "check": "ต้องตรวจสอบ",
     "today": "วันนี้",
-    "editExam": "แก้ไข {{name}} {{start}} ถึง {{end}}"
+    "showExam": "ไปที่ {{name}} {{start}} ถึง {{end}} ในรายการ"
   },
   "missing": {
     "title": "ยังไม่มีวันสอบ",

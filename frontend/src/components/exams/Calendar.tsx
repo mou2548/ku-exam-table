@@ -3,28 +3,32 @@ import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
 import { useLang } from "@/hooks/useLang";
 import { cn } from "@/lib/cn";
-import { dayHref } from "@/lib/anchors";
+import { dayHref, examHref } from "@/lib/anchors";
 import type { CalendarDay } from "@/lib/calendar";
 import { courseName } from "@/lib/course";
 import { dayMonth, longDate, weekdayShort } from "@/lib/dates";
-import { canEdit, needsCheck, type ExamEntry } from "@/lib/exams";
+import { needsCheck, type ExamEntry } from "@/lib/exams";
 
 interface Props {
   weeks: CalendarDay[][];
   overlapKeys: Set<string>;
   today: string;
   onDay?: (iso: string) => void;
-  onEntry?: (entry: ExamEntry) => void;
 }
 
 const MARK = "size-[13px]";
 
-function Chip({ entry, overlapping, onEdit }: { entry: ExamEntry; overlapping: boolean; onEdit?: (entry: ExamEntry) => void }) {
+function Chip({ entry, overlapping, onJump }: { entry: ExamEntry; overlapping: boolean; onJump?: (iso: string) => void }) {
   const { t } = useTranslation();
   const lang = useLang();
   const name = courseName(entry, lang, entry.code);
-  const body = (
-    <>
+  return (
+    <a
+      href={examHref(entry.key)}
+      onClick={() => onJump?.(entry.date)}
+      aria-label={t("calendar.showExam", { name, start: entry.start, end: entry.end })}
+      className={`tint-${entry.tint} press pointer-events-auto flex flex-col overflow-hidden rounded-[5px] bg-[var(--tb)] px-1 py-1 text-[11px] leading-[1.4] tabular-nums text-[var(--ti)] no-underline hover:shadow-[inset_0_0_0_1.5px_var(--ti)]`}
+    >
       <span className="line-clamp-2 text-xs font-bold leading-[1.3]">{name}</span>
       <span className="mt-0.5 flex items-center justify-between gap-1 whitespace-nowrap font-medium">
         {entry.start}–{entry.end}
@@ -40,23 +44,11 @@ function Chip({ entry, overlapping, onEdit }: { entry: ExamEntry; overlapping: b
           <span className="truncate">{entry.rooms.join(" / ")}</span>
         </span>
       )}
-    </>
-  );
-  const style = `tint-${entry.tint} flex flex-col overflow-hidden rounded-[5px] bg-[var(--tb)] px-1 py-1 text-left text-[11px] leading-[1.4] tabular-nums text-[var(--ti)]`;
-  if (!onEdit || !canEdit(entry)) return <span className={style}>{body}</span>;
-  return (
-    <button
-      type="button"
-      onClick={() => onEdit(entry)}
-      aria-label={t("calendar.editExam", { name, start: entry.start, end: entry.end })}
-      className={cn(style, "press pointer-events-auto w-full hover:shadow-[inset_0_0_0_1.5px_var(--ti)]")}
-    >
-      {body}
-    </button>
+    </a>
   );
 }
 
-export function Calendar({ weeks, overlapKeys, today, onDay, onEntry }: Props) {
+export function Calendar({ weeks, overlapKeys, today, onDay }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   if (!weeks.length) return null;
@@ -115,7 +107,7 @@ export function Calendar({ weeks, overlapKeys, today, onDay, onEntry }: Props) {
                     </span>
                     <span className={cn("pointer-events-none relative hidden flex-col gap-1 md:flex", day.iso < today && "grayscale")}>
                       {day.entries.map((entry) => (
-                        <Chip key={entry.key} entry={entry} overlapping={overlapKeys.has(entry.key)} onEdit={onEntry} />
+                        <Chip key={entry.key} entry={entry} overlapping={overlapKeys.has(entry.key)} onJump={onDay} />
                       ))}
                     </span>
                     {(hasOverlap || hasCheck) && (

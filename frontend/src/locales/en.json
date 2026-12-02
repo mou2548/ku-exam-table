@@ -105,7 +105,7 @@
     "overlap": "Overlap",
     "check": "Check",
     "today": "Today",
-    "editExam": "Edit {{name}}, {{start}} to {{end}}"
+    "showExam": "Show {{name}}, {{start}} to {{end}}, in the list"
   },
   "missing": {
     "title": "No exam date yet",

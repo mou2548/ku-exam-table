@@ -98,7 +98,6 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
       partners={view.partners}
       nextKey={view.next?.key}
       onEdit={editEntry}
-      onDeleteOwn={ownExams.remove}
     />
   );
 
@@ -139,7 +138,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
             )}
           </div>
           <div className="lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:col-start-1 lg:row-start-2 lg:self-start">
-            <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} onDay={(iso) => iso < today && setEarlierFor(type)} onEntry={editEntry} />
+            <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} onDay={(iso) => iso < today && setEarlierFor(type)} />
             {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}
           </div>
           <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -166,6 +165,14 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
           term={data.term}
           editing={form.exam}
           original={form.original}
+          onDelete={
+            form.exam && !form.original && ownExams.own.some((item) => item.id === form.exam?.id)
+              ? () => {
+                  ownExams.remove(form.exam?.id ?? "");
+                  setFormOpen(false);
+                }
+              : undefined
+          }
           onRevert={
             form.original && form.exam && ownExams.own.some((item) => item.id === form.exam?.id)
               ? () => {

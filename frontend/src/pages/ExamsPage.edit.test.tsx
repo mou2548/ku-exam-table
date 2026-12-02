@@ -46,10 +46,11 @@ describe("editing an official exam", () => {
   it("opens from the row, shows the official time, and saves the change as an edit of yours", async () => {
     const user = userEvent.setup();
     await show();
-    await user.click(screen.getByRole("button", { name: "Edit Calculus I" }));
+    await user.click(within(day()).getByRole("button", { name: "Edit Calculus I" }));
     const dialog = screen.getByRole("dialog", { name: "Edit exam time" });
     expect(dialog).toHaveTextContent(/Official: .*09:00 to 11:00/);
     expect(within(dialog).queryByRole("button", { name: "Revert to official" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     await pickTime(user, "Ends", "10:30");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -61,48 +62,37 @@ describe("editing an official exam", () => {
     expect(within(day()).getByText("to 10:30")).toBeInTheDocument();
   });
 
-  it("opens from the Edit button on the row", async () => {
+  it("does not open the overlay when the row itself is tapped, only its pencil", async () => {
     const user = userEvent.setup();
     await show();
-    await user.click(within(day()).getByRole("button", { name: "Edit" }));
-    expect(screen.getByRole("dialog", { name: "Edit exam time" })).toBeInTheDocument();
+    await user.click(within(day()).getByText("Calculus I"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("opens from the time in the calendar", async () => {
-    const user = userEvent.setup();
+  it("links a time in the calendar to its row in the list instead of editing it", async () => {
     await show();
-    await user.click(screen.getByRole("button", { name: "Edit Calculus I, 09:00 to 11:00" }));
-    expect(screen.getByRole("dialog", { name: "Edit exam time" })).toBeInTheDocument();
+    const chip = screen.getByRole("link", { name: "Show Calculus I, 09:00 to 11:00, in the list" });
+    const row = within(day()).getByText("Calculus I").closest("li")!;
+    expect(chip).toHaveAttribute("href", `#${row.id}`);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("shows an edited exam in the calendar with its new time and lets it be edited again", async () => {
+  it("shows an edited exam with its new time in the calendar and the list", async () => {
+    server.seed([edited]);
+    await show();
+    expect(screen.getByRole("link", { name: "Show Calculus I, 09:00 to 10:30, in the list" })).toBeInTheDocument();
+    expect(within(day()).getByText("Edited by you")).toBeInTheDocument();
+  });
+
+  it("puts the official time back from inside the overlay after a second press", async () => {
     const user = userEvent.setup();
     server.seed([edited]);
     await show();
-    await user.click(screen.getByRole("button", { name: "Edit Calculus I, 09:00 to 10:30" }));
-    expect(screen.getByRole("dialog", { name: "Edit exam time" })).toHaveTextContent(/Official: .*09:00 to 11:00/);
-  });
-
-  it("puts the official time back from the row after a second press", async () => {
-    const user = userEvent.setup();
-    server.seed([edited]);
-    await show();
-    expect(within(day()).getByText("to 10:30")).toBeInTheDocument();
-    await user.click(within(day()).getByRole("button", { name: "Revert to official" }));
-    expect(server.list()).toHaveLength(1);
-    await user.click(within(day()).getByRole("button", { name: "Confirm revert" }));
-    await waitFor(() => expect(server.list()).toHaveLength(0));
-    expect(within(day()).getByText("to 11:00")).toBeInTheDocument();
-    expect(within(day()).queryByText("Edited by you")).not.toBeInTheDocument();
-  });
-
-  it("puts the official time back from inside the overlay", async () => {
-    const user = userEvent.setup();
-    server.seed([edited]);
-    await show();
-    await user.click(screen.getByRole("button", { name: "Edit Calculus I" }));
+    await user.click(within(day()).getByRole("button", { name: "Edit Calculus I" }));
     const dialog = screen.getByRole("dialog", { name: "Edit exam time" });
+    expect(within(day()).getByText("to 10:30")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Revert to official" }));
+    expect(server.list()).toHaveLength(1);
     await user.click(within(dialog).getByRole("button", { name: "Confirm revert" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(server.list()).toHaveLength(0));
@@ -112,6 +102,5 @@ describe("editing an official exam", () => {
   it("does not offer an edit when one course has two exam slots, so the wrong one is never hidden", async () => {
     await show(response({ exams: [exam(), exam({ section_code: "2", start_time: "13:00:00", end_time: "15:00:00" })] }));
     expect(screen.queryByRole("button", { name: /^Edit Calculus I/ })).not.toBeInTheDocument();
-    expect(within(day()).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });
 });

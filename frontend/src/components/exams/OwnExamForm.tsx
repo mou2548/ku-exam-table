@@ -23,6 +23,7 @@ interface Props {
   initial?: OwnExam;
   original?: OfficialEntry;
   onRevert?: () => void;
+  onDelete?: () => void;
   choices: CourseChoice[];
   preselectCode?: string;
   defaultType: ExamType;
@@ -40,7 +41,7 @@ type Picker = "date" | "start" | "end";
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
 const NONE: Record<ExamType, ExamEntry[]> = { midterm: [], final: [] };
 
-export function OwnExamForm({ owner, initial, original, onRevert, choices, preselectCode, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, original, onRevert, onDelete, choices, preselectCode, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   const own = useOwnExamDraft({ owner, initial, choices, preselectCode, defaultType, onDirty });
@@ -218,6 +219,16 @@ export function OwnExamForm({ owner, initial, original, onRevert, choices, prese
         >
           {t("own.cancel")}
         </Button>
+        {onDelete && (
+          <ConfirmButton
+            variant="ghost"
+            className="ml-auto"
+            confirmClassName="border-clash-line bg-clash-bg text-clash-ink"
+            label={t("own.delete")}
+            confirmLabel={t("own.confirmDelete")}
+            onConfirm={onDelete}
+          />
+        )}
       </div>
     </form>
   );

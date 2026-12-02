@@ -17,11 +17,10 @@ interface Props {
   partners: Map<string, ExamEntry[]>;
   nextKey: string | undefined;
   onEdit?: (entry: ExamEntry) => void;
-  onDeleteOwn?: (id: string) => void;
 }
 
 
-export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, onEdit, onDeleteOwn }: Props) {
+export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, onEdit }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   const past = iso < today;
@@ -48,7 +47,6 @@ export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, 
               next={entry.key === nextKey}
               past={past}
               onEdit={onEdit && canEdit(entry) ? () => onEdit(entry) : undefined}
-              onDelete={entry.kind === "own" ? () => onDeleteOwn?.(entry.ownId) : undefined}
             />
           ))}
         </ul>
