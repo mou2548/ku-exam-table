@@ -7,11 +7,12 @@ from sqlalchemy import func, select
 from app.db.models import Document, ExamRow
 from app.ingest.checks import CheckReport
 from app.ingest.diff import Changes, changed_courses
+from app.ingest.parser.business import parse_business_pdf
 from app.ingest.parser.combined import parse_exam_pdf
 from app.ingest.parser.document import read_document_facts
 from app.ingest.parser.engineering import parse_engineering_pdf
 
-PARSERS = {"registrar": parse_exam_pdf, "eng": parse_engineering_pdf}
+PARSERS = {"registrar": parse_exam_pdf, "eng": parse_engineering_pdf, "bus": parse_business_pdf}
 
 
 class IngestError(Exception):

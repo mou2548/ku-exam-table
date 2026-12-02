@@ -87,7 +87,8 @@
   },
   "publisher": {
     "registrar": "Registrar",
-    "eng": "Engineering"
+    "eng": "Engineering",
+    "bus": "Business Administration"
   },
   "row": {
     "overlap": "Overlaps another exam",

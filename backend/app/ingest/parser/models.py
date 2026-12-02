@@ -34,3 +34,4 @@ class UnparsedRow:
 class ParseResult:
     rows: list[ParsedRow]
     unparsed: list[UnparsedRow]
+    most_slots: int | None = None

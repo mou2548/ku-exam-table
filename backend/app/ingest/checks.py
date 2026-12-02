@@ -100,8 +100,9 @@ def blocking_problems(parsed, previous_count, flagged_count):
         lines = [f"page {line.page}: {line.reason}" for line in parsed.unparsed]
         problems += summarize(f"{len(parsed.unparsed)} lines could not be parsed", lines)
     slots = {(row.start_time, row.end_time) for row in rows}
-    if len(slots) > MOST_SLOTS:
-        problems.append(f"{len(slots)} different time slots, expected at most {MOST_SLOTS}")
+    most_slots = parsed.most_slots or MOST_SLOTS
+    if len(slots) > most_slots:
+        problems.append(f"{len(slots)} different time slots, expected at most {most_slots}")
     if flagged_count > len(rows) * MAX_FLAGGED_SHARE:
         problems.append(f"{flagged_count} of {len(rows)} rows failed their checks")
     if previous_count and len(rows) < previous_count * (1 - MAX_ROW_COUNT_DROP):

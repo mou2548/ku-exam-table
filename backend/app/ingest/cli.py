@@ -13,7 +13,7 @@ def build_parser():
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--file", help="PDF to ingest")
     action.add_argument("--force-publish", type=int, metavar="DOCUMENT_ID")
-    parser.add_argument("--publisher", choices=["registrar", "eng"], default="registrar")
+    parser.add_argument("--publisher", choices=["registrar", "eng", "bus"], default="registrar")
     parser.add_argument("--campus")
     parser.add_argument("--term", help="for example 2569/2")
     parser.add_argument("--exam-type", choices=["midterm", "final"])

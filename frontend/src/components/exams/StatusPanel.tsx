@@ -99,7 +99,7 @@ function VersionPicker({
 export function StatusPanel({ entries, overlaps, missing, documents, selectedIds, onSelect }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
-  const publisher = (key: string) => (key === "registrar" || key === "eng" ? t(`publisher.${key}`) : key);
+  const publisher = (key: string) => t(`publisher.${key}`, { defaultValue: key });
   const inUse = documents.filter((document) => selectedIds.has(document.id));
   const older = inUse.filter((document) => !document.is_latest);
   const publishers = [...new Set(documents.map((document) => document.publisher))];

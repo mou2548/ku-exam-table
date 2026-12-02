@@ -23,18 +23,21 @@ from app.ingest.fetch import (
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 REGISTRAR = FIXTURES / "registrar-2569-2-midterm-draft.pdf"
 ENGINEERING = FIXTURES / "eng-2569-2-final.pdf"
+BUSINESS = FIXTURES / "business-2569-2-final.pdf"
 LISTING = "https://registrar.ku.ac.th/exam"
 TODAY = date(2026, 12, 2)
 
 CENTRAL = "https://registrar.ku.ac.th/wp-content/uploads/2026/11/central-midterm.pdf"
 ENG = "https://registrar.ku.ac.th/wp-content/uploads/2026/11/eng-final.pdf"
+BUS = "https://registrar.ku.ac.th/wp-content/uploads/2026/11/biz.pdf"
 
 PAGE = f"""
 <h2>ภาคปลาย ปีการศึกษา 2569</h2>
 <p><a href="{CENTRAL}">ตารางสอบส่วนกลาง (บางเขน)</a> ร่าง 18/11/69</p>
 <p><a href="{ENG}">
    คณะวิศวกรรมศาสตร์ </a></p>
-<p><a href="https://registrar.ku.ac.th/wp-content/uploads/2026/11/biz.pdf">คณะบริหารธุรกิจ</a></p>
+<p><a href="{BUS}">คณะบริหารธุรกิจ</a></p>
+<p><a href="https://registrar.ku.ac.th/wp-content/uploads/2026/11/sci.pdf">คณะวิทยาศาสตร์</a></p>
 <p><a href="https://registrar.ku.ac.th/wp-content/uploads/2022/11/old.pdf">ตารางสอบส่วนกลาง (บางเขน)</a></p>
 <p><a href="https://example.com/wp-content/uploads/2026/11/x.pdf">ตารางสอบส่วนกลาง (บางเขน)</a></p>
 <p><a href="http://registrar.ku.ac.th/wp-content/uploads/2026/11/plain.pdf">ตารางสอบส่วนกลาง (บางเขน)</a></p>
@@ -46,12 +49,14 @@ settings = SimpleNamespace(listing_url=LISTING, lookback_months=9, max_bytes=40_
 
 parse_registrar = cache(pipeline.PARSERS["registrar"])
 parse_engineering = cache(pipeline.PARSERS["eng"])
+parse_business = cache(pipeline.PARSERS["bus"])
 
 
 @pytest.fixture(autouse=True)
 def reuse_parsed_pdfs(monkeypatch):
     monkeypatch.setitem(pipeline.PARSERS, "registrar", parse_registrar)
     monkeypatch.setitem(pipeline.PARSERS, "eng", parse_engineering)
+    monkeypatch.setitem(pipeline.PARSERS, "bus", parse_business)
 
 
 @pytest.fixture
@@ -63,7 +68,11 @@ def session():
 
 
 def site(files=None, page=PAGE, status=200):
-    files = files or {CENTRAL: REGISTRAR.read_bytes(), ENG: ENGINEERING.read_bytes()}
+    files = files or {
+        CENTRAL: REGISTRAR.read_bytes(),
+        ENG: ENGINEERING.read_bytes(),
+        BUS: BUSINESS.read_bytes(),
+    }
     calls = []
 
     def handler(request):
@@ -79,11 +88,12 @@ def site(files=None, page=PAGE, status=200):
 
 
 class TestFindCandidates:
-    def test_keeps_central_and_engineering_pdfs_from_this_site(self):
+    def test_keeps_central_engineering_and_business_pdfs_from_this_site(self):
         found = find_candidates(PAGE, LISTING, TODAY, 9)
         assert [(item.publisher, item.campus, item.url) for item in found] == [
             ("registrar", None, CENTRAL),
             ("eng", "bangkhen", ENG),
+            ("bus", "bangkhen", BUS),
         ]
 
     def test_collapses_the_whitespace_in_link_text(self):
@@ -92,7 +102,7 @@ class TestFindCandidates:
 
     def test_skips_other_faculties_other_hosts_plain_http_and_pages_that_are_not_pdfs(self):
         urls = [item.url for item in find_candidates(PAGE, LISTING, TODAY, 9)]
-        assert not any("biz" in url or "example.com" in url or "plain" in url for url in urls)
+        assert not any("sci" in url or "example.com" in url or "plain" in url for url in urls)
         assert not any(url.endswith(".html") for url in urls)
 
     def test_skips_files_uploaded_long_ago(self):
@@ -150,10 +160,10 @@ class TestFetchNew:
     def test_ingests_every_new_pdf_and_remembers_where_it_came_from(self, session):
         client, _ = site()
         outcomes = fetch_new(session, client, settings, checks, today=TODAY)
-        assert [outcome.error for outcome in outcomes] == [None, None]
-        assert documents(session) == 2
+        assert [outcome.error for outcome in outcomes] == [None, None, None]
+        assert documents(session) == 3
         stored = {document.url for document in session.scalars(select(Document))}
-        assert stored == {CENTRAL, ENG}
+        assert stored == {CENTRAL, ENG, BUS}
 
     def test_does_not_download_a_pdf_it_already_stored(self, session):
         client, calls = site()
@@ -164,7 +174,10 @@ class TestFetchNew:
 
     def test_skips_addresses_the_worker_already_gave_up_on(self, session):
         client, calls = site()
-        assert fetch_new(session, client, settings, checks, skip={CENTRAL, ENG}, today=TODAY) == []
+        assert (
+            fetch_new(session, client, settings, checks, skip={CENTRAL, ENG, BUS}, today=TODAY)
+            == []
+        )
         assert calls == [LISTING]
 
     def test_reports_a_bad_download_and_still_handles_the_others(self, session):

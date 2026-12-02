@@ -157,6 +157,13 @@ class TestBlockingTheDocument:
         ]
         assert any("different time slots" in problem for problem in report(rows).blocking)
 
+    def test_a_parser_can_allow_more_slots_for_its_own_format(self):
+        rows = [
+            make_row(start_time=time(hour, 0), end_time=time(hour + 2, 0)) for hour in range(8, 14)
+        ]
+        parsed = ParseResult(rows=rows, unparsed=[], most_slots=30)
+        assert checks(parsed, FACTS).blocking == []
+
     def test_when_more_than_a_tenth_of_the_rows_fail_the_parser_is_the_suspect(self):
         rows = good_rows(26) + [make_row(id_from="12345") for _ in range(4)]
         assert report(rows).blocking == ["4 of 30 rows failed their checks"]

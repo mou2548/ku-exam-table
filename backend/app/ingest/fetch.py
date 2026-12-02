@@ -16,6 +16,7 @@ LISTING_URL = "https://registrar.ku.ac.th/exam"
 SOURCES = {
     "ตารางสอบส่วนกลาง (บางเขน)": ("registrar", None),
     "คณะวิศวกรรมศาสตร์": ("eng", "bangkhen"),
+    "คณะบริหารธุรกิจ": ("bus", "bangkhen"),
 }
 
 UPLOAD_MONTH = re.compile(r"/wp-content/uploads/(\d{4})/(\d{2})/")

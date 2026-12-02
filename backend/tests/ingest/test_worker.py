@@ -9,7 +9,17 @@ from sqlalchemy.orm import Session
 from app.db.base import Base
 from app.ingest import worker
 from app.ingest.notify import Notifier
-from tests.ingest.test_fetch import CENTRAL, ENG, ENGINEERING, LISTING, PAGE, REGISTRAR, TODAY
+from tests.ingest.test_fetch import (
+    BUS,
+    BUSINESS,
+    CENTRAL,
+    ENG,
+    ENGINEERING,
+    LISTING,
+    PAGE,
+    REGISTRAR,
+    TODAY,
+)
 
 WEBHOOK = "https://discord.com/api/webhooks/1/secret-token"
 BEAT = "https://beat.example/ping/abc"
@@ -30,7 +40,11 @@ def settings(**changes):
 class Recorder:
     def __init__(self, listing_status=200, files=None, discord_status=204):
         self.requests = []
-        self.files = files or {CENTRAL: REGISTRAR.read_bytes(), ENG: ENGINEERING.read_bytes()}
+        self.files = files or {
+            CENTRAL: REGISTRAR.read_bytes(),
+            ENG: ENGINEERING.read_bytes(),
+            BUS: BUSINESS.read_bytes(),
+        }
         self.listing_status = listing_status
         self.discord_status = discord_status
 
@@ -79,9 +93,9 @@ def test_announces_each_new_pdf_and_pings_the_heartbeat(session):
     recorder = Recorder()
     ok, seen = run(session, recorder)
     assert ok
-    assert len(recorder.posts()) == 2
+    assert len(recorder.posts()) == 3
     assert len(recorder.beats()) == 1
-    assert seen == {CENTRAL, ENG}
+    assert seen == {CENTRAL, ENG, BUS}
 
 
 def test_says_nothing_new_when_nothing_changed_but_still_pings(session):
@@ -93,13 +107,25 @@ def test_says_nothing_new_when_nothing_changed_but_still_pings(session):
 
 
 def test_a_bad_download_is_reported_once_per_run_and_not_retried_in_the_same_process(session):
-    recorder = Recorder(files={CENTRAL: b"<html>no</html>", ENG: ENGINEERING.read_bytes()})
+    recorder = Recorder(
+        files={
+            CENTRAL: b"<html>no</html>",
+            ENG: ENGINEERING.read_bytes(),
+            BUS: BUSINESS.read_bytes(),
+        }
+    )
     _, seen = run(session, recorder)
     first_posts = len(recorder.posts())
     assert any(b"not a PDF" in item[2] for item in recorder.posts())
-    again = Recorder(files={CENTRAL: b"<html>no</html>", ENG: ENGINEERING.read_bytes()})
+    again = Recorder(
+        files={
+            CENTRAL: b"<html>no</html>",
+            ENG: ENGINEERING.read_bytes(),
+            BUS: BUSINESS.read_bytes(),
+        }
+    )
     run(session, again, seen=seen)
-    assert first_posts == 2 and again.posts() == []
+    assert first_posts == 3 and again.posts() == []
 
 
 def test_a_broken_exam_page_alerts_and_skips_the_heartbeat(session):
