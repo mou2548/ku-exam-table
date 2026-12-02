@@ -3,7 +3,7 @@ import { storageKey, type OwnExamDraft } from "./own";
 const PREFIX = "own-draft";
 const KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 
-export interface SavedDraft {
+interface SavedDraft {
   courseKey: string;
   draft: OwnExamDraft;
   endTouched: boolean;

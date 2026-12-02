@@ -24,7 +24,7 @@ export function ClassRow({ entry }: { entry: ClassEntry }) {
           </span>
         ) : (
           <span className={entry.contactInstructor ? "text-xl font-bold tracking-tight" : "font-medium text-muted"}>
-            {entry.contactInstructor ? t("classes.contact") : t("classes.noRoom")}
+            {entry.contactInstructor ? t("row.contact") : t("classes.noRoom")}
           </span>
         )}
       </div>

@@ -42,9 +42,10 @@ function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () =
 export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, onDelete }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
+  const official = entry.kind === "official" ? entry : null;
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
-  const warning = twoRooms ? t("row.twoRoomsNote") : entry.checkAgain ? t("row.checkNote") : null;
+  const warning = twoRooms ? t("row.twoRoomsNote") : official?.checkAgain ? t("row.checkNote") : null;
 
   return (
     <li
@@ -67,7 +68,7 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
             <MapPin className="size-[18px] shrink-0 text-muted" aria-hidden />
             {entry.rooms.join(" / ")}
           </span>
-        ) : entry.contactInstructor ? (
+        ) : official?.contactInstructor ? (
           <span className="inline-flex items-center gap-1.5 font-semibold text-warn-ink">
             <Info className="size-4 shrink-0" aria-hidden />
             {t("row.contact")}
@@ -81,12 +82,12 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
           {entry.code && <CourseChip code={entry.code} tint={entry.tint} />}
           <span className="font-semibold">{courseName(entry, lang, entry.code)}</span>
         </div>
-        {entry.own ? (
-          entry.note && <div className="text-sm text-muted">{entry.note}</div>
-        ) : (
+        {official ? (
           <div className="text-sm text-muted">
-            {t("exams.section", { section: entry.sectionCode })} · {sectionLabel(entry.sectionType, t)}
+            {t("exams.section", { section: official.sectionCode })} · {sectionLabel(official.sectionType, t)}
           </div>
+        ) : (
+          entry.note && <div className="text-sm text-muted">{entry.note}</div>
         )}
         <div className="flex flex-wrap gap-1.5">
           {next && <Badge tone="next">{t("exams.next")}</Badge>}
@@ -99,17 +100,17 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
                   : t("row.overlap")}
             </Badge>
           )}
-          {entry.deptRun && (
+          {official?.deptRun && (
             <Badge tone="neutral" icon={Info}>
               {t("row.deptRun")}
             </Badge>
           )}
-          {entry.onlineInRoom && (
+          {official?.onlineInRoom && (
             <Badge tone="neutral" icon={Info}>
               {t("row.online")}
             </Badge>
           )}
-          {entry.own && <Badge tone="neutral">{t("own.badge")}</Badge>}
+          {!official && <Badge tone="neutral">{t("own.badge")}</Badge>}
         </div>
         {warning && (
           <p className="flex items-start gap-2 text-sm font-medium text-warn-ink">
@@ -117,7 +118,7 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit, 
             {warning}
           </p>
         )}
-        {entry.own && <OwnActions onEdit={onEdit} onDelete={onDelete} />}
+        {!official && <OwnActions onEdit={onEdit} onDelete={onDelete} />}
       </div>
     </li>
   );

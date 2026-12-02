@@ -2,7 +2,7 @@ import { courseCode, tintFor, type Tint } from "./course";
 import { clockTime, minutes } from "./dates";
 import type { DocumentItem, ExamItem, ExamType, MissingItem } from "./types";
 
-export interface ExamEntry {
+interface EntryBase {
   key: string;
   courseId: string;
   suffix: string | null;
@@ -10,33 +10,42 @@ export interface ExamEntry {
   nameEn: string | null;
   nameTh: string | null;
   examType: ExamType;
-  sectionCode: string;
-  sectionType: string;
   date: string;
   start: string;
   end: string;
   rooms: string[];
+  tint: Tint;
+  note: string;
+}
+
+export interface OfficialEntry extends EntryBase {
+  kind: "official";
+  sectionCode: string;
+  sectionType: string;
   deptRun: boolean;
   onlineInRoom: boolean;
   contactInstructor: boolean;
   checkAgain: boolean;
   documentIds: number[];
-  tint: Tint;
-  own: boolean;
-  note: string;
-  ownId?: string;
 }
 
+export interface OwnEntry extends EntryBase {
+  kind: "own";
+  ownId: string;
+}
+
+export type ExamEntry = OfficialEntry | OwnEntry;
+
 export function needsCheck(entry: ExamEntry) {
-  return entry.checkAgain || entry.rooms.length > 1 || entry.contactInstructor;
+  return entry.kind === "official" && (entry.checkAgain || entry.rooms.length > 1 || entry.contactInstructor);
 }
 
 function slotKey(item: ExamItem) {
   return [item.course_id, item.course_suffix, item.exam_date, item.start_time, item.end_time].join("|");
 }
 
-export function groupExams(items: ExamItem[]): ExamEntry[] {
-  const entries = new Map<string, ExamEntry>();
+export function groupExams(items: ExamItem[]): OfficialEntry[] {
+  const entries = new Map<string, OfficialEntry>();
   for (const item of items) {
     const key = slotKey(item);
     const existing = entries.get(key);
@@ -50,6 +59,7 @@ export function groupExams(items: ExamItem[]): ExamEntry[] {
       continue;
     }
     entries.set(key, {
+      kind: "official",
       key,
       courseId: item.course_id,
       suffix: item.course_suffix,
@@ -69,7 +79,6 @@ export function groupExams(items: ExamItem[]): ExamEntry[] {
       checkAgain: item.check_again,
       documentIds: [item.document_id],
       tint: tintFor(item.course_id),
-      own: false,
       note: "",
     });
   }

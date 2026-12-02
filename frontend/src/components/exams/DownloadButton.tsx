@@ -22,8 +22,8 @@ export function DownloadButton({ entries, term, type, draftIds, id, className }:
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const empty = entries.length === 0;
-  const fromDraft = entries.some((entry) => entry.documentIds.some((id) => draftIds.has(id)));
-  const mine = entries.filter((entry) => entry.own).length;
+  const fromDraft = entries.some((entry) => entry.kind === "official" && entry.documentIds.some((id) => draftIds.has(id)));
+  const mine = entries.filter((entry) => entry.kind === "own").length;
 
   async function download() {
     setBusy(true);

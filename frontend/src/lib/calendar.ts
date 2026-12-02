@@ -1,7 +1,7 @@
 import { addDays, parseISO } from "./dates";
 import type { ExamEntry } from "./exams";
 
-export type WeekStart = 0 | 1;
+type WeekStart = 0 | 1;
 
 export interface CalendarDay {
   iso: string;

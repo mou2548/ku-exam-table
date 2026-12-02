@@ -23,7 +23,7 @@ export interface ClassEntry {
   tint: Tint;
 }
 
-export interface ClassDay {
+interface ClassDay {
   day: number | null;
   entries: ClassEntry[];
 }

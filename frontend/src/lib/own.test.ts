@@ -124,13 +124,12 @@ describe("saving and loading", () => {
 describe("ownToEntry", () => {
   it("looks like an exam entry marked as the student's own", () => {
     const entry = ownToEntry(own({ code: "01419211", room: " LH 1 ", note: "Bring ID" }));
-    expect(entry.own).toBe(true);
+    expect(entry.kind).toBe("own");
     expect(entry.ownId).toBe("a1");
     expect(entry.code).toBe("01419211");
     expect(entry.rooms).toEqual(["LH 1"]);
     expect(entry.note).toBe("Bring ID");
     expect(entry.start).toBe("09:00");
-    expect(entry.checkAgain).toBe(false);
   });
 
   it("has no room when none was given", () => {

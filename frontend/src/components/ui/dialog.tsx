@@ -36,4 +36,4 @@ function DialogHeader({ title, closeLabel }: { title: string; closeLabel: string
   );
 }
 
-export { Dialog, DialogClose, DialogContent, DialogHeader, DialogOverlay, DialogTitle };
+export { Dialog, DialogContent, DialogHeader };

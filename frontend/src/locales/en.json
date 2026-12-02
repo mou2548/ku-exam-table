@@ -1,6 +1,5 @@
 {
   "brand": "KU Exam Table",
-  "language": "Language",
   "theme": {
     "toDark": "Switch to dark mode",
     "toLight": "Switch to light mode"
@@ -89,8 +88,7 @@
     "older": "Older version: {{who}}",
     "olderLine": "You are looking at an older {{who}} PDF, dated {{date}}. A newer version exists.",
     "versionsNoteMany": "The newest version is selected by default. Choose an older one to see the schedule as that PDF listed it.",
-    "versionsNoteOne": "This is the only version published so far.",
-    "versionPick": "Choose a version"
+    "versionsNoteOne": "This is the only version published so far."
   },
   "publisher": {
     "registrar": "Registrar",
@@ -116,7 +114,6 @@
   "missing": {
     "title": "No exam date yet",
     "notFound": "Not listed yet",
-    "verify": "Could not confirm. Please check with your instructor.",
     "add": "Add date and time"
   },
   "footer": {
@@ -135,12 +132,10 @@
     "sub": "Term {{year}}/{{n}} · from MyKU",
     "empty": "MyKU returned no classes for this term.",
     "none": "No classes",
-    "today": "Today",
     "noRoom": "Room not listed",
     "class_one": "{{count}} class",
     "class_other": "{{count}} classes",
-    "otherDay": "Day not listed",
-    "contact": "Contact the instructor"
+    "otherDay": "Day not listed"
   },
   "own": {
     "add": "Add an exam",

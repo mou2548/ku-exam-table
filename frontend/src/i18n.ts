@@ -23,9 +23,14 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
+function syncDocument(lang: Lang) {
+  document.documentElement.lang = lang;
+  document.title = i18n.getFixedT(lang)("brand");
+}
+
 export function setLanguage(lang: Lang) {
   void i18n.changeLanguage(lang);
-  document.documentElement.lang = lang;
+  syncDocument(lang);
   try {
     localStorage.setItem(KEY, lang);
   } catch {
@@ -33,6 +38,6 @@ export function setLanguage(lang: Lang) {
   }
 }
 
-document.documentElement.lang = i18n.language;
+syncDocument(i18n.language === "th" ? "th" : "en");
 
 export default i18n;

@@ -1,6 +1,6 @@
 import { addDays, pad, parseISO } from "./dates";
 
-export interface MonthCell {
+interface MonthCell {
   iso: string;
   day: number;
   inMonth: boolean;

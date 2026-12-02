@@ -4,7 +4,7 @@ import type { Lang } from "./dates";
 import { needsCheck, type ExamEntry } from "./exams";
 import type { ExamType } from "./types";
 
-export interface IcsEvent {
+interface IcsEvent {
   key: string;
   summary: string;
   exam_date: string;
@@ -14,7 +14,7 @@ export interface IcsEvent {
   description: string;
 }
 
-export interface IcsRequest {
+interface IcsRequest {
   name: string;
   events: IcsEvent[];
 }
@@ -28,7 +28,7 @@ interface Options {
 }
 
 function eventKey(entry: ExamEntry, term: string, seen: Map<string, number>) {
-  if (entry.own) return `own|${entry.ownId ?? entry.key}`;
+  if (entry.kind === "own") return `own|${entry.ownId}`;
   const base = [term, entry.examType, entry.code, entry.sectionCode, entry.sectionType].join("|");
   const count = (seen.get(base) ?? 0) + 1;
   seen.set(base, count);
@@ -37,13 +37,12 @@ function eventKey(entry: ExamEntry, term: string, seen: Map<string, number>) {
 
 function describe(entry: ExamEntry, draftIds: Set<number>, t: TFunction) {
   const lines: string[] = [];
-  if (!entry.own && entry.sectionCode) {
-    lines.push(`${t("exams.section", { section: entry.sectionCode })} · ${sectionLabel(entry.sectionType, t)}`);
-  }
-  if (entry.contactInstructor) lines.push(t("ics.contact"));
-  else if (needsCheck(entry)) lines.push(t("ics.check"));
-  if (entry.documentIds.some((id) => draftIds.has(id))) lines.push(t("ics.draft"));
-  if (entry.own) lines.push(t("ics.own"));
+  if (entry.kind === "official") {
+    if (entry.sectionCode) lines.push(`${t("exams.section", { section: entry.sectionCode })} · ${sectionLabel(entry.sectionType, t)}`);
+    if (entry.contactInstructor) lines.push(t("ics.contact"));
+    else if (needsCheck(entry)) lines.push(t("ics.check"));
+    if (entry.documentIds.some((id) => draftIds.has(id))) lines.push(t("ics.draft"));
+  } else lines.push(t("ics.own"));
   if (entry.note) lines.push(entry.note);
   return lines.join("\n");
 }

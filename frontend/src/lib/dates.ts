@@ -67,7 +67,3 @@ export function minutes(value: string) {
   const [hours, mins] = value.split(":").map(Number);
   return hours * 60 + mins;
 }
-
-export function timeOfDay(now: Date, lang: Lang) {
-  return new Intl.DateTimeFormat(locales[lang], { hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
-}

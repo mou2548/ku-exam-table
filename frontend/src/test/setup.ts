@@ -17,6 +17,13 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 
+window.scrollTo = () => {};
+
+document.addEventListener("click", (event) => {
+  const link = (event.target as Element).closest?.("a");
+  if (link?.hasAttribute("download") || link?.href.startsWith("blob:")) event.preventDefault();
+});
+
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
 
 if (!HTMLDialogElement.prototype.showModal) {

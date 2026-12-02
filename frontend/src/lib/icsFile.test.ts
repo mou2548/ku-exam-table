@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { exam } from "@/test/factories";
-import { groupExams } from "./exams";
+import { groupExams, type ExamEntry } from "./exams";
 import { buildIcsRequest, fetchIcs, IcsError } from "./icsFile";
 import { ownToEntry } from "./own";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function build(entries = groupExams([exam()]), draftIds = new Set<number>(), lang: "en" | "th" = "en") {
+function build(entries: ExamEntry[] = groupExams([exam()]), draftIds = new Set<number>(), lang: "en" | "th" = "en") {
   return buildIcsRequest(entries, { term: "2569/2", type: "final", lang, draftIds, t: i18n.getFixedT(lang) });
 }
 

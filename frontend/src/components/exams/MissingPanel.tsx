@@ -38,7 +38,7 @@ export function MissingPanel({ items, onAdd }: Props) {
                 {item.needs_check ? (
                   <span className="inline-flex items-center gap-2 text-sm font-semibold text-warn-ink">
                     <TriangleAlert className="size-4 shrink-0" aria-hidden />
-                    {t("missing.verify")}
+                    {t("row.checkNote")}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-2 text-sm text-muted">

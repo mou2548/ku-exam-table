@@ -72,5 +72,3 @@ export function buildExamView({ data, chosen, own, type, today, time, lang }: In
     choices,
   };
 }
-
-export type ExamView = ReturnType<typeof buildExamView>;

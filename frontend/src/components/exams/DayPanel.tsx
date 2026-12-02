@@ -46,8 +46,8 @@ export function DayPanel({ iso, entries, today, overlapKeys, partners, nextKey, 
               overlapNames={(partners.get(entry.key) ?? []).map((other) => courseName(other, lang, other.code))}
               next={entry.key === nextKey}
               past={past}
-              onEdit={entry.ownId ? () => onEditOwn?.(entry.ownId!) : undefined}
-              onDelete={entry.ownId ? () => onDeleteOwn?.(entry.ownId!) : undefined}
+              onEdit={entry.kind === "own" ? () => onEditOwn?.(entry.ownId) : undefined}
+              onDelete={entry.kind === "own" ? () => onDeleteOwn?.(entry.ownId) : undefined}
             />
           ))}
         </ul>

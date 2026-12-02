@@ -1,6 +1,6 @@
 import { clockTime, minutes } from "./dates";
 import { tintFor } from "./course";
-import type { ExamEntry } from "./exams";
+import type { OwnEntry } from "./exams";
 import type { ExamType, MissingItem } from "./types";
 
 const KEY = "own-exams";
@@ -148,9 +148,10 @@ export function saveOwnExams(owner: string, list: OwnExam[]) {
   }
 }
 
-export function ownToEntry(exam: OwnExam): ExamEntry {
+export function ownToEntry(exam: OwnExam): OwnEntry {
   const code = exam.code.trim();
   return {
+    kind: "own",
     key: `own-${exam.id}`,
     courseId: exam.courseId ?? `own-${exam.id}`,
     suffix: exam.suffix ?? null,
@@ -158,19 +159,11 @@ export function ownToEntry(exam: OwnExam): ExamEntry {
     nameEn: exam.title.trim(),
     nameTh: exam.title.trim(),
     examType: exam.examType,
-    sectionCode: "",
-    sectionType: "",
     date: exam.date,
     start: clockTime(exam.start),
     end: clockTime(exam.end),
     rooms: exam.room.trim() ? [exam.room.trim()] : [],
-    deptRun: false,
-    onlineInRoom: false,
-    contactInstructor: false,
-    checkAgain: false,
-    documentIds: [],
     tint: exam.courseId ? tintFor(exam.courseId) : "slate",
-    own: true,
     note: exam.note.trim(),
     ownId: exam.id,
   };

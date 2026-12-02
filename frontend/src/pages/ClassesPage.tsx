@@ -35,7 +35,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
                   <CardHeader className="sticky top-[var(--topbar-h)] z-[5]">
                     <h2 className="flex items-center gap-2.5 text-base font-bold">
                       {day === null ? t("classes.otherDay") : formatDate(referenceDay(day), lang, { weekday: "long" })}
-                      {day === todayDay && <Badge tone="next">{t("classes.today")}</Badge>}
+                      {day === todayDay && <Badge tone="next">{t("calendar.today")}</Badge>}
                     </h2>
                     <span className="text-sm text-muted">{dayEntries.length ? t("classes.class", { count: dayEntries.length }) : ""}</span>
                   </CardHeader>
