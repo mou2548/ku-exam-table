@@ -377,16 +377,13 @@ describe("ExamsPage add exam overlay", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("closes when the backdrop is tapped, unless something has been typed", async () => {
+  it("closes when the backdrop is tapped, even with something typed", async () => {
     const user = userEvent.setup();
     show(one());
     await user.click(screen.getByRole("button", { name: "Add an exam" }));
-    await user.click(screen.getByRole("dialog"));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "Add an exam" }));
     await user.type(screen.getByLabelText(/Course or exam name/), "Q");
     await user.click(screen.getByRole("dialog"));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("shows an earlier day when the saved date is in the past", async () => {

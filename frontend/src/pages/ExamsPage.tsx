@@ -67,7 +67,6 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   );
 
   const [earlierFor, setEarlierFor] = useState<ExamType | null>(null);
-  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     if (!pendingScroll.current) return;
@@ -78,11 +77,6 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   function commit(next: OwnExam[]) {
     setOwn(next);
     saveOwnExams(next);
-  }
-
-  function trackDirty(next: boolean) {
-    setDirty(next);
-    onBusy?.(next);
   }
 
   function saveOwn(draft: OwnExamDraft) {
@@ -106,12 +100,13 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   const showEarlier = !hasUpcomingDays || earlierFor === type;
   const documents = data.documents.filter((document) => document.exam_type === type);
   const selectedHere = selected.filter((document) => document.exam_type === type);
-  const missing = visibleMissing(data.missing, selectedHere).filter((item) => !coversMissing(own, item, data.term));
+  const unscheduled = visibleMissing(data.missing, selected).filter((item) => !coversMissing(own, item, data.term));
+  const missing = unscheduled.filter((item) => item.exam_type === type);
   const draftIds = new Set(selectedHere.filter((document) => document.is_draft).map((document) => document.id));
   const typeLabel = t(`exams.${type}`).toLowerCase();
   const download = { entries: current, term: data.term, type, lang, draftIds };
 
-  const choices: Prefill[] = missing.map((item) => ({
+  const choices: Prefill[] = unscheduled.map((item) => ({
     courseId: item.course_id,
     suffix: item.course_suffix,
     code: courseCode(item.course_id, item.course_suffix),
@@ -224,7 +219,6 @@ export function ExamsPage({ session, today, onBusy }: Props) {
         <Sheet
           title={editing ? t("own.editTitle") : t("own.addTitle")}
           titleId="own-sheet-title"
-          dismissible={!dirty}
           onClosed={() => setForm(null)}
         >
           {(close) => (
@@ -236,7 +230,7 @@ export function ExamsPage({ session, today, onBusy }: Props) {
               monthHint={current[0]?.date ?? today}
               lang={lang}
               defaultType={type}
-              onDirty={trackDirty}
+              onDirty={onBusy}
               onSave={(draft) => {
                 saveOwn(draft);
                 close();

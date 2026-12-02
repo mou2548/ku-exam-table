@@ -212,6 +212,14 @@ describe("TimePicker", () => {
     expect(screen.getByRole("button", { name: /^Starts/ })).toHaveTextContent("10:00");
   });
 
+  it("closes when the student taps outside it", async () => {
+    const onClosed = vi.fn();
+    const user = userEvent.setup();
+    render(<Picker onClosed={onClosed} />);
+    await user.click(screen.getByRole("dialog"));
+    await waitFor(() => expect(onClosed).toHaveBeenCalled());
+  });
+
   it("closes with Done and tells the page", async () => {
     const onClosed = vi.fn();
     const user = userEvent.setup();

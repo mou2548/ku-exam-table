@@ -92,7 +92,7 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
                             )}
                           </span>
                           {entry.rooms.length > 0 && (
-                            <span className="mt-0.5 flex items-center gap-0.5 text-muted">
+                            <span className="mt-0.5 flex items-center gap-0.5 font-normal opacity-80">
                               <MapPin className="size-[11px] shrink-0" strokeWidth={1.75} aria-hidden />
                               <span className="truncate">{entry.rooms.join(" / ")}</span>
                             </span>

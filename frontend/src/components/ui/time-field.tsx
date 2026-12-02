@@ -82,10 +82,10 @@ export function TimePicker({ titleId, active, start, end, onActive, onStart, onE
     </button>
   );
   return (
-    <Sheet title={t("own.timeTitle")} titleId={titleId} dismissible narrow onClosed={onClosed}>
+    <Sheet title={t("own.timeTitle")} titleId={titleId} narrow onClosed={onClosed}>
       {(close) => (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-2 pt-2">
+          <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-2 pt-2">
             <div className="mb-2 flex gap-2.5">
               {tab("start", t("own.start"), start)}
               {tab("end", t("own.end"), end)}

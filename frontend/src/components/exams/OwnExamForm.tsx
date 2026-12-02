@@ -72,18 +72,20 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [options] = useState(choices);
-  const [courseKey, setCourseKey] = useState(() => (initial ? MANUAL : (options.find((choice) => choice.code === selected)?.code ?? MANUAL)));
-  const chosen = options.find((choice) => choice.code === courseKey);
+  const first = initial ? undefined : options.find((choice) => choice.code === selected && choice.examType === defaultType);
+  const [courseKey, setCourseKey] = useState(first?.code ?? MANUAL);
   const [draft, setDraft] = useState<OwnExamDraft>(() => ({
-    examType: initial?.examType ?? chosen?.examType ?? defaultType,
-    title: initial?.title ?? chosen?.title ?? "",
-    code: initial?.code ?? chosen?.code ?? "",
+    examType: initial?.examType ?? defaultType,
+    title: initial?.title ?? first?.title ?? "",
+    code: initial?.code ?? first?.code ?? "",
     date: initial?.date ?? "",
     start: initial?.start ?? "",
     end: initial?.end ?? "",
     room: initial?.room ?? "",
     note: initial?.note ?? "",
   }));
+  const typeOptions = options.filter((choice) => choice.examType === draft.examType);
+  const chosen = typeOptions.find((choice) => choice.code === courseKey);
   const linked = initial?.courseId
     ? { courseId: initial.courseId, suffix: initial.suffix ?? null, code: initial.code, title: initial.title }
     : chosen;
@@ -113,12 +115,18 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
 
   function pickCourse(key: string) {
     setCourseKey(key);
-    const next = options.find((choice) => choice.code === key);
+    const next = typeOptions.find((choice) => choice.code === key);
+    setDraft((current) => ({ ...current, title: next?.title ?? "", code: next?.code ?? "" }));
+  }
+
+  function pickType(examType: ExamType) {
+    if (examType === draft.examType) return;
+    setCourseKey(MANUAL);
     setDraft((current) => ({
       ...current,
-      examType: next?.examType ?? defaultType,
-      title: next?.title ?? "",
-      code: next?.code ?? "",
+      examType,
+      title: chosen ? "" : current.title,
+      code: chosen ? "" : current.code,
     }));
   }
 
@@ -181,17 +189,36 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
     });
   }
 
-  const choosing = !initial && options.length > 0;
+  const choosing = !initial && typeOptions.length > 0;
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} onKeyDown={keys} className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-2">
+    <form ref={formRef} noValidate onSubmit={submit} onKeyDown={keys} className="flex min-h-0 flex-auto flex-col">
+      <div className="max-h-[calc(92dvh-9.5rem)] min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-4 pt-2">
         <div className="grid gap-3.5">
           {initial?.courseId && linked && (
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <CourseChip code={linked.code} tint={tintFor(linked.courseId)} />
               <span className="font-semibold">{linked.title}</span>
             </div>
+          )}
+          {!initial?.courseId && (
+            <fieldset className="m-0 border-0 p-0">
+              <legend className="mb-1 text-sm font-semibold">{t("own.type")}</legend>
+              <div className="flex gap-6">
+                {EXAM_TYPES.map((type) => (
+                  <label key={type} className="inline-flex min-h-11 items-center gap-2">
+                    <input
+                      type="radio"
+                      name="examType"
+                      className="size-5"
+                      checked={draft.examType === type}
+                      onChange={() => pickType(type)}
+                    />
+                    {t(`exams.${type}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           )}
           {choosing && (
             <Field id={id("course")} label={t("own.course")}>
@@ -203,7 +230,7 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
                   className="min-h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-field-line bg-surface py-2 pl-3 pr-11 font-medium text-ink hover:bg-surface-2"
                 >
                   <option value={MANUAL}>{t("own.anotherExam")}</option>
-                  {options.map((choice) => (
+                  {typeOptions.map((choice) => (
                     <option key={choice.code} value={choice.code}>
                       {choice.code} · {choice.title}
                     </option>
@@ -215,23 +242,6 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
           )}
           {!linked && (
             <>
-              <fieldset className="m-0 border-0 p-0">
-                <legend className="mb-1 text-sm font-semibold">{t("own.type")}</legend>
-                <div className="flex gap-6">
-                  {EXAM_TYPES.map((type) => (
-                    <label key={type} className="inline-flex min-h-11 items-center gap-2">
-                      <input
-                        type="radio"
-                        name="examType"
-                        className="size-5"
-                        checked={draft.examType === type}
-                        onChange={() => setDraft((current) => ({ ...current, examType: type }))}
-                      />
-                      {t(`exams.${type}`)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
               <Field id={id("title")} label={t("own.title")} error={message("title")}>
                 <input
                   id={id("title")}

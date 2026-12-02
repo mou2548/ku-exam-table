@@ -8,13 +8,12 @@ const CLOSE_FALLBACK_MS = 380;
 interface Props {
   title: string;
   titleId: string;
-  dismissible: boolean;
   narrow?: boolean;
   onClosed: () => void;
   children: (close: () => void) => ReactNode;
 }
 
-export function Sheet({ title, titleId, dismissible, narrow, onClosed, children }: Props) {
+export function Sheet({ title, titleId, narrow, onClosed, children }: Props) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [closing, setClosing] = useState(false);
@@ -44,6 +43,16 @@ export function Sheet({ title, titleId, dismissible, narrow, onClosed, children 
   const close = useCallback(() => setClosing(true), []);
 
   useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const tapOutside = (event: MouseEvent) => {
+      if (event.target === element) close();
+    };
+    element.addEventListener("click", tapOutside);
+    return () => element.removeEventListener("click", tapOutside);
+  }, [close]);
+
+  useEffect(() => {
     if (!closing) return;
     const timer = setTimeout(finish, CLOSE_FALLBACK_MS);
     return () => clearTimeout(timer);
@@ -57,9 +66,6 @@ export function Sheet({ title, titleId, dismissible, narrow, onClosed, children 
       onCancel={(event) => {
         event.preventDefault();
         close();
-      }}
-      onClick={(event) => {
-        if (event.target === dialog.current && dismissible) close();
       }}
       onAnimationEnd={(event) => {
         if (closing && event.target === dialog.current) finish();
