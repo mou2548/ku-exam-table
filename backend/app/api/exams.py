@@ -1,8 +1,9 @@
+import time as clock
 from datetime import date, datetime, time
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -12,6 +13,7 @@ from app.api.deps import get_http_client, get_session
 from app.api.student import Credentials, load_student
 from app.config import Settings, get_settings
 from app.core.matching import match_exams
+from app.core.tokens import issue, owner_code
 from app.db.queries import latest_ids, published_documents, rows_of_documents
 
 router = APIRouter(prefix="/api")
@@ -65,6 +67,7 @@ class ExamsResponse(BaseModel):
     missing: list[MissingItem]
     documents: list[DocumentItem]
     classes: list[ClassItem]
+    token: str
 
 
 def course_fields(entry):
@@ -126,18 +129,22 @@ async def exams(
     client: Annotated[httpx.AsyncClient, Depends(get_http_client)],
     session: Annotated[Session, Depends(get_session)],
 ):
+    if not settings.own_exams_ready:
+        raise HTTPException(status_code=503, detail="login_disabled")
     student, entries = await load_student(client, settings, body)
     term = f"{settings.academic_year}/{settings.semester}"
     found, missing, documents = await run_in_threadpool(
         build_exams, session, entries, student.student_code, term, student.campus_code
     )
     newest = latest_ids(documents)
+    owner = owner_code(student.student_code, settings.owner_pepper.get_secret_value())
     return ExamsResponse(
         student_code=student.student_code,
         term=term,
         exams=found,
         missing=missing,
         classes=[class_item(entry) for entry in entries],
+        token=issue(owner, settings.token_secret.get_secret_value(), clock.time()),
         documents=[
             DocumentItem(
                 id=document.id,

@@ -1,3 +1,5 @@
+import time as clock
+from dataclasses import replace
 from datetime import date, time
 from itertools import count
 
@@ -13,6 +15,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_http_client, get_session
 from app.config import Settings, get_settings
+from app.core.tokens import owner_code, verify
 from app.db.base import Base
 from app.db.models import Document, ExamRow
 from app.main import app
@@ -67,6 +70,8 @@ def make_settings(login_enabled=True):
         myku_login_url="https://myku.test/login",
         academic_year=2569,
         semester=1,
+        token_secret=SecretStr("test-token-secret"),
+        owner_pepper=SecretStr("test-owner-pepper"),
     )
 
 
@@ -437,3 +442,19 @@ def test_classes_are_returned_even_when_no_exam_schedule_is_published(api):
 def test_a_student_without_classes_gets_an_empty_list(api, database):
     database([make_row()])
     assert post(api([])).json()["classes"] == []
+
+
+def test_the_response_carries_a_token_for_this_student(api, database):
+    token = post(api([class_item("01419211-67")])).json()["token"]
+    expected = owner_code(STUDENT_CODE, "test-owner-pepper")
+    assert verify(token, "test-token-secret", clock.time()) == expected
+
+
+@pytest.mark.parametrize("missing", ["token_secret", "owner_pepper"])
+def test_a_missing_own_exam_secret_is_503(api, missing):
+    client = api()
+    settings = make_settings()
+    app.dependency_overrides[get_settings] = lambda: replace(settings, **{missing: SecretStr("")})
+    response = post(client)
+    assert response.status_code == 503
+    assert response.json() == {"detail": "login_disabled"}

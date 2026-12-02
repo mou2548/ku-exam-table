@@ -1,20 +1,14 @@
-import unicodedata
 from datetime import UTC, date, datetime, time
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.api.text import has_visible_text
 from app.core.ics import Event, build_calendar
 
 router = APIRouter(prefix="/api")
 
 MAX_EVENTS = 200
-
-
-def has_visible_text(value: str) -> bool:
-    return any(
-        not char.isspace() and not unicodedata.category(char).startswith("C") for char in value
-    )
 
 
 class IcsEvent(BaseModel):

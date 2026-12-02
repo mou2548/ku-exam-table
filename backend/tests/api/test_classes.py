@@ -58,6 +58,8 @@ def make_settings(login_enabled=True):
         myku_login_url="https://myku.test/login",
         academic_year=2569,
         semester=2,
+        token_secret=SecretStr("test-token-secret"),
+        owner_pepper=SecretStr("test-owner-pepper"),
     )
 
 

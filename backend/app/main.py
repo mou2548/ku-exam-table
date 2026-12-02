@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.api.classes import router as classes_router
 from app.api.exams import router as exams_router
 from app.api.ics import router as ics_router
+from app.api.own import router as own_router
 from app.db.session import make_engine
 
 
@@ -32,6 +33,7 @@ app = FastAPI(
 app.include_router(classes_router)
 app.include_router(exams_router)
 app.include_router(ics_router)
+app.include_router(own_router)
 
 
 @app.exception_handler(RequestValidationError)

@@ -61,3 +61,29 @@ class ExamRow(Base):
     contact_instructor: Mapped[bool]
     page: Mapped[int]
     problem: Mapped[str | None] = mapped_column(Text)
+
+
+class OwnExam(Base):
+    __tablename__ = "own_exams"
+    __table_args__ = (
+        CheckConstraint("exam_type IN ('midterm', 'final')", name="own_exam_type_known"),
+        Index("ix_own_exams_owner_term", "owner", "term"),
+    )
+
+    owner: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    term: Mapped[str] = mapped_column(String(8))
+    exam_type: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(String(80))
+    code: Mapped[str] = mapped_column(String(20))
+    exam_date: Mapped[date]
+    start_time: Mapped[time]
+    end_time: Mapped[time]
+    room: Mapped[str] = mapped_column(String(40))
+    note: Mapped[str] = mapped_column(String(200))
+    course_id: Mapped[str | None] = mapped_column(String(8))
+    course_suffix: Mapped[str | None] = mapped_column(String(4))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
