@@ -12,6 +12,7 @@ import { TermToggle } from "@/components/exams/TermToggle";
 import { Footer } from "@/components/Footer";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
+import { Collapse } from "@/components/ui/collapse";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
 import { defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
@@ -126,7 +127,6 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   const earlierDays = days.filter((iso) => iso < today);
   const hasUpcomingDays = earlierDays.length < days.length;
   const showEarlier = !hasUpcomingDays || earlierFor === type;
-  const shownDays = days.filter((iso) => showEarlier || iso >= today);
   const documents = data.documents.filter((document) => document.exam_type === type);
   const selectedHere = selected.filter((document) => document.exam_type === type);
   const missing = visibleMissing(data.missing, selectedHere).filter((item) => !coversMissing(own, item, data.term));
@@ -159,11 +159,26 @@ export function ExamsPage({ session, today, onBusy }: Props) {
     />
   );
 
+  const renderDay = (iso: string) => (
+    <DayPanel
+      key={iso}
+      iso={iso}
+      entries={current.filter((entry) => entry.date === iso)}
+      lang={lang}
+      today={today}
+      overlapKeys={overlaps.keys}
+      partners={partners}
+      nextKey={next?.key}
+      onEditOwn={(id) => openForm({ id })}
+      onDeleteOwn={(id) => commit(own.filter((item) => item.id !== id))}
+    />
+  );
+
   const [year, semester] = data.term.split("/");
 
   return (
     <>
-      <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-5 md:pb-10">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5">
         <div className="mb-3.5 flex items-end justify-between gap-4">
           <div>
             <h1 className="text-[26px] font-bold leading-tight tracking-tight">{t("exams.title")}</h1>
@@ -242,21 +257,8 @@ export function ExamsPage({ session, today, onBusy }: Props) {
                 {showEarlier ? t("exams.hideEarlier") : t("exams.showEarlier", { count: earlierDays.length })}
               </Button>
             )}
-            {shownDays.map((iso) => (
-              <DayPanel
-                key={iso}
-                iso={iso}
-                entries={current.filter((entry) => entry.date === iso)}
-                lang={lang}
-                today={today}
-                overlapKeys={overlaps.keys}
-                partners={partners}
-                nextKey={next?.key}
-                draftDocumentIds={draftIds}
-                onEditOwn={(id) => openForm({ id })}
-                onDeleteOwn={(id) => commit(own.filter((item) => item.id !== id))}
-              />
-            ))}
+            {earlierDays.length > 0 && <Collapse open={showEarlier}>{earlierDays.map(renderDay)}</Collapse>}
+            {days.filter((iso) => iso >= today).map(renderDay)}
             <MissingPanel items={missing} lang={lang} onAdd={addForCourse} openCode={inPlace ? courseCode(form!.prefill!.courseId, form!.prefill!.suffix) : undefined} form={inPlace ? formNode : undefined} />
           </div>
         </div>

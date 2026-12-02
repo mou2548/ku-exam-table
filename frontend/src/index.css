@@ -15,6 +15,7 @@
   --color-field-line: var(--field-line);
   --color-ink: var(--text);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-text: var(--accent-text);
@@ -37,6 +38,7 @@
   --field-line: #85847b;
   --text: #17140c;
   --muted: #55524a;
+  --faint: #6b685e;
   --accent: #fbc02d;
   --accent-ink: #1a1400;
   --accent-text: #6b4e00;
@@ -77,6 +79,7 @@
   --field-line: #7a7258;
   --text: #f6f1e2;
   --muted: #b8b098;
+  --faint: #8f8873;
   --accent: #ffd23f;
   --accent-ink: #1a1400;
   --accent-text: #ffd23f;
@@ -114,6 +117,7 @@
   --field-line: #7a7258;
     --text: #f6f1e2;
     --muted: #b8b098;
+    --faint: #8f8873;
     --accent: #ffd23f;
     --accent-ink: #1a1400;
     --accent-text: #ffd23f;
@@ -171,6 +175,19 @@ html {
 
 .slide {
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease;
+}
+
+.collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 480ms cubic-bezier(0.32, 0.72, 0, 1), opacity 360ms ease 60ms;
 }
 
 .press {

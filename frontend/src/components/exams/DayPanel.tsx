@@ -14,12 +14,11 @@ interface Props {
   overlapKeys: Set<string>;
   partners: Map<string, ExamEntry[]>;
   nextKey: string | undefined;
-  draftDocumentIds: Set<number>;
   onEditOwn?: (id: string) => void;
   onDeleteOwn?: (id: string) => void;
 }
 
-export function DayPanel({ iso, entries, lang, today, overlapKeys, partners, nextKey, draftDocumentIds, onEditOwn, onDeleteOwn }: Props) {
+export function DayPanel({ iso, entries, lang, today, overlapKeys, partners, nextKey, onEditOwn, onDeleteOwn }: Props) {
   const { t } = useTranslation();
   const past = iso < today;
   return (
@@ -46,7 +45,6 @@ export function DayPanel({ iso, entries, lang, today, overlapKeys, partners, nex
             overlapping={overlapKeys.has(entry.key)}
             overlapNames={(partners.get(entry.key) ?? []).map((other) => courseName(other, lang, other.code))}
             next={entry.key === nextKey}
-            draft={entry.documentIds.some((id) => draftDocumentIds.has(id))}
             past={past}
             onEdit={entry.ownId ? () => onEditOwn?.(entry.ownId!) : undefined}
             onDelete={entry.ownId ? () => onDeleteOwn?.(entry.ownId!) : undefined}

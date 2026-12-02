@@ -14,7 +14,6 @@ interface Props {
   overlapping: boolean;
   overlapNames: string[];
   next: boolean;
-  draft: boolean;
   past: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -43,11 +42,11 @@ function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () =
   );
 }
 
-export function ExamRow({ entry, lang, overlapping, overlapNames, next, draft, past, onEdit, onDelete }: Props) {
+export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, onEdit, onDelete }: Props) {
   const { t } = useTranslation();
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
-  const note = twoRooms ? t("row.twoRoomsNote") : entry.checkAgain ? t("row.checkNote") : null;
+  const warning = twoRooms ? t("row.twoRoomsNote") : entry.checkAgain ? t("row.checkNote") : null;
   const sectionType = entry.sectionType.toLowerCase().startsWith("lab") ? t("exams.laboratory") : t("exams.lecture");
 
   return (
@@ -70,6 +69,11 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, draft, p
           <span className={cn("inline-flex items-center gap-1.5 text-xl font-bold tracking-tight tabular-nums", past && "font-semibold")}>
             <MapPin className="size-[18px] shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
             {entry.rooms.join(" / ")}
+          </span>
+        ) : entry.contactInstructor ? (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-warn-ink">
+            <Info className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            {t("row.contact")}
           </span>
         ) : (
           <span className="font-medium text-muted">{t("row.noRoom")}</span>
@@ -99,24 +103,6 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, draft, p
                   : t("row.overlap")}
             </Badge>
           )}
-          {entry.checkAgain && !twoRooms && (
-            <Badge tone="warn" className={cn(check && "bg-surface")}>
-              <TriangleAlert {...ICON} aria-hidden />
-              {t("row.check")}
-            </Badge>
-          )}
-          {twoRooms && (
-            <Badge tone="warn" className="bg-surface">
-              <TriangleAlert {...ICON} aria-hidden />
-              {t("row.twoRooms")}
-            </Badge>
-          )}
-          {entry.contactInstructor && (
-            <Badge tone="warn" className="bg-surface">
-              <Info {...ICON} aria-hidden />
-              {t("row.contact")}
-            </Badge>
-          )}
           {entry.deptRun && (
             <Badge tone="neutral">
               <Info {...ICON} aria-hidden />
@@ -129,10 +115,14 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, draft, p
               {t("row.online")}
             </Badge>
           )}
-          {draft && <Badge tone="neutral">{t("row.pdfDraft")}</Badge>}
           {entry.own && <Badge tone="neutral">{t("own.badge")}</Badge>}
         </div>
-        {note && <p className="text-sm font-medium text-warn-ink">{note}</p>}
+        {warning && (
+          <p className="flex items-start gap-2 text-sm font-medium text-warn-ink">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            {warning}
+          </p>
+        )}
         {entry.own && <OwnActions onEdit={onEdit} onDelete={onDelete} />}
       </div>
     </li>

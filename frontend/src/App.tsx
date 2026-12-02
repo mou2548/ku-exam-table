@@ -87,12 +87,12 @@ export default function App() {
   const error: ApiErrorKind | null = login.error ? (login.error instanceof ApiError ? login.error.kind : "unknown") : null;
 
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       {import.meta.env.VITE_DEMO && <p className="bg-surface-2 px-4 py-1 text-center text-[13px] text-muted">{t("demo")}</p>}
       <TopBar onHome={home} onLogout={session ? logout : undefined} tab={session ? tab : undefined} onTab={changeTab} />
       {session ? (
         <>
-          <div key={`${tab}-${homeKey}`} className="rise">
+          <div key={`${tab}-${homeKey}`} className="rise flex flex-1 flex-col">
             {tab === "exams" ? (
               <ExamsPage session={session} today={currentDay()} onBusy={setBusy} />
             ) : (
@@ -113,6 +113,6 @@ export default function App() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

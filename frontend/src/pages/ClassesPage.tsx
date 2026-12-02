@@ -17,7 +17,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
 
   return (
     <>
-      <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-5 md:pb-10">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5">
         <div className="mb-3.5">
           <h1 className="text-[26px] font-bold leading-tight tracking-tight">{t("classes.title")}</h1>
           <p className="mt-0.5 text-muted">
@@ -54,7 +54,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
           ))}
         </div>
       </main>
-      <Footer withSource={false} wide />
+      <Footer withSource={false} />
     </>
   );
 }

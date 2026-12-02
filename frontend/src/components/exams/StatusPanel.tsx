@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronsUpDown, CircleAlert, CircleCheck, History, Info, TriangleAlert, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Collapse } from "@/components/ui/collapse";
 import { cn } from "@/lib/cn";
 import { dayMonth, shortDate, type Lang } from "@/lib/dates";
 import { needsCheck, type ExamEntry, type Overlaps } from "@/lib/exams";
@@ -33,12 +34,24 @@ const LINE_ICON: Record<Tone, string> = {
   ok: "text-muted",
 };
 
-function Chip({ tone, icon: Icon, children }: { tone: Tone; icon: LucideIcon; children: ReactNode }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-[3px] pl-2 pr-2.5 text-[13px] font-semibold leading-[1.45]", CHIP[tone])}>
+function Chip({ tone, icon: Icon, href, children }: { tone: Tone; icon: LucideIcon; href?: string; children: ReactNode }) {
+  const className = cn(
+    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-[3px] pl-2 pr-2.5 text-[13px] font-semibold leading-[1.45]",
+    CHIP[tone],
+    href && "press no-underline hover:brightness-95",
+  );
+  const content = (
+    <>
       <Icon className="size-[15px]" strokeWidth={1.75} aria-hidden />
       {children}
-    </span>
+    </>
+  );
+  return href ? (
+    <a href={href} className={className}>
+      {content}
+    </a>
+  ) : (
+    <span className={className}>{content}</span>
   );
 }
 
@@ -122,35 +135,38 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
   const checkCount = entries.filter(needsCheck).length;
   const verifyCount = missing.filter((item) => item.needs_check).length;
   const clean = !drafts.length && !older.length && !overlaps.pairs.length && !checkCount && !missing.length;
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
+  const firstOverlap = overlaps.pairs[0]?.[0].date;
+  const firstCheck = entries.find(needsCheck)?.date;
 
   return (
-    <details className="group mb-3.5 rounded-xl border border-line bg-surface shadow-card">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5">
-        <span className="flex flex-1 flex-wrap gap-1.5">
-          <span className="sr-only">{t("status.label")}:</span>
-          {drafts.length > 0 && (
-            <Chip tone="warn" icon={TriangleAlert}>
-              {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
-            </Chip>
-          )}
-          {older.length > 0 && (
-            <Chip tone="warn" icon={History}>
-              {t("status.older", { who: older.map((document) => publisher(document.publisher)).join(", ") })}
-            </Chip>
-          )}
+    <section className="mb-3.5 rounded-xl border border-line bg-surface shadow-card">
+      <div className="flex items-start gap-2 py-1.5 pl-3 pr-1.5">
+        <div className="flex flex-1 flex-wrap items-center gap-1.5 py-2" role="group" aria-label={t("status.label")}>
           {overlaps.pairs.length > 0 && (
-            <Chip tone="clash" icon={CircleAlert}>
+            <Chip tone="clash" icon={CircleAlert} href={firstOverlap ? `#day-${firstOverlap}` : undefined}>
               {t("status.overlap", { count: overlaps.pairs.length })}
             </Chip>
           )}
           {checkCount > 0 && (
-            <Chip tone="warn" icon={TriangleAlert}>
+            <Chip tone="warn" icon={TriangleAlert} href={firstCheck ? `#day-${firstCheck}` : undefined}>
               {t("status.check", { count: checkCount })}
             </Chip>
           )}
           {missing.length > 0 && (
-            <Chip tone={verifyCount ? "warn" : "info"} icon={verifyCount ? TriangleAlert : Info}>
+            <Chip tone={verifyCount ? "warn" : "info"} icon={verifyCount ? TriangleAlert : Info} href="#missing">
               {t("status.missing", { count: missing.length })}
+            </Chip>
+          )}
+          {drafts.length > 0 && (
+            <Chip tone="info" icon={TriangleAlert}>
+              {t("status.draft", { who: drafts.map((document) => publisher(document.publisher)).join(", ") })}
+            </Chip>
+          )}
+          {older.length > 0 && (
+            <Chip tone="info" icon={History}>
+              {t("status.older", { who: older.map((document) => publisher(document.publisher)).join(", ") })}
             </Chip>
           )}
           {clean && (
@@ -158,9 +174,19 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
               {t("status.allClear")}
             </Chip>
           )}
-        </span>
-        <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" strokeWidth={1.75} aria-hidden />
-      </summary>
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          onClick={() => setOpen((now) => !now)}
+          className="press flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink"
+        >
+          {t("status.details")}
+          <ChevronDown className={cn("size-5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]", open && "rotate-180")} strokeWidth={1.75} aria-hidden />
+        </button>
+      </div>
+      <Collapse open={open} id={detailsId}>
       <div className="flex flex-col border-t border-line px-3.5 pb-3.5 pt-1.5">
         {drafts.map((document) => (
           <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
@@ -232,6 +258,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
           </div>
         )}
       </div>
-    </details>
+      </Collapse>
+    </section>
   );
 }

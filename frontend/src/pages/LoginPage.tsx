@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import { Collapse } from "@/components/ui/collapse";
 import type { ApiErrorKind } from "@/lib/api";
 
 interface Props {
@@ -21,6 +22,7 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
   const [username, setUsername] = useState(initialUsername);
   const [password, setPassword] = useState("");
   const [reveal, setReveal] = useState(false);
+  const [showStores, setShowStores] = useState(false);
   const passwordField = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
 
   return (
     <>
-      <main className="mx-auto flex w-full max-w-[380px] flex-col gap-4 px-4 pb-6 pt-10 md:pt-20">
+      <main className="mx-auto flex w-full max-w-[380px] flex-1 flex-col gap-4 px-4 pb-6 pt-10 md:pt-20">
         {expired && (
           <div role="alert" className="flex items-start gap-3 rounded-xl border border-clash-line bg-clash-bg px-3.5 py-3 text-clash-ink">
             <CircleAlert className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -103,18 +105,24 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? t("login.submitting") : t("login.submit")}
           </Button>
-          <details className="mt-3 text-sm">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-center text-muted underline underline-offset-[3px] hover:text-ink">
-              {t("login.storesTitle")}
-            </summary>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-1 text-muted">
+          <button
+            type="button"
+            aria-expanded={showStores}
+            aria-controls="stores"
+            onClick={() => setShowStores((now) => !now)}
+            className="press mt-3 flex min-h-11 w-full items-center justify-center rounded-lg text-sm text-muted underline underline-offset-[3px] hover:text-ink"
+          >
+            {t("login.storesTitle")}
+          </button>
+          <Collapse open={showStores} id="stores">
+            <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-1 text-sm text-muted">
               <li>{t("login.stores.server")}</li>
               <li>{t("login.stores.browser")}</li>
             </ul>
-          </details>
+          </Collapse>
         </form>
       </main>
-      <Footer withSource={false} />
+      <Footer withSource={false} navPad={false} />
     </>
   );
 }

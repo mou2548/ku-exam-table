@@ -1,5 +1,5 @@
 {
-  "brand": "Exam Schedule",
+  "brand": "KU Exam Table",
   "language": "Language",
   "theme": {
     "toDark": "Switch to dark mode",
@@ -62,6 +62,7 @@
   },
   "status": {
     "label": "Status of your schedule",
+    "details": "Details",
     "draft": "Draft: {{who}}",
     "overlap_one": "{{count}} overlap",
     "overlap_other": "{{count}} overlaps",
@@ -95,11 +96,8 @@
     "eng": "Engineering"
   },
   "row": {
-    "pdfDraft": "Draft PDF",
     "overlap": "Overlaps another exam",
-    "check": "Check this exam",
     "checkNote": "Could not confirm. Please check with your instructor.",
-    "twoRooms": "Two rooms listed",
     "twoRoomsNote": "Two rooms are listed for this exam. Please check with your instructor which one is yours.",
     "contact": "Contact the instructor",
     "deptRun": "Held by the department",
@@ -122,7 +120,9 @@
   },
   "footer": {
     "source": "Dates come from the exam PDFs. If something looks wrong, ask your instructor.",
-    "disclaimer": "Independent student project, not affiliated with Kasetsart University."
+    "disclaimer": "Independent student project, not affiliated with Kasetsart University.",
+    "made": "Made with love by Patiphat",
+    "contact": "Contact"
   },
   "demo": "Demo mode: sample data, nothing is sent to a server.",
   "nav": {

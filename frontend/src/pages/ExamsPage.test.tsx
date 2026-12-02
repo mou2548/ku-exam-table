@@ -8,6 +8,10 @@ import { ExamsPage } from "./ExamsPage";
 
 const NOW = Date.parse("2027-03-16T10:00:00Z");
 
+async function openDetails() {
+  await userEvent.click(screen.getByRole("button", { name: "Details" }));
+}
+
 function show(data = response(), today = "2027-03-16", now = NOW) {
   const session = saveSession(data, now);
   return render(<ExamsPage session={session} today={today} />);
@@ -66,13 +70,12 @@ describe("ExamsPage", () => {
       }),
     );
     expect(screen.getAllByText("LH 4 - 1002 / LH 4 - 505").length).toBeGreaterThan(0);
-    expect(screen.getByText("Two rooms listed")).toBeInTheDocument();
+    expect(screen.getByText(/Two rooms are listed/)).toBeInTheDocument();
     expect(within(document.getElementById("day-2027-03-17")!).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("flags an exam the schedule could not verify", () => {
     show(response({ exams: [exam({ check_again: true })] }));
-    expect(screen.getByText("Check this exam")).toBeInTheDocument();
     expect(screen.getByText(/Could not confirm/)).toBeInTheDocument();
   });
 
@@ -82,15 +85,15 @@ describe("ExamsPage", () => {
     expect(screen.getByText("Held by the department")).toBeInTheDocument();
   });
 
-  it("tags rows from a draft PDF and says which PDF is the draft", () => {
+  it("says once which PDF is a draft, not on every row", () => {
     show(response({ documents: [doc({ is_draft: true })] }));
-    expect(screen.getByText("Draft PDF")).toBeInTheDocument();
-    expect(screen.getByText("Draft: Registrar")).toBeInTheDocument();
+    expect(screen.getAllByText("Draft: Registrar")).toHaveLength(1);
+    expect(screen.queryByText("Draft PDF")).not.toBeInTheDocument();
   });
 
-  it("does not tag rows from a published PDF", () => {
+  it("says all clear for a published PDF with nothing to check", () => {
     show();
-    expect(screen.queryByText("Draft PDF")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Draft/)).not.toBeInTheDocument();
     expect(screen.getByText("All clear")).toBeInTheDocument();
   });
 
@@ -261,7 +264,7 @@ describe("ExamsPage", () => {
       saveOwnExams([mine]);
       show();
       const day = document.getElementById("day-2027-03-20")!;
-      expect(within(day).queryByText("Check this exam")).not.toBeInTheDocument();
+      expect(within(day).queryByText(/Could not confirm/)).not.toBeInTheDocument();
     });
   });
 });
@@ -301,7 +304,7 @@ describe("ExamsPage list", () => {
     await user.click(screen.getByRole("button", { name: "Show 1 earlier day" }));
     expect(document.getElementById("day-2027-03-15")).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Hide earlier days" }));
-    expect(document.getElementById("day-2027-03-15")).toBeNull();
+    await waitFor(() => expect(document.getElementById("day-2027-03-15")).toBeNull());
   });
 
   it("shows every day when the whole exam period is over", () => {
@@ -379,6 +382,7 @@ describe("ExamsPage versions", () => {
 
   it("lets the student switch to an older version and says it is older", async () => {
     show(versions());
+    await openDetails();
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
     expect(screen.getAllByText("OLD 1").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("NEW 2")).toHaveLength(0);
@@ -387,6 +391,7 @@ describe("ExamsPage versions", () => {
 
   it("goes back to the newest version and clears the notice", async () => {
     show(versions());
+    await openDetails();
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "2");
     expect(screen.getAllByText("NEW 2").length).toBeGreaterThan(0);
@@ -405,6 +410,7 @@ describe("ExamsPage versions", () => {
       }),
     );
     expect(screen.queryByText("Only in the new one")).not.toBeInTheDocument();
+    await openDetails();
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
     expect(screen.getByText("Only in the new one")).toBeInTheDocument();
   });
@@ -421,6 +427,7 @@ describe("ExamsPage versions", () => {
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
     show(versions());
+    await openDetails();
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
     await userEvent.click(screen.getAllByRole("button", { name: "Add to calendar (.ics)" })[0]);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

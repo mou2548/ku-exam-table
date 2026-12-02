@@ -266,7 +266,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.type(screen.getByLabelText("Nontri username"), "b6810200000");
-    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    await user.click(screen.getByRole("link", { name: "KU Exam Table" }));
     expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
     expect(screen.getByLabelText("Nontri username")).toHaveValue("b6810200000");
   });
@@ -277,11 +277,11 @@ describe("App", () => {
     renderApp();
     await user.click(screen.getAllByRole("button", { name: "Classes" })[0]);
     expect(screen.getByRole("heading", { name: "Class schedule" })).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    await user.click(screen.getByRole("link", { name: "KU Exam Table" }));
     expect(screen.getByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add your own exam" }));
     expect(screen.getByRole("form", { name: "Add your own exam" })).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    await user.click(screen.getByRole("link", { name: "KU Exam Table" }));
     expect(screen.queryByRole("form", { name: "Add your own exam" })).not.toBeInTheDocument();
   });
 
@@ -289,7 +289,7 @@ describe("App", () => {
     saveSession(response());
     const user = userEvent.setup();
     renderApp();
-    await user.click(screen.getByRole("link", { name: "Exam Schedule" }));
+    await user.click(screen.getByRole("link", { name: "KU Exam Table" }));
     expect(localStorage.getItem("exam-session")).not.toBeNull();
   });
 });
