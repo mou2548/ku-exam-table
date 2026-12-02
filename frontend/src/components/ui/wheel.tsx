@@ -29,7 +29,7 @@ export function Wheel({ items, value, onChange, label, className }: Props) {
   const quiet = useRef(false);
   const settleTimer = useRef(0);
   const skipClick = useRef(false);
-  const drag = useRef<{ y: number; top: number; moved: boolean; samples: { time: number; y: number }[] } | null>(null);
+  const drag = useRef<{ id: number; y: number; top: number; moved: boolean; samples: { time: number; y: number }[] } | null>(null);
 
   useEffect(() => {
     latest.current = { index, items, onChange };
@@ -126,8 +126,7 @@ export function Wheel({ items, value, onChange, label, className }: Props) {
     cancelAnimationFrame(frame.current);
     quiet.current = false;
     el.style.scrollSnapType = "none";
-    el.setPointerCapture?.(event.pointerId);
-    drag.current = { y: event.clientY, top: el.scrollTop, moved: false, samples: [] };
+    drag.current = { id: event.pointerId, y: event.clientY, top: el.scrollTop, moved: false, samples: [] };
   }
 
   function pointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -135,7 +134,10 @@ export function Wheel({ items, value, onChange, label, className }: Props) {
     const current = drag.current;
     if (!el || !current) return;
     const distance = event.clientY - current.y;
-    if (!current.moved && Math.abs(distance) > 3) current.moved = true;
+    if (!current.moved && Math.abs(distance) > 3) {
+      current.moved = true;
+      el.setPointerCapture?.(current.id);
+    }
     if (!current.moved) return;
     el.scrollTop = current.top - distance;
     const now = performance.now();

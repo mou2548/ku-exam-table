@@ -1,10 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { DateButton, DatePanel } from "./date-field";
-import { TimeButton, TimeWheel } from "./time-field";
+import { TimeButton, TimePicker, TimeWheel } from "./time-field";
 
 function Dates({ initial = "", lang = "en" as "en" | "th" }) {
   const [value, setValue] = useState(initial);
@@ -31,26 +31,23 @@ function Dates({ initial = "", lang = "en" as "en" | "th" }) {
   );
 }
 
-function Times({ initial = "", onDone = () => {} }) {
+function Times({ initial = "" }) {
   const [value, setValue] = useState(initial);
-  const [open, setOpen] = useState(false);
   return (
     <>
       <label htmlFor="t">Time</label>
-      <TimeButton id="t" name="start" value={value} open={open} controls="panel" onToggle={() => setOpen((now) => !now)} />
-      {open && (
-        <TimeWheel
-          value={value || "09:00"}
-          onChange={setValue}
-          onDone={() => {
-            setOpen(false);
-            onDone();
-          }}
-        />
-      )}
+      <TimeButton id="t" name="start" value={value} open={false} controls="panel" onToggle={() => {}} />
+      <TimeWheel value={value || "09:00"} onChange={setValue} />
       <output data-testid="value">{value}</output>
     </>
   );
+}
+
+function Picker({ onClosed = () => {} }) {
+  const [start, setStart] = useState("09:00");
+  const [end, setEnd] = useState("11:00");
+  const [active, setActive] = useState<"start" | "end">("start");
+  return <TimePicker titleId="t" active={active} start={start} end={end} onActive={setActive} onStart={setStart} onEnd={setEnd} onClosed={onClosed} />;
 }
 
 describe("DateButton and DatePanel", () => {
@@ -144,7 +141,6 @@ describe("TimeButton and TimeWheel", () => {
   it("picks an hour and minutes by tapping them", async () => {
     const user = userEvent.setup();
     render(<Times />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
     await user.click(hours().getByRole("option", { name: "14" }));
     expect(screen.getByTestId("value")).toHaveTextContent("14:00");
     await user.click(minutes().getByRole("option", { name: "30" }));
@@ -152,10 +148,8 @@ describe("TimeButton and TimeWheel", () => {
     expect(screen.getByRole("button", { name: "Time" })).toHaveTextContent("14:30");
   });
 
-  it("offers every hour of the day and a minute every five", async () => {
-    const user = userEvent.setup();
+  it("offers every hour of the day and a minute every five", () => {
     render(<Times />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
     expect(hours().getAllByRole("option")).toHaveLength(24);
     const labels = minutes()
       .getAllByRole("option")
@@ -166,30 +160,24 @@ describe("TimeButton and TimeWheel", () => {
   it("keeps the minutes when only the hour changes", async () => {
     const user = userEvent.setup();
     render(<Times initial="09:45" />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
     await user.click(hours().getByRole("option", { name: "13" }));
     expect(screen.getByTestId("value")).toHaveTextContent("13:45");
   });
 
-  it("marks the current time as selected", async () => {
-    const user = userEvent.setup();
+  it("marks the current time as selected", () => {
     render(<Times initial="12:15" />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
     expect(hours().getByRole("option", { name: "12" })).toHaveAttribute("aria-selected", "true");
     expect(minutes().getByRole("option", { name: "15" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("shows the nearest five minutes for a time that is not on the grid", async () => {
-    const user = userEvent.setup();
+  it("shows the nearest five minutes for a time that is not on the grid", () => {
     render(<Times initial="09:07" />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
     expect(minutes().getByRole("option", { name: "05" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("steps with the arrow keys", async () => {
     const user = userEvent.setup();
     render(<Times initial="09:00" />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
     screen.getByRole("listbox", { name: "Hour" }).focus();
     await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(screen.getByTestId("value")).toHaveTextContent("11:00");
@@ -203,20 +191,32 @@ describe("TimeButton and TimeWheel", () => {
   it("stops at the first and last hour", async () => {
     const user = userEvent.setup();
     render(<Times initial="23:00" />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
     screen.getByRole("listbox", { name: "Hour" }).focus();
     await user.keyboard("{ArrowDown}");
     expect(screen.getByTestId("value")).toHaveTextContent("23:00");
     await user.keyboard("{Home}");
     expect(screen.getByTestId("value")).toHaveTextContent("00:00");
   });
+});
 
-  it("tells the page when the student is done", async () => {
-    const onDone = vi.fn();
+describe("TimePicker", () => {
+  it("edits the start, then the end, from one place", async () => {
     const user = userEvent.setup();
-    render(<Times initial="09:00" onDone={onDone} />);
-    await user.click(screen.getByRole("button", { name: "Time" }));
+    render(<Picker />);
+    expect(screen.getByRole("dialog", { name: "Exam time" })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("listbox", { name: "Hour" })).getByRole("option", { name: "10" }));
+    expect(screen.getByRole("button", { name: /^Starts/ })).toHaveTextContent("10:00");
+    await user.click(screen.getByRole("button", { name: /^Ends/ }));
+    await user.click(within(screen.getByRole("listbox", { name: "Hour" })).getByRole("option", { name: "12" }));
+    expect(screen.getByRole("button", { name: /^Ends/ })).toHaveTextContent("12:00");
+    expect(screen.getByRole("button", { name: /^Starts/ })).toHaveTextContent("10:00");
+  });
+
+  it("closes with Done and tells the page", async () => {
+    const onClosed = vi.fn();
+    const user = userEvent.setup();
+    render(<Picker onClosed={onClosed} />);
     await user.click(screen.getByRole("button", { name: "Done" }));
-    expect(onDone).toHaveBeenCalled();
+    await waitFor(() => expect(onClosed).toHaveBeenCalled());
   });
 });

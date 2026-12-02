@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { expect } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -16,4 +17,5 @@ export async function pickTime(user: User, label: "Starts" | "Ends", time: strin
   await user.click(within(screen.getByRole("listbox", { name: "Hour" })).getByRole("option", { name: hour }));
   await user.click(within(screen.getByRole("listbox", { name: "Minute" })).getByRole("option", { name: minute }));
   await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
 }

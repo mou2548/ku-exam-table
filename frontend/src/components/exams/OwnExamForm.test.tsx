@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { pickDate, pickTime } from "@/test/own";
@@ -193,13 +193,14 @@ describe("OwnExamForm", () => {
       expect(screen.getByRole("button", { name: "Ends" })).toHaveTextContent("15:00");
     });
 
-    it("shows one wheel at a time and closes it with Escape", async () => {
+    it("sets both times in one overlay and returns to the form", async () => {
       const { user } = setup();
       await user.click(screen.getByRole("button", { name: "Starts" }));
-      await user.click(screen.getByRole("button", { name: "Ends" }));
       expect(screen.getAllByRole("listbox", { name: "Hour" })).toHaveLength(1);
-      await user.keyboard("{Escape}");
-      expect(screen.getByRole("button", { name: "Ends" })).toHaveAttribute("aria-expanded", "false");
+      await user.click(screen.getByRole("button", { name: /^Ends\s?\d/ }));
+      expect(screen.getAllByRole("listbox", { name: "Hour" })).toHaveLength(1);
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
       expect(screen.getByRole("button", { name: "Ends" })).toHaveFocus();
     });
   });

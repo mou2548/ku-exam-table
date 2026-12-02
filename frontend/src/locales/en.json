@@ -121,8 +121,7 @@
   "footer": {
     "source": "Dates come from the exam PDFs. If something looks wrong, ask your instructor.",
     "disclaimer": "Independent student project, not affiliated with Kasetsart University.",
-    "made": "Made with love by Patiphat",
-    "contact": "Contact"
+    "made": "Made with love by Patiphat"
   },
   "demo": "Demo mode: sample data, nothing is sent to a server.",
   "nav": {
@@ -184,7 +183,8 @@
     "nextMonth": "Next month",
     "hour": "Hour",
     "minute": "Minute",
-    "usualSlots": "Usual times"
+    "usualSlots": "Usual times",
+    "timeTitle": "Exam time"
   },
   "ics": {
     "name": "{{type}} exams {{term}}",

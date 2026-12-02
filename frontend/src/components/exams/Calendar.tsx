@@ -1,4 +1,4 @@
-import { CircleAlert, TriangleAlert } from "lucide-react";
+import { CircleAlert, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { CalendarDay } from "@/lib/calendar";
@@ -82,7 +82,8 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
                           key={entry.key}
                           className={`tint-${entry.tint} flex flex-col overflow-hidden rounded-[5px] bg-[var(--tb)] px-1 py-1 text-[11px] leading-[1.4] tabular-nums text-[var(--ti)]`}
                         >
-                          <span className="flex items-center justify-between gap-1 whitespace-nowrap font-semibold">
+                          <span className="line-clamp-2 text-xs font-bold leading-[1.3]">{courseName(entry, lang, entry.code)}</span>
+                          <span className="mt-0.5 flex items-center justify-between gap-1 whitespace-nowrap font-medium">
                             {entry.start}–{entry.end}
                             {overlapKeys.has(entry.key) ? (
                               <CircleAlert className={cn(MARK, "shrink-0 text-clash-ink")} strokeWidth={1.75} aria-hidden />
@@ -90,8 +91,12 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
                               needsCheck(entry) && <TriangleAlert className={cn(MARK, "shrink-0 text-warn-ink")} strokeWidth={1.75} aria-hidden />
                             )}
                           </span>
-                          <span className="line-clamp-2 break-words font-medium">{courseName(entry, lang, entry.code)}</span>
-                          {entry.rooms.length > 0 && <span className="truncate font-normal">{entry.rooms.join(" / ")}</span>}
+                          {entry.rooms.length > 0 && (
+                            <span className="mt-0.5 flex items-center gap-0.5 text-muted">
+                              <MapPin className="size-[11px] shrink-0" strokeWidth={1.75} aria-hidden />
+                              <span className="truncate">{entry.rooms.join(" / ")}</span>
+                            </span>
+                          )}
                         </span>
                       ))}
                     </span>

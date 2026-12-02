@@ -5,7 +5,7 @@ import { CourseChip } from "@/components/CourseChip";
 import { Button } from "@/components/ui/button";
 import { Collapse } from "@/components/ui/collapse";
 import { DateButton, DatePanel } from "@/components/ui/date-field";
-import { TimeButton, TimeWheel } from "@/components/ui/time-field";
+import { TimeButton, TimePicker } from "@/components/ui/time-field";
 import type { Lang } from "@/lib/dates";
 import { tintFor } from "@/lib/exams";
 import { addMinutes, parseTime, SLOTS } from "@/lib/pickers";
@@ -90,7 +90,6 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
   const matched = linked ? undefined : matchChoice(options, draft.code, draft.examType);
   const [errors, setErrors] = useState<OwnErrors>({});
   const [picker, setPicker] = useState<Picker | null>(null);
-  const [timeTarget, setTimeTarget] = useState<"start" | "end">("start");
   const endTouched = useRef(Boolean(initial?.end));
   const untouched = useRef(JSON.stringify(draft));
 
@@ -102,8 +101,8 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
 
   useEffect(() => {
     if (!picker) return;
-    const panel = picker === "date" ? "date-panel" : "time-panel";
-    const timer = setTimeout(() => document.getElementById(`${uid}-${panel}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 240);
+    if (picker !== "date") return;
+    const timer = setTimeout(() => document.getElementById(`${uid}-date-panel`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 240);
     return () => clearTimeout(timer);
   }, [picker, uid]);
 
@@ -146,7 +145,6 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
     if (picker === name) return closePicker();
     if (name === "start" && !draft.start) setStart("09:00");
     if (name === "end" && !draft.end) setEnd(addMinutes(draft.start, 120) ?? "11:00");
-    if (name !== "date") setTimeTarget(name);
     setPicker(name);
   }
 
@@ -156,7 +154,7 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
   }
 
   function keys(event: KeyboardEvent) {
-    if (event.key === "Escape" && picker) {
+    if (event.key === "Escape" && picker === "date") {
       event.preventDefault();
       event.stopPropagation();
       closePicker();
@@ -306,7 +304,7 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
                   name="start"
                   value={draft.start}
                   open={picker === "start"}
-                  controls={id("time-panel")}
+                  controls={id("time-title")}
                   onToggle={() => toggle("start")}
                   invalid={Boolean(errors.start)}
                   describedBy={describe("start")}
@@ -318,22 +316,28 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
                   name="end"
                   value={draft.end}
                   open={picker === "end"}
-                  controls={id("time-panel")}
+                  controls={id("time-title")}
                   onToggle={() => toggle("end")}
                   invalid={Boolean(errors.end)}
                   describedBy={describe("end")}
                 />
               </Field>
             </div>
-            <Collapse open={picker === "start" || picker === "end"} id={id("time-panel")}>
-              <div className="mt-2 rounded-xl border border-line bg-surface-2">
-                <TimeWheel
-                  value={timeTarget === "start" ? draft.start : draft.end}
-                  onChange={timeTarget === "start" ? setStart : setEnd}
-                  onDone={closePicker}
-                />
-              </div>
-            </Collapse>
+            {(picker === "start" || picker === "end") && (
+              <TimePicker
+                titleId={id("time-title")}
+                active={picker}
+                start={draft.start}
+                end={draft.end}
+                onActive={(which) => {
+                  if (which === "end" && !draft.end) setEnd(addMinutes(draft.start, 120) ?? "11:00");
+                  setPicker(which);
+                }}
+                onStart={setStart}
+                onEnd={setEnd}
+                onClosed={closePicker}
+              />
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted">{t("own.usualSlots")}</span>
