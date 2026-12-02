@@ -1,4 +1,4 @@
-import { addDays, parseISO } from "./dates";
+import { addDays, pad, parseISO } from "./dates";
 
 export interface MonthCell {
   iso: string;
@@ -11,8 +11,6 @@ export const SLOTS = [
   { start: "12:00", end: "14:00" },
   { start: "14:30", end: "16:30" },
 ] as const;
-
-const pad = (value: number) => String(value).padStart(2, "0");
 
 export function monthStart(iso: string) {
   return `${iso.slice(0, 7)}-01`;

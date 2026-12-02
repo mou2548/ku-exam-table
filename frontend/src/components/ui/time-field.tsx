@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { PickerTrigger } from "@/components/ui/picker-trigger";
 import { Sheet } from "@/components/ui/sheet";
 import { Wheel } from "@/components/ui/wheel";
+import { pad } from "@/lib/dates";
 import { nearestStep, parseTime } from "@/lib/pickers";
 
-const pad = (value: number) => String(value).padStart(2, "0");
 const HOURS = Array.from({ length: 24 }, (_, index) => pad(index));
 const MINUTES = Array.from({ length: 12 }, (_, index) => pad(index * 5));
 

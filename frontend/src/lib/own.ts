@@ -1,5 +1,6 @@
 import { clockTime, minutes } from "./dates";
-import { tintFor, type ExamEntry } from "./exams";
+import { tintFor } from "./course";
+import type { ExamEntry } from "./exams";
 import type { ExamType, MissingItem } from "./types";
 
 const KEY = "own-exams";

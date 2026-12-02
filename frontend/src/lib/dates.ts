@@ -2,6 +2,8 @@ export type Lang = "en" | "th";
 
 const locales: Record<Lang, string> = { en: "en-GB", th: "th-TH" };
 
+export const pad = (value: number | string) => String(value).padStart(2, "0");
+
 export function parseISO(iso: string) {
   return new Date(`${iso}T00:00:00Z`);
 }

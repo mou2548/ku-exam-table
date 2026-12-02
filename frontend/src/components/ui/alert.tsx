@@ -18,7 +18,7 @@ type Props = ComponentProps<"div"> & VariantProps<typeof alertVariants> & { icon
 function Alert({ className, size, icon: Icon, children, ...props }: Props) {
   return (
     <div data-slot="alert" role="alert" className={cn(alertVariants({ size }), className)} {...props}>
-      <Icon className={cn("mt-0.5 shrink-0", size === "sm" ? "size-[18px]" : "size-5")} strokeWidth={1.75} aria-hidden />
+      <Icon className={cn("mt-0.5 shrink-0", size === "sm" ? "size-[18px]" : "size-5")} aria-hidden />
       <p>{children}</p>
     </div>
   );

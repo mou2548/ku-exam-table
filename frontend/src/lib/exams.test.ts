@@ -7,8 +7,6 @@ import {
   needsCheck,
   nextExam,
   selectDocuments,
-  tintFor,
-  TINTS,
   versionKey,
   visibleMissing,
 } from "./exams";
@@ -163,18 +161,6 @@ describe("defaultTerm", () => {
 
   it("opens the midterm when everything is over but only a midterm exists", () => {
     expect(defaultTerm(byType(["2027-01-12"], []), "2027-04-01")).toBe("midterm");
-  });
-});
-
-describe("tintFor", () => {
-  it("gives a course the same tint every time", () => {
-    expect(tintFor("01419211")).toBe(tintFor("01419211"));
-  });
-
-  it("only ever uses the cool tints", () => {
-    for (const id of ["01419211", "01204321", "01355208", "01123111", "01005101"]) {
-      expect(TINTS).toContain(tintFor(id));
-    }
   });
 });
 

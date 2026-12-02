@@ -16,12 +16,14 @@ import { Collapse } from "@/components/ui/collapse";
 import { EmptyNote } from "@/components/ui/empty-note";
 import { PageHeader } from "@/components/ui/page-header";
 import { Sheet } from "@/components/ui/sheet";
+import { dayId } from "@/lib/anchors";
+import { devForm } from "@/lib/devFlags";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
-import { courseCode, defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
+import { courseCode, courseName } from "@/lib/course";
+import { defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
 import { coversMissing, loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnExam, type OwnExamDraft } from "@/lib/own";
 import type { Session } from "@/lib/session";
-import { courseName } from "@/lib/names";
 import type { ExamType } from "@/lib/types";
 
 interface Props {
@@ -53,9 +55,9 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
   const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
 
   const [own, setOwn] = useState<OwnExam[]>(() => loadOwnExams(data.student_code));
-  const devForm = import.meta.env.DEV && new URLSearchParams(location.search).get("form") === "new";
-  const [form, setForm] = useState<{ id: string | null; selected?: string } | null>(devForm ? { id: null } : null);
-  const [formOpen, setFormOpen] = useState(devForm);
+  const openedByFlag = devForm();
+  const [form, setForm] = useState<{ id: string | null; selected?: string } | null>(openedByFlag ? { id: null } : null);
+  const [formOpen, setFormOpen] = useState(openedByFlag);
   const [formKey, setFormKey] = useState(0);
 
   function openForm(next: { id: string | null; selected?: string }) {
@@ -78,7 +80,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
 
   useEffect(() => {
     if (!pendingScroll.current) return;
-    document.getElementById(`day-${pendingScroll.current}`)?.scrollIntoView({ block: "start" });
+    document.getElementById(dayId(pendingScroll.current))?.scrollIntoView({ block: "start" });
     pendingScroll.current = null;
   }, [current]);
 
@@ -151,7 +153,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
         <TermToggle value={type} onChange={setType} />
         <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button variant="ghost" onClick={() => openForm({ id: null })}>
-            <Plus className="size-5" strokeWidth={1.75} aria-hidden />
+            <Plus className="size-5" aria-hidden />
             {t("own.add")}
           </Button>
           {ownForTerm.length > 0 && (

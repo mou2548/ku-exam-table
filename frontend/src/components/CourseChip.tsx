@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import type { Tint } from "@/lib/exams";
+import type { Tint } from "@/lib/course";
 
 export function CourseChip({ code, tint, className }: { code: string; tint: Tint; className?: string }) {
   return (

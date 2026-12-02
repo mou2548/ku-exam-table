@@ -1,5 +1,5 @@
-import { addDays, parseISO } from "./dates";
-import { courseCode, tintFor, type Tint } from "./exams";
+import { addDays, pad, parseISO } from "./dates";
+import { courseCode, tintFor, type Tint } from "./course";
 import type { ClassItem } from "./types";
 
 const DAY_CODES = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -30,7 +30,7 @@ export interface ClassDay {
 
 export function normalizeTime(value: string) {
   const [hours, minutes] = value.trim().split(":");
-  return `${hours.padStart(2, "0")}:${(minutes ?? "00").padStart(2, "0")}`;
+  return `${pad(hours)}:${pad(minutes ?? "00")}`;
 }
 
 function dayIndex(code: string) {

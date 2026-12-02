@@ -4,8 +4,8 @@ import { CourseChip } from "@/components/CourseChip";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import type { Lang } from "@/lib/dates";
-import { courseCode, tintFor } from "@/lib/exams";
-import { courseName } from "@/lib/names";
+import { MISSING_ID } from "@/lib/anchors";
+import { courseCode, courseName, tintFor } from "@/lib/course";
 import type { MissingItem } from "@/lib/types";
 
 interface Props {
@@ -19,7 +19,7 @@ export function MissingPanel({ items, lang, onAdd }: Props) {
   if (!items.length) return null;
   return (
     <Card asChild className="mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] overflow-clip">
-      <section id="missing">
+      <section id={MISSING_ID}>
         <CardHeader className="items-baseline">
           <h2 className="text-base font-bold">{t("missing.title")}</h2>
           <span className="text-sm text-muted">{t("exams.course", { count: items.length })}</span>
@@ -37,19 +37,19 @@ export function MissingPanel({ items, lang, onAdd }: Props) {
                 </div>
                 {item.needs_check ? (
                   <span className="inline-flex items-center gap-2 text-sm font-semibold text-warn-ink">
-                    <TriangleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                    <TriangleAlert className="size-4 shrink-0" aria-hidden />
                     {t("missing.verify")}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-2 text-sm text-muted">
-                    <Info className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                    <Info className="size-4 shrink-0" aria-hidden />
                     {t("missing.notFound")}
                   </span>
                 )}
               </div>
               {onAdd && (
                 <Button variant="ghost" onClick={() => onAdd(item)} aria-label={`${t("missing.add")}: ${code}`}>
-                  <Plus className="size-5" strokeWidth={1.75} aria-hidden />
+                  <Plus className="size-5" aria-hidden />
                   {t("missing.add")}
                 </Button>
               )}

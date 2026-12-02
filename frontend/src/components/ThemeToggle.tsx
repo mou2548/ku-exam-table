@@ -17,7 +17,7 @@ export function ThemeToggle() {
         setCurrent(next);
       }}
     >
-      {theme === "dark" ? <Sun className="size-5" strokeWidth={1.75} /> : <Moon className="size-5" strokeWidth={1.75} />}
+      {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
     </Button>
   );
 }

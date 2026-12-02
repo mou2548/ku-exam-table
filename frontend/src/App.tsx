@@ -5,6 +5,7 @@ import { BottomNav, type Tab } from "@/components/Nav";
 import { TopBar } from "@/components/TopBar";
 import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
 import { clockNow, todayISO } from "@/lib/dates";
+import { demoAutoLogin, devTab, devToday } from "@/lib/devFlags";
 import { clearEnded, clearSession, hasEnded, loadSession, markEnded, remainingMs, saveSession, type Session } from "@/lib/session";
 import { ClassesPage } from "@/pages/ClassesPage";
 import { ExamsPage } from "@/pages/ExamsPage";
@@ -22,10 +23,8 @@ function useNow() {
 }
 
 function currentMoment() {
-  if (import.meta.env.DEV) {
-    const override = new URLSearchParams(location.search).get("today");
-    if (override && /^\d{4}-\d{2}-\d{2}$/.test(override)) return { day: override, time: "00:00" };
-  }
+  const override = devToday();
+  if (override) return { day: override, time: "00:00" };
   const now = new Date();
   return { day: todayISO(now), time: clockNow(now) };
 }
@@ -33,7 +32,7 @@ function currentMoment() {
 export default function App() {
   const { t } = useTranslation();
   const [stored, setStored] = useState<Session | null>(() => loadSession());
-  const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV && new URLSearchParams(location.search).get("tab") === "classes" ? "classes" : "exams"));
+  const [tab, setTab] = useState<Tab>(() => devTab() ?? "exams");
   const [ended, setEnded] = useState(hasEnded);
   const [lastUsername, setLastUsername] = useState("");
   const [homeKey, setHomeKey] = useState(0);
@@ -59,7 +58,7 @@ export default function App() {
     }
   }, [lapsed]);
 
-  const autoLogin = import.meta.env.VITE_DEMO && location.search.includes("autologin");
+  const autoLogin = demoAutoLogin();
   const { mutate } = login;
   useEffect(() => {
     if (autoLogin) mutate({ username: "demo", password: "demo" });

@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Collapse } from "@/components/ui/collapse";
 import { NativeSelect } from "@/components/ui/native-select";
+import { dayHref, MISSING_HREF, VERSIONS_HREF, VERSIONS_ID } from "@/lib/anchors";
 import { cn } from "@/lib/cn";
+import { courseName } from "@/lib/course";
 import { dayMonth, fetchedStamp, type Lang } from "@/lib/dates";
 import { needsCheck, type ExamEntry, type Overlaps } from "@/lib/exams";
-import { courseName } from "@/lib/names";
 import type { DocumentItem, MissingItem } from "@/lib/types";
 
 interface Props {
@@ -33,7 +34,7 @@ const LINE_ICON: Record<Tone, string> = {
 function Line({ tone, icon: Icon, children }: { tone: Tone; icon: LucideIcon; children: ReactNode }) {
   return (
     <div className="flex gap-2.5 border-t border-line py-2.5 first:border-t-0">
-      <Icon className={cn("mt-0.5 size-5 shrink-0", LINE_ICON[tone])} strokeWidth={1.75} aria-hidden />
+      <Icon className={cn("mt-0.5 size-5 shrink-0", LINE_ICON[tone])} aria-hidden />
       <p>{children}</p>
     </div>
   );
@@ -118,17 +119,17 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
         <div className="flex items-start gap-2 py-1.5 pl-3 pr-1.5">
           <div className="flex flex-1 flex-wrap items-center gap-1.5 whitespace-nowrap py-2" role="group" aria-label={t("status.label")}>
             {overlaps.pairs.length > 0 && (
-              <Badge tone="clash" icon={CircleAlert} href={firstOverlap ? `#day-${firstOverlap}` : undefined}>
+              <Badge tone="clash" icon={CircleAlert} href={firstOverlap ? dayHref(firstOverlap) : undefined}>
                 {t("status.overlap", { count: overlaps.pairs.length })}
               </Badge>
             )}
             {checkCount > 0 && (
-              <Badge tone="warn" icon={TriangleAlert} href={firstCheck ? `#day-${firstCheck}` : undefined}>
+              <Badge tone="warn" icon={TriangleAlert} href={firstCheck ? dayHref(firstCheck) : undefined}>
                 {t("status.check", { count: checkCount })}
               </Badge>
             )}
             {missing.length > 0 && (
-              <Badge tone={verifyCount ? "warn" : "neutral"} icon={verifyCount ? TriangleAlert : Info} href="#missing">
+              <Badge tone={verifyCount ? "warn" : "neutral"} icon={verifyCount ? TriangleAlert : Info} href={MISSING_HREF}>
                 {t("status.missing", { count: missing.length })}
               </Badge>
             )}
@@ -156,7 +157,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
             className="press flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink"
           >
             {t("status.details")}
-            <ChevronDown className={cn("size-5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]", open && "rotate-180")} strokeWidth={1.75} aria-hidden />
+            <ChevronDown className={cn("size-5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]", open && "rotate-180")} aria-hidden />
           </button>
         </div>
         <Collapse open={open} id={detailsId}>
@@ -164,7 +165,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
             {drafts.map((document) => (
               <Line key={`draft-${document.id}`} tone="warn" icon={TriangleAlert}>
                 {t("status.draftLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
-                <a href="#versions" className={LINK}>
+                <a href={VERSIONS_HREF} className={LINK}>
                   {t("status.versions")}
                 </a>
               </Line>
@@ -172,7 +173,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
             {older.map((document) => (
               <Line key={`older-${document.id}`} tone="warn" icon={History}>
                 {t("status.olderLine", { who: publisher(document.publisher), date: fetchedStamp(document.fetched_at, lang) })}{" "}
-                <a href="#versions" className={LINK}>
+                <a href={VERSIONS_HREF} className={LINK}>
                   {t("status.versions")}
                 </a>
               </Line>
@@ -184,7 +185,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
                   a: `${courseName(a, lang, a.code)} (${a.start}–${a.end})`,
                   b: `${courseName(b, lang, b.code)} (${b.start}–${b.end})`,
                 })}{" "}
-                <a href={`#day-${a.date}`} className={LINK}>
+                <a href={dayHref(a.date)} className={LINK}>
                   {t("status.show")}
                 </a>
               </Line>
@@ -198,7 +199,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
               <Line tone={verifyCount ? "warn" : "info"} icon={verifyCount ? TriangleAlert : Info}>
                 {t("status.missingLine", { count: missing.length })}
                 {verifyCount > 0 && <> {t("status.missingVerify", { count: verifyCount })}</>}{" "}
-                <a href="#missing" className={LINK}>
+                <a href={MISSING_HREF} className={LINK}>
                   {t("status.seeList")}
                 </a>
               </Line>
@@ -209,7 +210,7 @@ export function StatusPanel({ entries, overlaps, missing, documents, selectedIds
               </Line>
             )}
             {documents.length > 0 && (
-              <div id="versions" className="scroll-mt-20 border-t border-line pt-3">
+              <div id={VERSIONS_ID} className="scroll-mt-20 border-t border-line pt-3">
                 <p className="mb-2 font-semibold">{t("status.versionsTitle")}</p>
                 <div className="flex flex-col gap-2.5 text-sm">
                   {publishers.map((name) => (

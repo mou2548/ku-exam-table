@@ -28,7 +28,7 @@ export function Badge({ className, tone, icon: Icon, href, children, ...props }:
   const classes = cn(badgeVariants({ tone, linked: Boolean(href) }), className);
   const content = (
     <>
-      {Icon && <Icon className="size-[15px]" strokeWidth={1.75} aria-hidden />}
+      {Icon && <Icon className="size-[15px]" aria-hidden />}
       {children}
     </>
   );

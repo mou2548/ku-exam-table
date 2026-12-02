@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { classItem, response } from "@/test/factories";
+import { createQueryClient } from "@/lib/queryClient";
 import { saveSession, SESSION_MS } from "@/lib/session";
 import App from "./App";
 import * as api from "@/lib/api";
@@ -15,7 +16,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 const fetchExams = vi.mocked(api.fetchExams);
 
 function renderApp() {
-  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const client = createQueryClient();
   return render(
     <QueryClientProvider client={client}>
       <App />

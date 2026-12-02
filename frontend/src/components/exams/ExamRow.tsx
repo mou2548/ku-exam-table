@@ -5,9 +5,9 @@ import { CourseChip } from "@/components/CourseChip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { courseName, sectionLabel } from "@/lib/course";
 import type { Lang } from "@/lib/dates";
 import { needsCheck, type ExamEntry } from "@/lib/exams";
-import { courseName } from "@/lib/names";
 
 interface Props {
   entry: ExamEntry;
@@ -46,7 +46,6 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, on
   const check = needsCheck(entry);
   const twoRooms = entry.rooms.length > 1;
   const warning = twoRooms ? t("row.twoRoomsNote") : entry.checkAgain ? t("row.checkNote") : null;
-  const sectionType = entry.sectionType.toLowerCase().startsWith("lab") ? t("exams.laboratory") : t("exams.lecture");
 
   return (
     <li
@@ -66,12 +65,12 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, on
       <div className="flex flex-col items-end text-right @xl:order-3 @xl:max-w-[260px]">
         {entry.rooms.length ? (
           <span className={cn("inline-flex items-center gap-1.5 text-xl font-bold tracking-tight tabular-nums", past && "font-semibold")}>
-            <MapPin className="size-[18px] shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+            <MapPin className="size-[18px] shrink-0 text-muted" aria-hidden />
             {entry.rooms.join(" / ")}
           </span>
         ) : entry.contactInstructor ? (
           <span className="inline-flex items-center gap-1.5 font-semibold text-warn-ink">
-            <Info className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            <Info className="size-4 shrink-0" aria-hidden />
             {t("row.contact")}
           </span>
         ) : (
@@ -87,7 +86,7 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, on
           entry.note && <div className="text-sm text-muted">{entry.note}</div>
         ) : (
           <div className="text-sm text-muted">
-            {t("exams.section", { section: entry.sectionCode })} · {sectionType}
+            {t("exams.section", { section: entry.sectionCode })} · {sectionLabel(entry.sectionType, t)}
           </div>
         )}
         <div className="flex flex-wrap gap-1.5">
@@ -115,7 +114,7 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, on
         </div>
         {warning && (
           <p className="flex items-start gap-2 text-sm font-medium text-warn-ink">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             {warning}
           </p>
         )}

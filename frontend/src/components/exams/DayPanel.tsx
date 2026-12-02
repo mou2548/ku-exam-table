@@ -2,10 +2,11 @@ import { useTranslation } from "react-i18next";
 import { ExamRow } from "@/components/exams/ExamRow";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
+import { dayId } from "@/lib/anchors";
 import { cn } from "@/lib/cn";
+import { courseName } from "@/lib/course";
 import { longDate, type Lang } from "@/lib/dates";
 import type { ExamEntry } from "@/lib/exams";
-import { courseName } from "@/lib/names";
 
 interface Props {
   iso: string;
@@ -27,7 +28,7 @@ export function DayPanel({ iso, entries, lang, today, overlapKeys, partners, nex
       asChild
       className={cn("@container mb-3.5 scroll-mt-[calc(var(--topbar-h)+12px)] overflow-clip", past && "bg-surface-2")}
     >
-      <section id={`day-${iso}`}>
+      <section id={dayId(iso)}>
         <CardHeader className="sticky top-[var(--topbar-h)] z-[5] items-baseline">
           <h2 className={cn("flex items-center gap-2.5 text-base font-bold", past && "font-semibold text-muted")}>
             {longDate(iso, lang)}

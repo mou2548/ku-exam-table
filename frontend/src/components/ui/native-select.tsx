@@ -15,7 +15,7 @@ function NativeSelect({ className, wrapperClassName, children, ...props }: Compo
       >
         {children}
       </select>
-      <ChevronsUpDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} aria-hidden />
+      <ChevronsUpDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
     </div>
   );
 }

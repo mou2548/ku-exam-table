@@ -29,7 +29,7 @@ function DialogHeader({ title, closeLabel }: { title: string; closeLabel: string
       <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
       <DialogClose asChild>
         <Button variant="bare" size="icon" aria-label={closeLabel} className="-mr-2 rounded-full">
-          <X className="size-5" strokeWidth={1.75} aria-hidden />
+          <X className="size-5" aria-hidden />
         </Button>
       </DialogClose>
     </div>

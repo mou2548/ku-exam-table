@@ -22,7 +22,7 @@ export function PickerTrigger({ icon: Icon, text, placeholder, open, className, 
       {...props}
     >
       <span className={cn("tabular-nums", !text && "text-muted")}>{text || placeholder}</span>
-      <Icon className="size-5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+      <Icon className="size-5 shrink-0 text-muted" aria-hidden />
     </button>
   );
 }

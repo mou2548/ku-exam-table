@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
+import { courseName, sectionLabel } from "./course";
 import type { Lang } from "./dates";
 import { needsCheck, type ExamEntry } from "./exams";
-import { courseName } from "./names";
 import type { ExamType } from "./types";
 
 export interface IcsEvent {
@@ -38,8 +38,7 @@ function eventKey(entry: ExamEntry, term: string, seen: Map<string, number>) {
 function describe(entry: ExamEntry, draftIds: Set<number>, t: TFunction) {
   const lines: string[] = [];
   if (!entry.own && entry.sectionCode) {
-    const kind = entry.sectionType.toLowerCase().startsWith("lab") ? t("exams.laboratory") : t("exams.lecture");
-    lines.push(`${t("exams.section", { section: entry.sectionCode })} · ${kind}`);
+    lines.push(`${t("exams.section", { section: entry.sectionCode })} · ${sectionLabel(entry.sectionType, t)}`);
   }
   if (entry.contactInstructor) lines.push(t("ics.contact"));
   else if (needsCheck(entry)) lines.push(t("ics.check"));

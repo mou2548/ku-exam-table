@@ -30,7 +30,7 @@ export function Footer({ withSource = true, navPad = true }: { withSource?: bool
       {withSource && <p className="text-pretty">{t("footer.source")}</p>}
       <p className="text-pretty">{t("footer.disclaimer")}</p>
       <p className="mt-3 inline-flex items-center justify-center gap-1.5">
-        <Heart className="size-3.5" strokeWidth={1.75} aria-hidden />
+        <Heart className="size-3.5" aria-hidden />
         {t("footer.made")}
       </p>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">

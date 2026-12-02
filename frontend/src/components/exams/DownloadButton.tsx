@@ -46,7 +46,7 @@ export function DownloadButton({ entries, term, type, lang, draftIds, id, classN
         className="w-full"
         onClick={download}
       >
-        <Download className="size-5" strokeWidth={1.75} aria-hidden />
+        <Download className="size-5" aria-hidden />
         {busy ? t("ics.preparing") : t("exams.download")}
       </Button>
       <p id={`${id}-note`} className="mt-1 text-sm text-muted md:text-right" role={failed ? "alert" : undefined}>

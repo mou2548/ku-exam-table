@@ -2,10 +2,11 @@ import { CircleAlert, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { dayHref } from "@/lib/anchors";
 import type { CalendarDay } from "@/lib/calendar";
+import { courseName } from "@/lib/course";
 import { dayMonth, longDate, weekdayShort, type Lang } from "@/lib/dates";
 import { needsCheck } from "@/lib/exams";
-import { courseName } from "@/lib/names";
 
 interface Props {
   weeks: CalendarDay[][];
@@ -45,7 +46,7 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
                 key={day.iso}
                 {...(has
                   ? {
-                      href: `#day-${day.iso}`,
+                      href: dayHref(day.iso),
                       onClick: () => onDay?.(day.iso),
                       "aria-label": `${longDate(day.iso, lang)}, ${t("exams.exam", { count: day.entries.length })}${hasOverlap ? `, ${t("calendar.overlap")}` : ""}${hasCheck ? `, ${t("calendar.check")}` : ""}`,
                     }
@@ -83,14 +84,14 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
                           <span className="mt-0.5 flex items-center justify-between gap-1 whitespace-nowrap font-medium">
                             {entry.start}–{entry.end}
                             {overlapKeys.has(entry.key) ? (
-                              <CircleAlert className={cn(MARK, "shrink-0 text-clash-ink")} strokeWidth={1.75} aria-hidden />
+                              <CircleAlert className={cn(MARK, "shrink-0 text-clash-ink")} aria-hidden />
                             ) : (
-                              needsCheck(entry) && <TriangleAlert className={cn(MARK, "shrink-0 text-warn-ink")} strokeWidth={1.75} aria-hidden />
+                              needsCheck(entry) && <TriangleAlert className={cn(MARK, "shrink-0 text-warn-ink")} aria-hidden />
                             )}
                           </span>
                           {entry.rooms.length > 0 && (
                             <span className="mt-0.5 flex items-center gap-0.5 font-normal">
-                              <MapPin className="size-[11px] shrink-0" strokeWidth={1.75} aria-hidden />
+                              <MapPin className="size-[11px] shrink-0" aria-hidden />
                               <span className="truncate">{entry.rooms.join(" / ")}</span>
                             </span>
                           )}
@@ -99,8 +100,8 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
                     </span>
                     {(hasOverlap || hasCheck) && (
                       <span className="flex gap-[3px] md:hidden">
-                        {hasOverlap && <CircleAlert className={cn(MARK, "text-clash-ink")} strokeWidth={1.75} aria-hidden />}
-                        {hasCheck && <TriangleAlert className={cn(MARK, "text-warn-ink")} strokeWidth={1.75} aria-hidden />}
+                        {hasOverlap && <CircleAlert className={cn(MARK, "text-clash-ink")} aria-hidden />}
+                        {hasCheck && <TriangleAlert className={cn(MARK, "text-warn-ink")} aria-hidden />}
                       </span>
                     )}
                   </>
@@ -112,11 +113,11 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
       ))}
       <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1.5 border-t border-line px-3.5 py-2.5 text-[13px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <CircleAlert className="size-[15px] text-clash-ink" strokeWidth={1.75} aria-hidden />
+          <CircleAlert className="size-[15px] text-clash-ink" aria-hidden />
           {t("calendar.overlap")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <TriangleAlert className="size-[15px] text-warn-ink" strokeWidth={1.75} aria-hidden />
+          <TriangleAlert className="size-[15px] text-warn-ink" aria-hidden />
           {t("calendar.check")}
         </span>
         <span className="inline-flex items-center gap-1.5">

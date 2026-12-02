@@ -65,13 +65,13 @@ export function DatePanel({ value, onChange, lang, today, monthHint, onClose }: 
     <div ref={root} role="group" aria-label={t("own.date")} onKeyDown={keys} className="px-2 pb-1 pt-2">
       <div className="mb-1 flex items-center justify-between">
         <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.prevMonth")} onClick={() => setCursor(sameDayInMonth(cursor, -1))}>
-          <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden />
+          <ChevronLeft className="size-5" aria-hidden />
         </Button>
         <span aria-live="polite" className="font-bold">
           {monthName(view, lang)}
         </span>
         <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.nextMonth")} onClick={() => setCursor(sameDayInMonth(cursor, 1))}>
-          <ChevronRight className="size-5" strokeWidth={1.75} aria-hidden />
+          <ChevronRight className="size-5" aria-hidden />
         </Button>
       </div>
       <div className="grid grid-cols-7 text-center text-[13px] font-semibold text-muted">

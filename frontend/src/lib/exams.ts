@@ -1,8 +1,6 @@
+import { courseCode, tintFor, type Tint } from "./course";
 import { clockTime, minutes } from "./dates";
 import type { DocumentItem, ExamItem, ExamType, MissingItem } from "./types";
-
-export const TINTS = ["blue", "sky", "teal", "indigo", "violet", "slate"] as const;
-export type Tint = (typeof TINTS)[number];
 
 export interface ExamEntry {
   key: string;
@@ -27,16 +25,6 @@ export interface ExamEntry {
   own: boolean;
   note: string;
   ownId?: string;
-}
-
-export function tintFor(courseId: string): Tint {
-  let sum = 0;
-  for (const char of courseId) sum = (sum * 31 + char.charCodeAt(0)) % 997;
-  return TINTS[sum % TINTS.length];
-}
-
-export function courseCode(courseId: string, suffix: string | null) {
-  return suffix ? `${courseId}-${suffix}` : courseId;
 }
 
 export function needsCheck(entry: ExamEntry) {

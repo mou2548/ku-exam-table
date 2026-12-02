@@ -85,13 +85,13 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
                     aria-label={reveal ? t("login.hidePassword") : t("login.showPassword")}
                     className="absolute inset-y-0 right-0 flex min-w-11 items-center justify-center rounded-r-[10px] px-3 text-muted hover:text-ink"
                   >
-                    {reveal ? <EyeOff className="size-5" strokeWidth={1.75} aria-hidden /> : <Eye className="size-5" strokeWidth={1.75} aria-hidden />}
+                    {reveal ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
                   </button>
                 </div>
               )}
             </Field>
             <p className="mb-4 flex items-center gap-2 text-sm text-muted">
-              <Lock className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+              <Lock className="size-4 shrink-0" aria-hidden />
               {t("login.assurance")}
             </p>
             <Button type="submit" className="w-full" disabled={pending}>

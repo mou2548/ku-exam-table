@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { TimeButton, TimePicker } from "@/components/ui/time-field";
 import type { Lang } from "@/lib/dates";
-import { tintFor } from "@/lib/exams";
+import { tintFor } from "@/lib/course";
 import { addMinutes, parseTime, SLOTS } from "@/lib/pickers";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/ownDraft";
 import { LIMITS, validateDraft, type OwnErrors, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
