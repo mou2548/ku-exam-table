@@ -3,8 +3,6 @@ import { tintFor } from "./course";
 import type { OwnEntry } from "./exams";
 import type { ExamType, MissingItem } from "./types";
 
-const KEY = "own-exams";
-
 export interface OwnExam {
   id: string;
   term: string;
@@ -90,7 +88,7 @@ export function newId() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function isOwnExam(value: unknown): value is OwnExam {
+export function isOwnExam(value: unknown): value is OwnExam {
   if (typeof value !== "object" || value === null) return false;
   const item = value as Record<string, unknown>;
   const strings = ["id", "term", "title", "code", "date", "start", "end", "room", "note"];
@@ -102,7 +100,7 @@ function isOwnExam(value: unknown): value is OwnExam {
   return Object.keys(validateDraft(draft)).length === 0;
 }
 
-const LEGACY_KEY = "own-exams";
+const LEGACY_PREFIX = "own-exams";
 
 function hash(text: string) {
   let value = 0x811c9dc5;
@@ -117,34 +115,37 @@ export function storageKey(prefix: string, owner: string) {
   return `${prefix}-${hash(owner)}`;
 }
 
-function readList(key: string): OwnExam[] | null {
-  const raw = localStorage.getItem(key);
-  if (raw === null) return null;
-  const parsed: unknown = JSON.parse(raw);
-  return Array.isArray(parsed) ? parsed.filter(isOwnExam) : [];
-}
-
-export function loadOwnExams(owner: string): OwnExam[] {
+function readList(key: string): OwnExam[] {
   try {
-    const mine = readList(storageKey(KEY, owner));
-    if (mine) return mine;
-    const legacy = readList(LEGACY_KEY);
-    if (!legacy) return [];
-    saveOwnExams(owner, legacy);
-    localStorage.removeItem(LEGACY_KEY);
-    return legacy;
+    const raw = localStorage.getItem(key);
+    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isOwnExam) : [];
   } catch {
     return [];
   }
 }
 
-export function saveOwnExams(owner: string, list: OwnExam[]) {
+export function readLegacyExams(owner: string) {
+  const keys = [storageKey(LEGACY_PREFIX, owner), LEGACY_PREFIX];
+  const present = keys.filter((key) => {
+    try {
+      return localStorage.getItem(key) !== null;
+    } catch {
+      return false;
+    }
+  });
+  const seen = new Set<string>();
+  const exams = present
+    .flatMap(readList)
+    .filter((exam) => !seen.has(exam.id) && seen.add(exam.id));
+  return { exams, keys: present };
+}
+
+export function clearLegacyKeys(keys: string[]) {
   try {
-    const key = storageKey(KEY, owner);
-    if (list.length) localStorage.setItem(key, JSON.stringify(list));
-    else localStorage.removeItem(key);
+    for (const key of keys) localStorage.removeItem(key);
   } catch {
-    // The list still works for this visit when storage is blocked.
+    // Left in place, the next login tries again.
   }
 }
 

@@ -54,6 +54,7 @@ export interface ClassItem {
 }
 
 export interface ExamsResponse {
+  token: string;
   student_code: string;
   term: string;
   exams: ExamItem[];

@@ -17,8 +17,8 @@
     "expired": "Session expired. Please log in again.",
     "storesTitle": "What does this site store?",
     "stores": {
-      "server": "On our server: nothing about you. Your password is held in memory only for the few seconds the login takes.",
-      "browser": "In this browser: your schedule for 30 minutes, and any exams you add yourself until you delete them. No cookies and no third-party scripts."
+      "server": "On our server: only the exams you add yourself, filed under an anonymous code made from your student ID so they follow you to other devices. Your password is held in memory only for the few seconds the login takes and is never stored.",
+      "browser": "In this browser: your schedule for 30 minutes and a short-lived key for saving your own exams. No cookies and no third-party scripts."
     },
     "showPassword": "Show password",
     "hidePassword": "Hide password"
@@ -152,9 +152,16 @@
     "start": "Starts",
     "end": "Ends",
     "note": "Note",
-    "storage": "Saved only in this browser. It stays after you log out and is never sent to a server.",
+    "storage": "Saved on our server under an anonymous code made from your student ID, so it follows you to your other devices. Delete it any time.",
     "save": "Add exam",
     "saveChanges": "Save changes",
+    "saving": "Saving…",
+    "failed": {
+      "save": "Could not save. Check your connection and try again.",
+      "tooMany": "You have reached the limit of 200 added exams. Delete some first.",
+      "delete": "Could not delete. Check your connection and try again.",
+      "load": "Could not load the exams you added. Check your connection and try again."
+    },
     "cancel": "Cancel",
     "badge": "Added by you",
     "edit": "Edit",
@@ -201,7 +208,7 @@
   },
   "crash": {
     "title": "Something went wrong",
-    "body": "The page could not be shown. Your saved exams are safe in this browser. Log in again to reload your schedule.",
+    "body": "The page could not be shown. Your added exams are saved on our server. Log in again to reload your schedule.",
     "action": "Log in again"
   },
   "terms": {
@@ -227,11 +234,11 @@
     },
     "own": {
       "title": "Exams you add yourself",
-      "body": "Exams you add are your own entries. They are saved only in this browser and are included in the calendar file you download. We do not check them."
+      "body": "Exams you add are your own entries. They are saved on our server under an anonymous code made from your student ID, so they appear when you log in on another device. They are included in the calendar file you download. We do not check them. Remove them any time with Delete or Remove all mine."
     },
     "privacy": {
       "title": "Your account and your data",
-      "body": "Your Nontri password is sent to MyKU once to read your courses and is never stored or logged. Nothing about you is stored on our server. Your schedule stays in this browser for 30 minutes, and the exams you add stay until you delete them. There are no cookies and no third-party scripts."
+      "body": "Your Nontri password is sent to MyKU once to read your courses and is never stored or logged. The only thing we keep about you is the exams you add yourself, filed under an anonymous code made from your student ID. An unsaved draft of one stays in this browser. Your schedule stays in this browser for 30 minutes. There are no cookies and no third-party scripts."
     },
     "availability": {
       "title": "Availability",

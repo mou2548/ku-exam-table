@@ -30,6 +30,7 @@ interface Props {
   today: string;
   time?: string;
   onBusy?: (busy: boolean) => void;
+  onSessionEnded?: () => void;
 }
 
 interface FormTarget {
@@ -37,11 +38,11 @@ interface FormTarget {
   preselectCode?: string;
 }
 
-export function ExamsPage({ session, today, time, onBusy }: Props) {
+export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   const { data } = session;
-  const ownExams = useOwnExams(data.student_code);
+  const ownExams = useOwnExams(data.student_code, data.token, onSessionEnded);
 
   const [chosen, setChosen] = useState<Record<string, number>>({});
   const [type, setType] = useState<ExamType>(() => initialExamType(data, today));
@@ -52,8 +53,8 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
   const pendingScroll = useRef<string | null>(null);
 
   const view = useMemo(
-    () => buildExamView({ data, chosen, own: ownExams.own, type, today, time, lang }),
-    [data, chosen, ownExams.own, type, today, time, lang],
+    () => buildExamView({ data, chosen, own: ownExams.own, ownLoading: ownExams.isLoading, type, today, time, lang }),
+    [data, chosen, ownExams.own, ownExams.isLoading, type, today, time, lang],
   );
   const { current, overlaps, documents, missing, weeks, earlierDays } = view;
   const showEarlier = !view.hasUpcomingDays || earlierFor === type;
@@ -73,8 +74,6 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
   }
 
   function saved(exam: OwnExam) {
-    if (form?.id) ownExams.update(exam);
-    else ownExams.add(exam);
     pendingScroll.current = exam.date;
     if (exam.date < today) setEarlierFor(exam.examType);
     setType(exam.examType);
@@ -104,7 +103,12 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           <DownloadButton {...download} id="download-top" className="hidden md:block" />
         </PageHeader>
         <ExamTypeToggle value={type} onChange={setType} />
-        <OwnExamsBar count={view.ownForTerm.length} onAdd={() => openForm({ id: null })} onRemoveAll={() => ownExams.removeAll(data.term)} />
+        <OwnExamsBar
+          count={view.ownForTerm.length}
+          error={ownExams.error}
+          onAdd={() => openForm({ id: null })}
+          onRemoveAll={() => ownExams.removeAll(data.term)}
+        />
         <div
           key={type}
           className={cn(
@@ -159,6 +163,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           monthHint={current[0]?.date ?? today}
           scheduled={view.scheduled}
           onDirty={onBusy}
+          onSave={ownExams.save}
           onSaved={saved}
         />
       )}

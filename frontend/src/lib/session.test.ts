@@ -60,9 +60,21 @@ describe("session", () => {
     expect(loadSession(NOW)).toBeNull();
   });
 
-  it("never stores a password or token", () => {
+  it("keeps the saving token with the schedule", () => {
+    saveSession(response({ token: "abc" }), NOW);
+    expect(loadSession(NOW)?.data.token).toBe("abc");
+  });
+
+  it("drops a stored schedule that has no token, so the student logs in again", () => {
+    const { token: _token, ...older } = response();
+    localStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: older }));
+    expect(loadSession(NOW)).toBeNull();
+    expect(localStorage.getItem("exam-session")).toBeNull();
+  });
+
+  it("never stores a password", () => {
     saveSession(response(), NOW);
     const raw = localStorage.getItem("exam-session") ?? "";
-    expect(raw).not.toMatch(/password|token/i);
+    expect(raw).not.toMatch(/password/i);
   });
 });

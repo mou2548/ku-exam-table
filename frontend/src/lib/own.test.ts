@@ -3,11 +3,11 @@ import { findOverlaps, groupExams } from "./exams";
 import { exam } from "@/test/factories";
 import { OWNER } from "@/test/own";
 import {
-  loadOwnExams,
+  clearLegacyKeys,
   matchChoice,
   newId,
   ownToEntry,
-  saveOwnExams,
+  readLegacyExams,
   storageKey,
   switchExamType,
   validateDraft,
@@ -64,58 +64,68 @@ describe("validateDraft", () => {
   });
 });
 
-describe("saving and loading", () => {
+describe("exams kept in the browser before they moved to the server", () => {
   const key = storageKey("own-exams", OWNER);
 
-  it("round-trips a list", () => {
-    saveOwnExams(OWNER, [own()]);
-    expect(loadOwnExams(OWNER)).toEqual([own()]);
+  it("finds nothing when nothing was kept", () => {
+    expect(readLegacyExams(OWNER)).toEqual({ exams: [], keys: [] });
   });
 
-  it("removes the key when the list is empty", () => {
-    saveOwnExams(OWNER, [own()]);
-    saveOwnExams(OWNER, []);
-    expect(localStorage.getItem(key)).toBeNull();
+  it("reads this student's list and the one saved before the split", () => {
+    localStorage.setItem(key, JSON.stringify([own({ id: "mine" })]));
+    localStorage.setItem("own-exams", JSON.stringify([own({ id: "old" })]));
+    const found = readLegacyExams(OWNER);
+    expect(found.exams.map((item) => item.id)).toEqual(["mine", "old"]);
+    expect(found.keys).toEqual([key, "own-exams"]);
   });
 
-  it("starts empty", () => {
-    expect(loadOwnExams(OWNER)).toEqual([]);
+  it("lists an id once when both keys hold it", () => {
+    localStorage.setItem(key, JSON.stringify([own({ id: "same", title: "Newer" })]));
+    localStorage.setItem("own-exams", JSON.stringify([own({ id: "same", title: "Older" })]));
+    expect(readLegacyExams(OWNER).exams.map((item) => item.title)).toEqual(["Newer"]);
   });
 
   it("keeps each student's exams apart on one browser", () => {
-    saveOwnExams("6810200000", [own({ id: "a" })]);
-    saveOwnExams("6810200999", [own({ id: "b" })]);
-    expect(loadOwnExams("6810200000").map((item) => item.id)).toEqual(["a"]);
-    expect(loadOwnExams("6810200999").map((item) => item.id)).toEqual(["b"]);
+    localStorage.setItem(storageKey("own-exams", "6810200999"), JSON.stringify([own({ id: "b" })]));
+    expect(readLegacyExams(OWNER).exams).toEqual([]);
+    expect(readLegacyExams("6810200999").exams.map((item) => item.id)).toEqual(["b"]);
   });
 
   it("does not put the student code in the storage key", () => {
-    saveOwnExams(OWNER, [own()]);
-    expect(Object.keys(localStorage).some((name) => name.includes(OWNER))).toBe(false);
+    expect(key).not.toContain(OWNER);
   });
 
-  it("hands exams saved before the split to the first student who logs in, once", () => {
-    localStorage.setItem("own-exams", JSON.stringify([own({ id: "old" })]));
-    expect(loadOwnExams(OWNER).map((item) => item.id)).toEqual(["old"]);
-    expect(localStorage.getItem("own-exams")).toBeNull();
-    expect(loadOwnExams("6810200999")).toEqual([]);
+  it("does not remove anything by reading", () => {
+    localStorage.setItem(key, JSON.stringify([own()]));
+    readLegacyExams(OWNER);
+    expect(localStorage.getItem(key)).not.toBeNull();
+  });
+
+  it("removes only the keys it is given", () => {
+    localStorage.setItem(key, JSON.stringify([own()]));
+    localStorage.setItem("own-exams", JSON.stringify([own()]));
+    localStorage.setItem(storageKey("own-draft", OWNER), "{}");
+    clearLegacyKeys(readLegacyExams(OWNER).keys);
+    expect(Object.keys(localStorage)).toEqual([storageKey("own-draft", OWNER)]);
   });
 
   it("ignores stored text that is not JSON", () => {
     localStorage.setItem(key, "{oops");
-    expect(loadOwnExams(OWNER)).toEqual([]);
+    expect(readLegacyExams(OWNER).exams).toEqual([]);
   });
 
   it("ignores stored data that is not a list", () => {
     localStorage.setItem(key, JSON.stringify({ hello: 1 }));
-    expect(loadOwnExams(OWNER)).toEqual([]);
+    expect(readLegacyExams(OWNER).exams).toEqual([]);
   });
 
   it("drops only the entries that are damaged", () => {
     localStorage.setItem(key, JSON.stringify([own(), { id: "x" }, own({ id: "b2", date: "nope" })]));
-    expect(loadOwnExams(OWNER).map((item) => item.id)).toEqual(["a1"]);
+    expect(readLegacyExams(OWNER).exams.map((item) => item.id)).toEqual(["a1"]);
   });
+});
 
+describe("newId", () => {
   it("makes ids that differ", () => {
     expect(newId()).not.toBe(newId());
   });

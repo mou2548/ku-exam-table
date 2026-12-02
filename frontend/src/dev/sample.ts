@@ -123,6 +123,7 @@ const classes: ClassItem[] = [
 
 export function sampleResponse(): ExamsResponse {
   return {
+    token: "demo-token",
     student_code: "6800000000",
     term: "2569/2",
     exams: [...midterm.map((row) => toItem("midterm", row)), ...final.map((row) => toItem("final", row))],

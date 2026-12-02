@@ -1,15 +1,18 @@
+import { CircleAlert } from "lucide-react";
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { CoursePicker } from "@/components/exams/CoursePicker";
 import { DateSection } from "@/components/exams/DateSection";
 import { TimeRangeSection } from "@/components/exams/TimeRangeSection";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { useOwnExamDraft } from "@/hooks/useOwnExamDraft";
 import { tintFor } from "@/lib/course";
 import { LIMITS, type CourseChoice, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
 import { clashesWith, type ExamEntry } from "@/lib/exams";
+import { OwnApiError } from "@/lib/ownApi";
 import type { ExamType } from "@/lib/types";
 
 interface Props {
@@ -23,7 +26,7 @@ interface Props {
   scheduled?: Record<ExamType, ExamEntry[]>;
   onDirty?: (dirty: boolean) => void;
   onStartOver?: () => void;
-  onSave: (draft: OwnExamDraft) => void;
+  onSave: (draft: OwnExamDraft) => Promise<void> | void;
   onCancel: () => void;
 }
 
@@ -37,6 +40,8 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
   const own = useOwnExamDraft({ owner, initial, choices, preselectCode, defaultType, onDirty });
   const { draft, errors, linked, matched, set } = own;
   const [picker, setPicker] = useState<Picker | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<"save" | "tooMany" | null>(null);
   const titleField = useRef<HTMLInputElement>(null);
   const dateTrigger = useRef<HTMLButtonElement>(null);
   const startTrigger = useRef<HTMLButtonElement>(null);
@@ -58,15 +63,24 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
     closeDate();
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const invalid = own.validate();
     if (invalid) {
       ({ title: titleField, date: dateTrigger, start: startTrigger, end: endTrigger })[invalid].current?.focus();
       return;
     }
-    own.discard();
-    onSave(own.toSave());
+    if (saving) return;
+    setSaving(true);
+    setFailure(null);
+    try {
+      await onSave(own.toSave());
+      own.discard();
+      setSaving(false);
+    } catch (error) {
+      setFailure(error instanceof OwnApiError && error.kind === "too_many" ? "tooMany" : "save");
+      setSaving(false);
+    }
   }
 
   return (
@@ -164,9 +178,14 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
           <p className="text-sm text-muted">{t("own.storage")}</p>
         </div>
       </div>
-      <div className="flex shrink-0 gap-2.5 border-t border-line bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <Button type="submit" className="flex-1 md:flex-none">
-          {initial ? t("own.saveChanges") : t("own.save")}
+      <div className="flex shrink-0 flex-wrap gap-2.5 border-t border-line bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        {failure && (
+          <Alert size="sm" icon={CircleAlert} className="w-full">
+            {t(`own.failed.${failure}`)}
+          </Alert>
+        )}
+        <Button type="submit" disabled={saving} aria-busy={saving} className="flex-1 md:flex-none">
+          {saving ? t("own.saving") : initial ? t("own.saveChanges") : t("own.save")}
         </Button>
         <Button
           variant="ghost"

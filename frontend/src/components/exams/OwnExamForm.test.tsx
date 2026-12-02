@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OWNER, pickDate, pickTime } from "@/test/own";
 import { groupExams } from "@/lib/exams";
 import { loadDraft } from "@/lib/ownDraft";
+import { OwnApiError } from "@/lib/ownApi";
 import { exam } from "@/test/factories";
 import type { CourseChoice } from "@/lib/own";
 import { OwnExamForm } from "./OwnExamForm";
@@ -83,7 +84,46 @@ describe("OwnExamForm", () => {
 
   it("says where the exam is stored", () => {
     setup();
-    expect(screen.getByText(/Saved only in this browser/)).toBeInTheDocument();
+    expect(screen.getByText(/Saved on our server under an anonymous code/)).toBeInTheDocument();
+  });
+
+  describe("while the server answers", () => {
+    async function submitWith(onSave: (draft: unknown) => Promise<void>) {
+      const view = setup({ onSave });
+      await fill(view.user, { title: "Quiz", date: "2027-03-20", start: "09:00", end: "10:00" });
+      await view.user.click(screen.getByRole("button", { name: "Add exam" }));
+      return view;
+    }
+
+    it("shows a busy button that cannot be pressed twice, and keeps the draft until it is saved", async () => {
+      let finish: () => void = () => {};
+      const onSave = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+      await submitWith(onSave);
+      const busy = screen.getByRole("button", { name: "Saving…" });
+      expect(busy).toBeDisabled();
+      expect(busy).toHaveAttribute("aria-busy", "true");
+      expect(loadDraft(OWNER)).not.toBeNull();
+      finish();
+      await waitFor(() => expect(loadDraft(OWNER)).toBeNull());
+      expect(screen.getByRole("button", { name: "Add exam" })).toBeEnabled();
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it("says it could not save, keeps what was typed and lets the student try again", async () => {
+      const onSave = vi.fn().mockRejectedValueOnce(new OwnApiError("network")).mockResolvedValue(undefined);
+      const { user } = await submitWith(onSave);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not save. Check your connection and try again.");
+      expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Quiz");
+      expect(loadDraft(OWNER)).not.toBeNull();
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+      expect(onSave).toHaveBeenCalledTimes(2);
+    });
+
+    it("explains the limit of 200 when the server says too_many", async () => {
+      await submitWith(vi.fn().mockRejectedValue(new OwnApiError("too_many")));
+      expect(await screen.findByRole("alert")).toHaveTextContent("You have reached the limit of 200 added exams. Delete some first.");
+    });
   });
 
   it("fills in an exam being edited and saves the changes", async () => {

@@ -64,6 +64,15 @@ export default function App() {
     if (autoLogin) mutate({ username: "demo", password: "demo" });
   }, [autoLogin, mutate]);
 
+  function sessionEnded() {
+    clearSession();
+    markEnded();
+    setEnded(true);
+    setStored(null);
+    setTab("exams");
+    login.reset();
+  }
+
   function changeTab(next: Tab) {
     setTab(next);
     window.scrollTo(0, 0);
@@ -95,7 +104,7 @@ export default function App() {
         <>
           <div key={homeKey} className="contents">
             <div hidden={tab !== "exams"} className="rise flex flex-1 flex-col">
-              <ExamsPage session={session} today={moment.day} time={moment.time} onBusy={setBusy} />
+              <ExamsPage session={session} today={moment.day} time={moment.time} onBusy={setBusy} onSessionEnded={sessionEnded} />
             </div>
             <div hidden={tab !== "classes"} className="rise flex flex-1 flex-col">
               <ClassesPage data={session.data} today={moment.day} />

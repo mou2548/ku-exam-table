@@ -67,6 +67,7 @@ export function classItem(overrides: Partial<ClassItem> = {}): ClassItem {
 
 export function response(overrides: Partial<ExamsResponse> = {}): ExamsResponse {
   return {
+    token: "test-token",
     student_code: "6810200000",
     term: "2569/2",
     exams: [exam()],

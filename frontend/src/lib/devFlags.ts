@@ -1,5 +1,5 @@
 import { setLanguage } from "@/i18n";
-import { saveOwnExams } from "./own";
+import { DEMO_KEY } from "./ownApi";
 
 function param(name: string) {
   return import.meta.env.DEV ? new URLSearchParams(location.search).get(name) : null;
@@ -26,10 +26,11 @@ export function applyDevFlags() {
   const theme = param("theme");
   if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
   if (param("seedown")) {
-    saveOwnExams("6810200000", [
+    const seeded = [
       { id: "demo1", term: "2569/2", examType: "final", title: "Make-up quiz", code: "", date: "2027-03-17", start: "09:30", end: "10:30", room: "LH 2 - 101", note: "Bring student ID" },
       { id: "demo2", term: "2569/2", examType: "final", title: "Thesis defence", code: "01204499", date: "2027-03-25", start: "13:00", end: "14:00", room: "", note: "" },
-    ]);
+    ];
+    localStorage.setItem(DEMO_KEY, JSON.stringify(seeded));
   }
   const lang = param("lang");
   if (lang === "th" || lang === "en") setLanguage(lang);

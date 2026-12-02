@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { classItem, response } from "@/test/factories";
 import { createQueryClient } from "@/lib/queryClient";
+import { pickDate, pickTime } from "@/test/own";
 import { saveSession, SESSION_MS } from "@/lib/session";
+import { installFakeOwnServer, type FakeOwnServer } from "@/test/fakeOwnServer";
 import App from "./App";
 import * as api from "@/lib/api";
 
@@ -30,8 +32,11 @@ async function logIn(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Log in" }));
 }
 
+let server: FakeOwnServer;
+
 beforeEach(() => {
   fetchExams.mockReset();
+  server = installFakeOwnServer();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -50,6 +55,19 @@ describe("App", () => {
     expect(fetchExams).toHaveBeenCalledWith("b6810200000", "hunter2");
     expect(localStorage.getItem("exam-session")).not.toContain("hunter2");
     expect(JSON.stringify(Object.entries(localStorage))).not.toContain("hunter2");
+  });
+
+  it("asks for the added exams with the token from the login, never the password", async () => {
+    fetchExams.mockResolvedValue(response({ token: "fresh-token" }));
+    server = installFakeOwnServer({ token: "fresh-token" });
+    const user = userEvent.setup();
+    renderApp();
+    await logIn(user);
+    await screen.findByRole("heading", { name: "Exam schedule" });
+    await waitFor(() => expect(server.calls).toHaveLength(1));
+    expect(server.calls[0]).toMatchObject({ method: "GET", path: "/api/own", token: "fresh-token" });
+    expect(JSON.stringify(server.calls)).not.toContain("hunter2");
+    expect(JSON.parse(localStorage.getItem("exam-session")!).data.token).toBe("fresh-token");
   });
 
   it("shows a plain message for a wrong password and keeps the form", async () => {
@@ -141,6 +159,31 @@ describe("App", () => {
     expect(localStorage.getItem("exam-session")).toBeNull();
   });
 
+  it("returns to the login screen with the same notice when the server refuses the token", async () => {
+    saveSession(response());
+    server.fail("unauthorized", "GET");
+    renderApp();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Session expired. Please log in again.");
+    expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    expect(localStorage.getItem("exam-session")).toBeNull();
+    expect(localStorage.getItem("exam-session-ended")).toBe("1");
+  });
+
+  it("goes back to login when a save is refused because the token ran out", async () => {
+    saveSession(response());
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole("button", { name: "Add an exam" }));
+    await user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
+    await pickDate(user, "2027-03-20");
+    await pickTime(user, "Starts", "09:00");
+    await pickTime(user, "Ends", "10:00");
+    server.fail("unauthorized", "PUT");
+    await user.click(screen.getByRole("button", { name: "Add exam" }));
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
+  });
+
   it("still explains the ended session when the browser is opened again later", () => {
     saveSession(response(), Date.now() - SESSION_MS - 1000);
     renderApp();
@@ -180,7 +223,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.click(screen.getByText("What does this site store?"));
-    expect(screen.getByText(/On our server: nothing about you/)).toBeVisible();
+    expect(screen.getByText(/On our server: only the exams you add yourself/)).toBeVisible();
     expect(screen.getByText(/No cookies and no third-party scripts/)).toBeVisible();
   });
 

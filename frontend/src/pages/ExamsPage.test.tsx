@@ -1,10 +1,12 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { document as doc, exam, missing, response } from "@/test/factories";
-import { saveOwnExams, loadOwnExams } from "@/lib/own";
+import { storageKey, type OwnExam } from "@/lib/own";
 import { saveSession } from "@/lib/session";
+import { installFakeOwnServer, TOKEN, type FakeOwnServer } from "@/test/fakeOwnServer";
 import { OWNER, pickDate, pickTime, tapOutside } from "@/test/own";
+import { renderWithClient, settled } from "@/test/renderPage";
 import { ExamsPage } from "./ExamsPage";
 
 const NOW = Date.parse("2027-03-16T10:00:00Z");
@@ -13,14 +15,22 @@ async function openDetails() {
   await userEvent.click(screen.getByRole("button", { name: "Details" }));
 }
 
-function show(data = response(), today = "2027-03-16", now = NOW) {
+let server: FakeOwnServer;
+
+beforeEach(() => {
+  server = installFakeOwnServer();
+});
+
+async function show(data = response(), today = "2027-03-16", now = NOW, onSessionEnded?: () => void) {
   const session = saveSession(data, now);
-  return render(<ExamsPage session={session} today={today} />);
+  const view = renderWithClient(<ExamsPage session={session} today={today} onSessionEnded={onSessionEnded} />);
+  await settled(view.client);
+  return view;
 }
 
 describe("ExamsPage", () => {
-  it("shows the date, time and room of an exam", () => {
-    show();
+  it("shows the date, time and room of an exam", async () => {
+    await show();
     const day = document.getElementById("day-2027-03-17")!;
     expect(within(day).getByText("09:00")).toBeInTheDocument();
     expect(within(day).getByText("LH 1 - 331")).toBeInTheDocument();
@@ -28,13 +38,13 @@ describe("ExamsPage", () => {
     expect(within(day).getByText("Calculus I")).toBeInTheDocument();
   });
 
-  it("names the next exam above the calendar", () => {
-    show(response({ exams: [exam({ exam_date: "2027-03-15" }), exam({ course_id: "01000002", exam_date: "2027-03-18", name_en: "Chemistry" })] }));
+  it("names the next exam above the calendar", async () => {
+    await show(response({ exams: [exam({ exam_date: "2027-03-15" }), exam({ course_id: "01000002", exam_date: "2027-03-18", name_en: "Chemistry" })] }));
     expect(screen.getByText(/Next:/).closest("a")).toHaveTextContent("Chemistry");
   });
 
-  it("marks two exams that overlap, in the status row and on both rows", () => {
-    show(
+  it("marks two exams that overlap, in the status row and on both rows", async () => {
+    await show(
       response({
         exams: [
           exam({ course_id: "01000001", name_en: "Alpha", start_time: "09:00:00", end_time: "12:00:00" }),
@@ -47,8 +57,8 @@ describe("ExamsPage", () => {
     expect(screen.getByText("Overlaps Alpha")).toBeInTheDocument();
   });
 
-  it("does not count an overlap that is already in the past", () => {
-    show(
+  it("does not count an overlap that is already in the past", async () => {
+    await show(
       response({
         exams: [
           exam({ course_id: "01000001", name_en: "Alpha", start_time: "09:00:00", end_time: "12:00:00" }),
@@ -61,8 +71,8 @@ describe("ExamsPage", () => {
     expect(screen.queryByText(/^Overlaps /)).not.toBeInTheDocument();
   });
 
-  it("shows both rooms of one exam as a single row that needs a check", () => {
-    show(
+  it("shows both rooms of one exam as a single row that needs a check", async () => {
+    await show(
       response({
         exams: [
           exam({ room: "LH 4 - 1002", check_again: true }),
@@ -75,32 +85,32 @@ describe("ExamsPage", () => {
     expect(within(document.getElementById("day-2027-03-17")!).getAllByRole("listitem")).toHaveLength(1);
   });
 
-  it("flags an exam the schedule could not verify", () => {
-    show(response({ exams: [exam({ check_again: true })] }));
+  it("flags an exam the schedule could not verify", async () => {
+    await show(response({ exams: [exam({ check_again: true })] }));
     expect(screen.getByText(/Could not confirm/)).toBeInTheDocument();
   });
 
-  it("says plainly when an exam has no room", () => {
-    show(response({ exams: [exam({ room: null, dept_run: true })] }));
+  it("says plainly when an exam has no room", async () => {
+    await show(response({ exams: [exam({ room: null, dept_run: true })] }));
     expect(screen.getByText("No room listed")).toBeInTheDocument();
     expect(screen.getByText("Held by the department")).toBeInTheDocument();
   });
 
-  it("says all clear for a published PDF with nothing to check", () => {
-    show();
+  it("says all clear for a published PDF with nothing to check", async () => {
+    await show();
         expect(screen.getByText("All clear")).toBeInTheDocument();
   });
 
-  it("lists courses without an exam, separating the unverified ones", () => {
-    show(response({ missing: [missing({ needs_check: true, course_id: "01000009", name_en: "Doubtful" }), missing()] }));
+  it("lists courses without an exam, separating the unverified ones", async () => {
+    await show(response({ missing: [missing({ needs_check: true, course_id: "01000009", name_en: "Doubtful" }), missing()] }));
     const panel = document.getElementById("missing")!;
     expect(within(panel).getByText("Doubtful")).toBeInTheDocument();
     expect(within(panel).getByText(/Could not confirm/)).toBeInTheDocument();
     expect(within(panel).getByText("Not listed yet")).toBeInTheDocument();
   });
 
-  it("opens on the exam type that still has an exam ahead", () => {
-    show(
+  it("opens on the exam type that still has an exam ahead", async () => {
+    await show(
       response({
         exams: [
           exam({ exam_type: "midterm", exam_date: "2027-01-12", name_en: "Early" }),
@@ -114,59 +124,78 @@ describe("ExamsPage", () => {
     expect(screen.queryByText("Late")).not.toBeInTheDocument();
   });
 
-  it("says the schedule is not published when no document exists for the type", () => {
-    show(response({ exams: [], documents: [] }));
+  it("says the schedule is not published when no document exists for the type", async () => {
+    await show(response({ exams: [], documents: [] }));
     expect(screen.getByText(/has not been published yet/)).toBeInTheDocument();
   });
 
-  it("says nothing matched when a schedule exists but none of the courses is in it", () => {
-    show(response({ exams: [] }));
+  it("says nothing matched when a schedule exists but none of the courses is in it", async () => {
+    await show(response({ exams: [] }));
     expect(screen.getByText(/You have no .* exams/)).toBeInTheDocument();
   });
 
-  it("links every calendar day that has an exam to its entry in the list", () => {
-    show();
+  it("links every calendar day that has an exam to its entry in the list", async () => {
+    await show();
     const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
     const link = within(group).getByRole("link");
     expect(link).toHaveAttribute("href", "#day-2027-03-17");
     expect(document.getElementById("day-2027-03-17")).not.toBeNull();
   });
 
-  it("shows no session countdown or warning, even in the last minutes", () => {
-    const session = saveSession(response(), NOW);
-    render(<ExamsPage session={session} today="2027-03-16" />);
+  it("shows no session countdown or warning, even in the last minutes", async () => {
+    await show();
     expect(screen.queryByText(/Signed in until/)).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   describe("your own exams", () => {
-    const mine = { id: "a1", term: "2569/2", examType: "final" as const, title: "Make-up quiz", code: "", date: "2027-03-20", start: "09:00", end: "10:00", room: "A1", note: "Bring ID" };
+    const mine: OwnExam = { id: "a1", term: "2569/2", examType: "final", title: "Make-up quiz", code: "", date: "2027-03-20", start: "09:00", end: "10:00", room: "A1", note: "Bring ID" };
+    const thaiMissing = () => response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] });
 
-    it("offers to add an exam", () => {
-      show();
-      expect(screen.getByRole("button", { name: "Add an exam" })).toBeInTheDocument();
-    });
-
-    it("adds an exam to the list and the calendar, and keeps it in the browser", async () => {
-      const user = userEvent.setup();
-      show();
+    async function fillQuiz(user: ReturnType<typeof userEvent.setup>) {
       await user.click(screen.getByRole("button", { name: "Add an exam" }));
-      expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
       await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
       await pickDate(user, "2027-03-20");
       await pickTime(user, "Starts", "09:00");
       await pickTime(user, "Ends", "10:00");
+    }
+
+    it("offers to add an exam", async () => {
+      await show();
+      expect(screen.getByRole("button", { name: "Add an exam" })).toBeInTheDocument();
+    });
+
+    it("reads the list from the server with the session token", async () => {
+      server.seed([mine]);
+      await show();
+      const day = document.getElementById("day-2027-03-20")!;
+      expect(within(day).getByText("Make-up quiz")).toBeInTheDocument();
+      expect(server.callsTo("GET")).toHaveLength(1);
+      expect(server.calls[0]).toMatchObject({ path: "/api/own", token: TOKEN });
+    });
+
+    it("adds an exam to the list and the calendar, and saves it on the server", async () => {
+      const user = userEvent.setup();
+      await show();
+      await fillQuiz(user);
+      expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Add exam" }));
       const day = document.getElementById("day-2027-03-20")!;
       expect(within(day).getByText("Make-up quiz")).toBeInTheDocument();
       expect(within(day).getByText("Added by you")).toBeInTheDocument();
-      expect(loadOwnExams(OWNER)).toHaveLength(1);
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      const [put] = server.callsTo("PUT");
+      expect(put.token).toBe(TOKEN);
+      expect(put.path).toBe(`/api/own/${server.list()[0].id}`);
+      expect(put.body).toMatchObject({ term: "2569/2", exam_type: "final", title: "Make-up quiz", exam_date: "2027-03-20", start_time: "09:00", end_time: "10:00", course_id: null });
+      expect(put.body).not.toHaveProperty("id");
+      expect(server.list()).toHaveLength(1);
+      expect(Object.keys(localStorage).filter((name) => name.startsWith("own-exams"))).toEqual([]);
     });
 
     it("offers to add a date to a course that has no exam, then moves it into the list", async () => {
       const user = userEvent.setup();
-      show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
+      await show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
       expect(screen.getByText("Thai for Communication")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
       expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
@@ -178,24 +207,27 @@ describe("ExamsPage", () => {
       expect(within(day).getByText("Thai for Communication")).toBeInTheDocument();
       expect(within(day).getByText("01005101-67")).toBeInTheDocument();
       expect(document.getElementById("missing")).toBeNull();
-      expect(loadOwnExams(OWNER)[0]).toMatchObject({ courseId: "01005101", suffix: "67", examType: "final" });
+      await waitFor(() => expect(server.list()).toHaveLength(1));
+      expect(server.list()[0]).toMatchObject({ courseId: "01005101", suffix: "67", examType: "final" });
+      expect(server.raw()[0]).toMatchObject({ course_id: "01005101", course_suffix: "67" });
     });
 
     it("starts on the first course without a date when adding from the top button", async () => {
       const user = userEvent.setup();
-      show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
+      await show(thaiMissing());
       await user.click(screen.getByRole("button", { name: "Add an exam" }));
       expect(screen.getByLabelText("Course")).toHaveValue("01005101-67");
       await pickDate(user, "2027-03-20");
       await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
       await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(server.list()).toHaveLength(1));
       expect(document.getElementById("missing")).toBeNull();
-      expect(loadOwnExams(OWNER)[0]).toMatchObject({ courseId: "01005101", suffix: "67" });
+      expect(server.list()[0]).toMatchObject({ courseId: "01005101", suffix: "67" });
     });
 
     it("moves a course out of the list when its code is typed by hand", async () => {
       const user = userEvent.setup();
-      show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
+      await show(thaiMissing());
       await user.click(screen.getByRole("button", { name: "Add an exam" }));
       await user.selectOptions(screen.getByLabelText("Course"), "");
       await user.type(screen.getByLabelText(/Course or exam name/), "Thai quiz");
@@ -206,84 +238,321 @@ describe("ExamsPage", () => {
       expect(document.getElementById("missing")).toBeNull();
     });
 
-    it("keeps a course in the missing list until its date is added", () => {
-      saveOwnExams(OWNER, [{ ...mine, courseId: "01005101", suffix: "67" }]);
-      show(response({ missing: [missing({ course_id: "01005101", course_suffix: "67" }), missing({ course_id: "01005999", course_suffix: "67", name_en: "Other course" })] }));
+    it("keeps a course in the missing list until its date is added", async () => {
+      server.seed([{ ...mine, courseId: "01005101", suffix: "67" }]);
+      await show(response({ missing: [missing({ course_id: "01005101", course_suffix: "67" }), missing({ course_id: "01005999", course_suffix: "67", name_en: "Other course" })] }));
       expect(screen.getByText("Other course")).toBeInTheDocument();
       expect(within(document.getElementById("missing")!).queryByText("Thai for Communication")).not.toBeInTheDocument();
     });
 
-    it("shows a saved exam of this term with its room and note", () => {
-      saveOwnExams(OWNER, [mine]);
-      show();
+    it("holds the missing list back until the added exams have loaded", async () => {
+      server.seed([{ ...mine, courseId: "01005101", suffix: "67" }]);
+      server.pause();
+      const view = renderWithClient(
+        <ExamsPage
+          session={saveSession(response({ missing: [missing({ course_id: "01005101", course_suffix: "67" }), missing({ course_id: "01005999", course_suffix: "67", name_en: "Other course" })] }), NOW)}
+          today="2027-03-16"
+        />,
+      );
+      expect(screen.queryByText("Other course")).not.toBeInTheDocument();
+      expect(screen.queryByText("Thai for Communication")).not.toBeInTheDocument();
+      server.resume();
+      await settled(view.client);
+      expect(screen.getByText("Other course")).toBeInTheDocument();
+      expect(within(document.getElementById("missing")!).queryByText("Thai for Communication")).not.toBeInTheDocument();
+    });
+
+    it("shows a saved exam of this term with its room and note", async () => {
+      server.seed([mine]);
+      await show();
       const day = document.getElementById("day-2027-03-20")!;
       expect(within(day).getByText("A1")).toBeInTheDocument();
       expect(within(day).getByText("Bring ID")).toBeInTheDocument();
     });
 
-    it("does not show an exam saved for another term", () => {
-      saveOwnExams(OWNER, [{ ...mine, term: "2569/1" }]);
-      show();
+    it("does not show an exam saved for another term", async () => {
+      server.seed([{ ...mine, term: "2569/1" }]);
+      await show();
       expect(screen.queryByText("Make-up quiz")).not.toBeInTheDocument();
     });
 
-    it("shows it on the schedule it belongs to", () => {
-      saveOwnExams(OWNER, [{ ...mine, examType: "midterm", date: "2027-01-12" }]);
-      show();
+    it("shows it on the schedule it belongs to", async () => {
+      server.seed([{ ...mine, examType: "midterm", date: "2027-01-12" }]);
+      await show();
       expect(screen.queryByText("Make-up quiz")).not.toBeInTheDocument();
     });
 
-    it("counts a clash between one of yours and an official exam", () => {
-      saveOwnExams(OWNER, [{ ...mine, date: "2027-03-17", start: "09:30", end: "10:30" }]);
-      show();
+    it("counts a clash between one of yours and an official exam", async () => {
+      server.seed([{ ...mine, date: "2027-03-17", start: "09:30", end: "10:30" }]);
+      await show();
       expect(screen.getByText("1 overlap")).toBeInTheDocument();
     });
 
-    it("edits one of yours", async () => {
+    it("edits one of yours and saves the change on the server", async () => {
       const user = userEvent.setup();
-      saveOwnExams(OWNER, [mine]);
-      show();
+      server.seed([mine]);
+      await show();
       await user.click(screen.getByRole("button", { name: "Edit" }));
       expect(screen.getByRole("dialog", { name: "Edit your exam" })).toBeInTheDocument();
       const room = screen.getByLabelText(/Room/);
       await user.clear(room);
       await user.type(room, "B2");
       await user.click(screen.getByRole("button", { name: "Save changes" }));
-      expect(loadOwnExams(OWNER)[0].room).toBe("B2");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(server.list()).toHaveLength(1);
+      expect(server.list()[0].room).toBe("B2");
+      expect(server.callsTo("PUT")[0].path).toBe("/api/own/a1");
+      expect(within(document.getElementById("day-2027-03-20")!).getByText("B2")).toBeInTheDocument();
     });
 
     it("deletes one of yours only after a second press", async () => {
       const user = userEvent.setup();
-      saveOwnExams(OWNER, [mine]);
-      show();
+      server.seed([mine]);
+      await show();
       await user.click(screen.getByRole("button", { name: "Delete" }));
-      expect(loadOwnExams(OWNER)).toHaveLength(1);
+      expect(server.list()).toHaveLength(1);
       await user.click(screen.getByRole("button", { name: "Confirm delete" }));
-      expect(loadOwnExams(OWNER)).toHaveLength(0);
+      await waitFor(() => expect(server.list()).toHaveLength(0));
+      expect(server.callsTo("DELETE")[0]).toMatchObject({ path: "/api/own/a1", token: TOKEN });
+      expect(screen.queryByText("Make-up quiz")).not.toBeInTheDocument();
     });
 
-    it("removes all of yours after a confirmation", async () => {
+    it("removes all of yours for the term after a confirmation", async () => {
       const user = userEvent.setup();
-      saveOwnExams(OWNER, [mine, { ...mine, id: "b2", title: "Second" }]);
-      show();
+      server.seed([mine, { ...mine, id: "b2", title: "Second" }, { ...mine, id: "c3", term: "2569/1" }]);
+      await show();
       expect(screen.getByText("2 exams added by you")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Remove all mine" }));
-      expect(loadOwnExams(OWNER)).toHaveLength(2);
+      expect(server.list()).toHaveLength(3);
       await user.click(screen.getByRole("button", { name: "Confirm: remove all" }));
-      expect(loadOwnExams(OWNER)).toHaveLength(0);
+      await waitFor(() => expect(server.list().map((item) => item.id)).toEqual(["c3"]));
+      expect(server.callsTo("DELETE")[0].path).toBe("/api/own?term=2569%2F2");
+      expect(screen.queryByText(/exams added by you/)).not.toBeInTheDocument();
     });
 
-    it("keeps yours when the saved schedule is cleared at logout", () => {
-      saveOwnExams(OWNER, [mine]);
-      localStorage.removeItem("exam-session");
-      expect(loadOwnExams(OWNER)).toHaveLength(1);
-    });
-
-    it("never flags one of yours as needing a check", () => {
-      saveOwnExams(OWNER, [mine]);
-      show();
+    it("never flags one of yours as needing a check", async () => {
+      server.seed([mine]);
+      await show();
       const day = document.getElementById("day-2027-03-20")!;
       expect(within(day).queryByText(/Could not confirm/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("your own exams when the server does not cooperate", () => {
+    const mine: OwnExam = { id: "a1", term: "2569/2", examType: "final", title: "Make-up quiz", code: "", date: "2027-03-20", start: "09:00", end: "10:00", room: "A1", note: "Bring ID" };
+
+    async function fillQuiz(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole("button", { name: "Add an exam" }));
+      await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
+      await pickDate(user, "2027-03-20");
+      await pickTime(user, "Starts", "09:00");
+      await pickTime(user, "Ends", "10:00");
+    }
+
+    it("keeps the sheet busy until the server answers, then closes it", async () => {
+      const user = userEvent.setup();
+      await show();
+      await fillQuiz(user);
+      server.pause();
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      const busy = await screen.findByRole("button", { name: "Saving…" });
+      expect(busy).toBeDisabled();
+      expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
+      server.resume();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(server.list()).toHaveLength(1);
+    });
+
+    it("shows the exam at once, then takes it back and says so when the save fails", async () => {
+      const user = userEvent.setup();
+      await show();
+      await fillQuiz(user);
+      server.fail("server", "PUT");
+      server.pause();
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(within(document.getElementById("day-2027-03-20")!).getByText("Make-up quiz")).toBeInTheDocument());
+      server.resume();
+      const dialog = screen.getByRole("dialog", { name: "Add an exam" });
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("Could not save. Check your connection and try again.");
+      expect(document.getElementById("day-2027-03-20")).toBeNull();
+      expect(within(dialog).getByRole("button", { name: "Add exam" })).toBeEnabled();
+      expect(server.list()).toHaveLength(0);
+    });
+
+    it("saves on a second try with the same id after a lost connection", async () => {
+      const user = userEvent.setup();
+      await show();
+      await fillQuiz(user);
+      server.fail("network", "PUT");
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not save");
+      server.recover();
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      const puts = server.callsTo("PUT");
+      expect(puts).toHaveLength(2);
+      expect(puts[0].path).toBe(puts[1].path);
+      expect(server.list()).toHaveLength(1);
+    });
+
+    it("keeps the unsaved draft when the save fails", async () => {
+      const user = userEvent.setup();
+      await show();
+      await fillQuiz(user);
+      server.fail("server", "PUT");
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await screen.findByRole("alert");
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await user.click(screen.getByRole("button", { name: "Add an exam" }));
+      expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Make-up quiz");
+    });
+
+    it("explains the limit when the server refuses a 201st exam", async () => {
+      const user = userEvent.setup();
+      await show();
+      await fillQuiz(user);
+      server.fail("too_many", "PUT");
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("You have reached the limit of 200 added exams. Delete some first.");
+    });
+
+    it("puts an edit back as it was when the save fails", async () => {
+      const user = userEvent.setup();
+      server.seed([mine]);
+      await show();
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      const room = screen.getByLabelText(/Room/);
+      await user.clear(room);
+      await user.type(room, "B2");
+      server.fail("server", "PUT");
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      await screen.findByRole("alert");
+      expect(within(document.getElementById("day-2027-03-20")!).getByText("A1")).toBeInTheDocument();
+      expect(server.list()[0].room).toBe("A1");
+    });
+
+    it("brings a deleted exam back and says so when the delete fails", async () => {
+      const user = userEvent.setup();
+      server.seed([mine]);
+      await show();
+      server.fail("server", "DELETE");
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+      await user.click(screen.getByRole("button", { name: "Confirm delete" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not delete. Check your connection and try again.");
+      expect(within(document.getElementById("day-2027-03-20")!).getByText("Make-up quiz")).toBeInTheDocument();
+      expect(server.list()).toHaveLength(1);
+    });
+
+    it("brings all of them back when removing all fails", async () => {
+      const user = userEvent.setup();
+      server.seed([mine, { ...mine, id: "b2", title: "Second" }]);
+      await show();
+      server.fail("network", "DELETE");
+      await user.click(screen.getByRole("button", { name: "Remove all mine" }));
+      await user.click(screen.getByRole("button", { name: "Confirm: remove all" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not delete");
+      expect(screen.getByText("2 exams added by you")).toBeInTheDocument();
+    });
+
+    it("says when the added exams could not be loaded", async () => {
+      server.fail("server", "GET");
+      await show();
+      expect(screen.getByRole("alert")).toHaveTextContent("Could not load the exams you added");
+    });
+
+    it("ends the session when the server no longer accepts the token while loading", async () => {
+      const ended = vi.fn();
+      server.fail("unauthorized", "GET");
+      await show(response(), "2027-03-16", NOW, ended);
+      expect(ended).toHaveBeenCalledTimes(1);
+    });
+
+    it("ends the session when a save is refused with 401", async () => {
+      const user = userEvent.setup();
+      const ended = vi.fn();
+      await show(response(), "2027-03-16", NOW, ended);
+      await fillQuiz(user);
+      server.fail("unauthorized", "PUT");
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(ended).toHaveBeenCalledTimes(1));
+    });
+
+    it("ends the session when a delete is refused with 401", async () => {
+      const user = userEvent.setup();
+      const ended = vi.fn();
+      server.seed([mine]);
+      await show(response(), "2027-03-16", NOW, ended);
+      server.fail("unauthorized", "DELETE");
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+      await user.click(screen.getByRole("button", { name: "Confirm delete" }));
+      await waitFor(() => expect(ended).toHaveBeenCalledTimes(1));
+    });
+  });
+
+  describe("exams kept in this browser before they moved to the server", () => {
+    const old: OwnExam = { id: "old1", term: "2569/2", examType: "final", title: "Old quiz", code: "", date: "2027-03-20", start: "09:00", end: "10:00", room: "", note: "" };
+
+    function keepLocally(list: OwnExam[], key = storageKey("own-exams", OWNER)) {
+      localStorage.setItem(key, JSON.stringify(list));
+      return key;
+    }
+
+    it("uploads them after the server list has loaded, then clears the local keys", async () => {
+      const key = keepLocally([old, { ...old, id: "old2", title: "Second" }]);
+      localStorage.setItem("own-exams", JSON.stringify([{ ...old, id: "old3", title: "Third" }]));
+      await show();
+      await waitFor(() => expect(server.list().map((item) => item.id).sort()).toEqual(["old1", "old2", "old3"]));
+      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+      expect(localStorage.getItem("own-exams")).toBeNull();
+      expect(server.callsTo("GET")).toHaveLength(1);
+      expect(screen.getByText("3 exams added by you")).toBeInTheDocument();
+    });
+
+    it("skips the ones the server already has", async () => {
+      keepLocally([old, { ...old, id: "old2" }]);
+      server.seed([old]);
+      await show();
+      await waitFor(() => expect(server.list()).toHaveLength(2));
+      expect(server.callsTo("PUT").map((call) => call.path)).toEqual(["/api/own/old2"]);
+    });
+
+    it("keeps the local copies and tries again at the next login when an upload fails", async () => {
+      const key = keepLocally([old]);
+      server.fail("server", "PUT");
+      const first = await show();
+      await waitFor(() => expect(server.callsTo("PUT")).toHaveLength(1));
+      expect(JSON.parse(localStorage.getItem(key)!)).toHaveLength(1);
+      expect(server.list()).toHaveLength(0);
+      first.unmount();
+      server.recover();
+      await show();
+      await waitFor(() => expect(server.list()).toHaveLength(1));
+      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+    });
+
+    it("keeps them when the connection drops", async () => {
+      const key = keepLocally([old]);
+      server.fail("network", "PUT");
+      await show();
+      await waitFor(() => expect(server.callsTo("PUT")).toHaveLength(1));
+      expect(localStorage.getItem(key)).not.toBeNull();
+    });
+
+    it("does nothing when the list could not be loaded", async () => {
+      const key = keepLocally([old]);
+      server.fail("server", "GET");
+      await show();
+      expect(server.callsTo("PUT")).toHaveLength(0);
+      expect(localStorage.getItem(key)).not.toBeNull();
+    });
+
+    it("leaves the unsaved draft of the add form alone", async () => {
+      localStorage.setItem("own-draft-abc", "{}");
+      keepLocally([old]);
+      await show();
+      await waitFor(() => expect(Object.keys(localStorage).filter((name) => name.startsWith("own-exams")).length).toBe(0));
+      expect(localStorage.getItem("own-draft-abc")).toBe("{}");
     });
   });
 });
@@ -297,8 +566,8 @@ describe("ExamsPage list", () => {
       ],
     });
 
-  it("names the exam it overlaps, and counts several", () => {
-    show(
+  it("names the exam it overlaps, and counts several", async () => {
+    await show(
       response({
         exams: [
           exam({ course_id: "01000001", name_en: "Alpha", start_time: "09:00:00", end_time: "12:00:00" }),
@@ -310,14 +579,14 @@ describe("ExamsPage list", () => {
     expect(screen.getAllByText("Overlaps 2 other exams")).toHaveLength(3);
   });
 
-  it("marks today's day with a Today pill", () => {
-    show(response({ exams: [exam({ exam_date: "2027-03-16" })] }));
+  it("marks today's day with a Today pill", async () => {
+    await show(response({ exams: [exam({ exam_date: "2027-03-16" })] }));
     expect(within(document.getElementById("day-2027-03-16")!).getByText("Today")).toBeInTheDocument();
   });
 
   it("tucks days that already passed away and lets the student bring them back", async () => {
     const user = userEvent.setup();
-    show(spread());
+    await show(spread());
     expect(document.getElementById("day-2027-03-15")).toBeNull();
     expect(document.getElementById("day-2027-03-17")).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Show 1 earlier day" }));
@@ -326,15 +595,15 @@ describe("ExamsPage list", () => {
     await waitFor(() => expect(document.getElementById("day-2027-03-15")).toBeNull());
   });
 
-  it("shows every day when the whole exam period is over", () => {
-    show(spread(), "2027-04-01");
+  it("shows every day when the whole exam period is over", async () => {
+    await show(spread(), "2027-04-01");
     expect(document.getElementById("day-2027-03-15")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /earlier day/ })).not.toBeInTheDocument();
   });
 
   it("opens an earlier day when it is picked on the calendar", async () => {
     const user = userEvent.setup();
-    show(spread());
+    await show(spread());
     const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
     await user.click(within(group).getByRole("link", { name: /15 March 2027/ }));
     expect(document.getElementById("day-2027-03-15")).not.toBeNull();
@@ -346,7 +615,7 @@ describe("ExamsPage add exam overlay", () => {
 
   it("opens over the page instead of inside the list", async () => {
     const user = userEvent.setup();
-    show(one());
+    await show(one());
     await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
     const dialog = screen.getByRole("dialog", { name: "Add an exam" });
     expect(document.getElementById("missing")).not.toContainElement(dialog);
@@ -354,17 +623,17 @@ describe("ExamsPage add exam overlay", () => {
 
   it("closes with Cancel and keeps what was on the page", async () => {
     const user = userEvent.setup();
-    show(one());
+    await show(one());
     await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByText("Thai for Communication")).toBeInTheDocument();
-    expect(loadOwnExams(OWNER)).toHaveLength(0);
+    expect(server.list()).toHaveLength(0);
   });
 
   it("closes with the close button", async () => {
     const user = userEvent.setup();
-    show(one());
+    await show(one());
     await user.click(screen.getByRole("button", { name: "Add an exam" }));
     await user.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -372,7 +641,7 @@ describe("ExamsPage add exam overlay", () => {
 
   it("closes when the backdrop is tapped, even with something typed", async () => {
     const user = userEvent.setup();
-    show(one());
+    await show(one());
     await user.click(screen.getByRole("button", { name: "Add an exam" }));
     await user.selectOptions(screen.getByLabelText("Course"), "");
     await user.type(screen.getByLabelText(/Course or exam name/), "Q");
@@ -382,7 +651,7 @@ describe("ExamsPage add exam overlay", () => {
 
   it("keeps what was typed when the overlay is dismissed, and offers it again", async () => {
     const user = userEvent.setup();
-    show(one());
+    await show(one());
     await user.click(screen.getByRole("button", { name: "Add an exam" }));
     await user.selectOptions(screen.getByLabelText("Course"), "");
     await user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
@@ -394,7 +663,7 @@ describe("ExamsPage add exam overlay", () => {
 
   it("shows an earlier day when the saved date is in the past", async () => {
     const user = userEvent.setup();
-    show(one());
+    await show(one());
     await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
     await pickDate(user, "2027-03-15");
     await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
@@ -417,14 +686,14 @@ describe("ExamsPage versions", () => {
       missing: [],
     });
 
-  it("shows the newest version first", () => {
-    show(versions());
+  it("shows the newest version first", async () => {
+    await show(versions());
     expect(screen.getAllByText("NEW 2").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("OLD 1")).toHaveLength(0);
   });
 
   it("lets the student switch to an older version and says it is older", async () => {
-    show(versions());
+    await show(versions());
     await openDetails();
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
     expect(screen.getAllByText("OLD 1").length).toBeGreaterThan(0);
@@ -433,7 +702,7 @@ describe("ExamsPage versions", () => {
   });
 
   it("tells two versions fetched on the same day apart by their time in Bangkok", async () => {
-    show(
+    await show(
       response({
         exams: [exam({ document_id: 2, room: "NEW 2" })],
         documents: [
@@ -449,7 +718,7 @@ describe("ExamsPage versions", () => {
   });
 
   it("goes back to the newest version and clears the notice", async () => {
-    show(versions());
+    await show(versions());
     await openDetails();
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "2");
@@ -458,7 +727,7 @@ describe("ExamsPage versions", () => {
   });
 
   it("lists only the course that no selected version has", async () => {
-    show(
+    await show(
       response({
         exams: [exam({ document_id: 2, room: "NEW 2" })],
         documents: [
@@ -474,8 +743,8 @@ describe("ExamsPage versions", () => {
     expect(screen.getByText("Only in the new one")).toBeInTheDocument();
   });
 
-  it("shows a plain line, not a dropdown, when a publisher has one version", () => {
-    show();
+  it("shows a plain line, not a dropdown, when a publisher has one version", async () => {
+    await show();
     expect(screen.queryByLabelText("Registrar")).not.toBeInTheDocument();
   });
 
@@ -483,33 +752,30 @@ describe("ExamsPage versions", () => {
     const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
       Promise.resolve(new Response("BEGIN:VCALENDAR", { status: 200 })),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    server = installFakeOwnServer({ fallback: fetchMock });
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
-    show(versions());
+    await show(versions());
     await openDetails();
     await userEvent.selectOptions(screen.getByLabelText("Registrar"), "1");
     await userEvent.click(screen.getAllByRole("button", { name: "Add to calendar (.ics)" })[0]);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.events.map((event: { location: string }) => event.location)).toEqual(["OLD 1"]);
-    vi.unstubAllGlobals();
   });
 });
 
 describe("ExamsPage calendar download", () => {
   function stubDownload(reply: () => Promise<Response>) {
     const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(reply);
-    vi.stubGlobal("fetch", fetchMock);
+    server = installFakeOwnServer({ fallback: fetchMock });
     const create = vi.fn(() => "blob:test");
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() }));
     return { fetchMock, create };
   }
 
-  afterEach(() => vi.unstubAllGlobals());
-
   it("sends what is on screen and saves the file", async () => {
     const { fetchMock, create } = stubDownload(() => Promise.resolve(new Response("BEGIN:VCALENDAR", { status: 200 })));
-    show();
+    await show();
     await userEvent.click(screen.getAllByRole("button", { name: "Add to calendar (.ics)" })[0]);
     await waitFor(() => expect(create).toHaveBeenCalled());
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
@@ -520,13 +786,13 @@ describe("ExamsPage calendar download", () => {
 
   it("says so when the file could not be made", async () => {
     stubDownload(() => Promise.resolve(new Response("{}", { status: 500 })));
-    show();
+    await show();
     await userEvent.click(screen.getAllByRole("button", { name: "Add to calendar (.ics)" })[0]);
     expect((await screen.findAllByRole("alert")).some((node) => node.textContent?.includes("Could not create the calendar file"))).toBe(true);
   });
 
-  it("is switched off when there is nothing to add", () => {
-    show(response({ exams: [], documents: [] }));
+  it("is switched off when there is nothing to add", async () => {
+    await show(response({ exams: [], documents: [] }));
     for (const button of screen.getAllByRole("button", { name: "Add to calendar (.ics)" })) expect(button).toBeDisabled();
   });
 });

@@ -38,7 +38,7 @@ export function loadSession(now = Date.now()): Session | null {
       return null;
     }
     const { documents, exams, missing, classes } = stored.data;
-    if (![documents, exams, missing].every(Array.isArray) || typeof stored.data.term !== "string") {
+    if (![documents, exams, missing].every(Array.isArray) || typeof stored.data.term !== "string" || typeof stored.data.token !== "string") {
       clearSession();
       return null;
     }

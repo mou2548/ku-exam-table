@@ -9,6 +9,7 @@ interface Input {
   data: ExamsResponse;
   chosen: Record<string, number>;
   own: OwnExam[];
+  ownLoading?: boolean;
   type: ExamType;
   today: string;
   time?: string;
@@ -34,7 +35,7 @@ function byTime(a: ExamEntry, b: ExamEntry) {
   return a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code);
 }
 
-export function buildExamView({ data, chosen, own, type, today, time, lang }: Input) {
+export function buildExamView({ data, chosen, own, ownLoading, type, today, time, lang }: Input) {
   const { selected, selectedIds, byType } = entriesByType(data, chosen);
   const ownForTerm = own.filter((item) => item.term === data.term);
   const mine = ownForTerm.filter((item) => item.examType === type).map(ownToEntry);
@@ -48,7 +49,7 @@ export function buildExamView({ data, chosen, own, type, today, time, lang }: In
   const days = [...new Set(current.map((entry) => entry.date))];
   const earlierDays = days.filter((iso) => iso < today);
   const documents = data.documents.filter((document) => document.exam_type === type);
-  const unscheduled = visibleMissing(data.missing, selected).filter((item) => !coversMissing(own, item, data.term));
+  const unscheduled = ownLoading ? [] : visibleMissing(data.missing, selected).filter((item) => !coversMissing(own, item, data.term));
   const choices: CourseChoice[] = unscheduled.map((item) => ({
     courseId: item.course_id,
     suffix: item.course_suffix,
