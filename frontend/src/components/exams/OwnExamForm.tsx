@@ -72,7 +72,9 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [options] = useState(choices);
-  const first = initial ? undefined : options.find((choice) => choice.code === selected && choice.examType === defaultType);
+  const first = initial
+    ? undefined
+    : (options.find((choice) => choice.code === selected && choice.examType === defaultType) ?? options.find((choice) => choice.examType === defaultType));
   const [courseKey, setCourseKey] = useState(first?.code ?? MANUAL);
   const [draft, setDraft] = useState<OwnExamDraft>(() => ({
     examType: initial?.examType ?? defaultType,
@@ -121,12 +123,14 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
 
   function pickType(examType: ExamType) {
     if (examType === draft.examType) return;
-    setCourseKey(MANUAL);
+    const typedByHand = !chosen && Boolean(draft.title.trim() || draft.code.trim());
+    const next = typedByHand ? undefined : options.find((choice) => choice.examType === examType);
+    setCourseKey(next?.code ?? MANUAL);
     setDraft((current) => ({
       ...current,
       examType,
-      title: chosen ? "" : current.title,
-      code: chosen ? "" : current.code,
+      title: next ? next.title : chosen ? "" : current.title,
+      code: next ? next.code : chosen ? "" : current.code,
     }));
   }
 
@@ -229,12 +233,12 @@ export function OwnExamForm({ initial, choices, selected, defaultType, today, mo
                   onChange={(event) => pickCourse(event.target.value)}
                   className="min-h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-field-line bg-surface py-2 pl-3 pr-11 font-medium text-ink hover:bg-surface-2"
                 >
-                  <option value={MANUAL}>{t("own.anotherExam")}</option>
                   {typeOptions.map((choice) => (
                     <option key={choice.code} value={choice.code}>
                       {choice.code} · {choice.title}
                     </option>
                   ))}
+                  <option value={MANUAL}>{t("own.anotherExam")}</option>
                 </select>
                 <ChevronsUpDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} aria-hidden />
               </div>

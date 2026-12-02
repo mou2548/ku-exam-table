@@ -111,12 +111,12 @@ describe("OwnExamForm", () => {
   });
 
   describe("courses without an exam date", () => {
-    it("offers them in a list, with typing it yourself first", () => {
+    it("offers them in a list with typing it yourself last, starting on the first course", () => {
       setup({ choices: [STATS, THAI, PHYSICS], defaultType: "midterm" });
       const options = screen.getAllByRole("option").map((option) => option.textContent);
-      expect(options).toEqual(["Another exam (type it yourself)", "01101371-67 · Statistics", "01005101-67 · Thai for Communication"]);
-      expect(screen.getByLabelText("Course")).toHaveValue("");
-      expect(screen.getByLabelText(/Course or exam name/)).toBeInTheDocument();
+      expect(options).toEqual(["01101371-67 · Statistics", "01005101-67 · Thai for Communication", "Another exam (type it yourself)"]);
+      expect(screen.getByLabelText("Course")).toHaveValue("01101371-67");
+      expect(screen.queryByLabelText(/Course or exam name/)).not.toBeInTheDocument();
     });
 
     it("does not show the list when no course of that schedule is waiting for a date", () => {
@@ -146,12 +146,12 @@ describe("OwnExamForm", () => {
       expect(screen.getByRole("radio", { name: "Midterm" })).toBeChecked();
     });
 
-    it("lists the courses of the other schedule when the student switches to it", async () => {
+    it("moves to the first course of the other schedule when the student switches to it", async () => {
       const { onSave, user } = setup({ choices: [STATS, PHYSICS], defaultType: "midterm" });
       await user.click(screen.getByRole("radio", { name: "Final" }));
       const options = screen.getAllByRole("option").map((option) => option.textContent);
-      expect(options).toEqual(["Another exam (type it yourself)", "01420111-67 · Physics I"]);
-      await user.selectOptions(screen.getByLabelText("Course"), "01420111-67");
+      expect(options).toEqual(["01420111-67 · Physics I", "Another exam (type it yourself)"]);
+      expect(screen.getByLabelText("Course")).toHaveValue("01420111-67");
       expect(screen.getByRole("radio", { name: "Final" })).toBeChecked();
       await fill(user, { date: "2027-03-20", start: "09:00", end: "11:00" });
       await user.click(screen.getByRole("button", { name: "Add exam" }));
@@ -166,15 +166,18 @@ describe("OwnExamForm", () => {
       expect(screen.getByLabelText(/Course code/)).toHaveValue("");
     });
 
-    it("keeps what was typed by hand when the schedule is changed", async () => {
-      const { user } = setup({ choices: [STATS], defaultType: "midterm" });
+    it("keeps what was typed by hand when the schedule is changed, even if the other one has courses", async () => {
+      const { user } = setup({ choices: [STATS, PHYSICS], defaultType: "midterm" });
+      await user.selectOptions(screen.getByLabelText("Course"), "");
       await user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
       await user.click(screen.getByRole("radio", { name: "Final" }));
+      expect(screen.getByLabelText("Course")).toHaveValue("");
       expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Quiz");
     });
 
     it("links a typed course code to the matching course without a date", async () => {
       const { onSave, user } = setup({ choices: [STATS], defaultType: "midterm" });
+      await user.selectOptions(screen.getByLabelText("Course"), "");
       await user.type(screen.getByLabelText(/Course or exam name/), "Stats quiz");
       await user.type(screen.getByLabelText(/Course code/), "01101371");
       expect(screen.getByText(/leaves that list once you save/)).toBeInTheDocument();

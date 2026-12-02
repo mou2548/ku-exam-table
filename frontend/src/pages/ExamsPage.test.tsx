@@ -188,12 +188,11 @@ describe("ExamsPage", () => {
       expect(loadOwnExams()[0]).toMatchObject({ courseId: "01005101", suffix: "67", examType: "final" });
     });
 
-    it("lets the student pick a course without a date from the same overlay as adding their own", async () => {
+    it("starts on the first course without a date when adding from the top button", async () => {
       const user = userEvent.setup();
       show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
       await user.click(screen.getByRole("button", { name: "Add an exam" }));
-      expect(screen.getByLabelText("Course")).toHaveValue("");
-      await user.selectOptions(screen.getByLabelText("Course"), "01005101-67");
+      expect(screen.getByLabelText("Course")).toHaveValue("01005101-67");
       await pickDate(user, "2027-03-20");
       await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
       await user.click(screen.getByRole("button", { name: "Add exam" }));
@@ -205,6 +204,7 @@ describe("ExamsPage", () => {
       const user = userEvent.setup();
       show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
       await user.click(screen.getByRole("button", { name: "Add an exam" }));
+      await user.selectOptions(screen.getByLabelText("Course"), "");
       await user.type(screen.getByLabelText(/Course or exam name/), "Thai quiz");
       await user.type(screen.getByLabelText(/Course code/), "01005101-67");
       await pickDate(user, "2027-03-20");
@@ -381,6 +381,7 @@ describe("ExamsPage add exam overlay", () => {
     const user = userEvent.setup();
     show(one());
     await user.click(screen.getByRole("button", { name: "Add an exam" }));
+    await user.selectOptions(screen.getByLabelText("Course"), "");
     await user.type(screen.getByLabelText(/Course or exam name/), "Q");
     await user.click(screen.getByRole("dialog"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
