@@ -155,6 +155,7 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -177,14 +178,14 @@ html {
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.collapse {
+.fold {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
   transition: grid-template-rows 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease;
 }
 
-.collapse[data-open="true"] {
+.fold[data-open="true"] {
   grid-template-rows: 1fr;
   opacity: 1;
   transition: grid-template-rows 480ms cubic-bezier(0.32, 0.72, 0, 1), opacity 360ms ease 60ms;
@@ -200,6 +201,57 @@ html {
 
 details[open] > :not(summary) {
   animation: rise 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+
+@keyframes sheet-down {
+  to { transform: translateY(100%); }
+}
+
+@keyframes sheet-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+}
+
+@keyframes sheet-pop-out {
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@keyframes veil-in {
+  from { opacity: 0; }
+}
+
+@keyframes veil-out {
+  to { opacity: 0; }
+}
+
+.sheet {
+  animation: sheet-up 460ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sheet[data-closing] {
+  animation: sheet-down 320ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.sheet::backdrop {
+  background: rgb(20 18 11 / 0.5);
+  animation: veil-in 360ms ease;
+}
+
+.sheet[data-closing]::backdrop {
+  animation: veil-out 320ms ease forwards;
+}
+
+@media (min-width: 45rem) {
+  .sheet {
+    animation: sheet-pop 380ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .sheet[data-closing] {
+    animation: sheet-pop-out 240ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

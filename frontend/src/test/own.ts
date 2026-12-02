@@ -1,0 +1,19 @@
+import { screen, within } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export async function pickDate(user: User, iso: string) {
+  await user.click(screen.getByRole("button", { name: /^Date/ }));
+  await user.click(screen.getByRole("button", { name: LONG.format(new Date(`${iso}T00:00:00Z`)).replace(/^(\w+) /, "$1, ") }));
+}
+
+export async function pickTime(user: User, label: "Starts" | "Ends", time: string) {
+  const [hour, minute] = time.split(":");
+  await user.click(screen.getByRole("button", { name: label }));
+  await user.click(within(screen.getByRole("listbox", { name: "Hour" })).getByRole("option", { name: hour }));
+  await user.click(within(screen.getByRole("listbox", { name: "Minute" })).getByRole("option", { name: minute }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+}

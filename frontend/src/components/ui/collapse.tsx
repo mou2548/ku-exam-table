@@ -30,7 +30,7 @@ export function Collapse({ open, children, className, id }: { open: boolean; chi
 
   if (!mounted) return null;
   return (
-    <div id={id} className={cn("collapse", className)} data-open={expanded} inert={!open}>
+    <div id={id} className={cn("fold", className)} data-open={expanded} inert={!open}>
       <div className="min-h-0 overflow-hidden">{children}</div>
     </div>
   );

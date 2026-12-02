@@ -13,6 +13,7 @@ import { Footer } from "@/components/Footer";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Collapse } from "@/components/ui/collapse";
+import { Sheet } from "@/components/ui/sheet";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
 import { defaultTerm, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, versionKey, visibleMissing } from "@/lib/exams";
@@ -20,7 +21,7 @@ import { coversMissing, loadOwnExams, newId, ownToEntry, saveOwnExams, type OwnE
 import type { Session } from "@/lib/session";
 import { courseCode } from "@/lib/exams";
 import { courseName } from "@/lib/names";
-import type { ExamType, MissingItem } from "@/lib/types";
+import type { ExamType } from "@/lib/types";
 
 interface Props {
   session: Session;
@@ -50,7 +51,7 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   const [type, setType] = useState<ExamType>(() => defaultTerm(byType, today));
 
   const [own, setOwn] = useState<OwnExam[]>(loadOwnExams);
-  const [form, setForm] = useState<{ id: string | null; prefill?: Prefill } | null>(() =>
+  const [form, setForm] = useState<{ id: string | null; selected?: string } | null>(() =>
     import.meta.env.DEV && new URLSearchParams(location.search).get("form") === "new" ? { id: null } : null,
   );
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
@@ -65,23 +66,8 @@ export function ExamsPage({ session, today, onBusy }: Props) {
     [byType, type, mine],
   );
 
-  const scrollBefore = useRef(0);
   const [earlierFor, setEarlierFor] = useState<ExamType | null>(null);
-
-  useEffect(() => {
-    if (form) document.getElementById("own-form")?.scrollIntoView({ block: "nearest" });
-  }, [form]);
-
-  function openForm(next: { id: string | null; prefill?: Prefill }) {
-    scrollBefore.current = window.scrollY;
-    setForm(next);
-  }
-
-  function cancelForm() {
-    setForm(null);
-    const top = scrollBefore.current;
-    requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
-  }
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     if (!pendingScroll.current) return;
@@ -94,17 +80,9 @@ export function ExamsPage({ session, today, onBusy }: Props) {
     saveOwnExams(next);
   }
 
-  function addForCourse(item: MissingItem) {
-    openForm({
-      id: null,
-      prefill: {
-        courseId: item.course_id,
-        suffix: item.course_suffix,
-        code: courseCode(item.course_id, item.course_suffix),
-        title: courseName({ nameEn: item.name_en, nameTh: item.name_th }, lang, item.course_id),
-        examType: item.exam_type,
-      },
-    });
+  function trackDirty(next: boolean) {
+    setDirty(next);
+    onBusy?.(next);
   }
 
   function saveOwn(draft: OwnExamDraft) {
@@ -114,7 +92,6 @@ export function ExamsPage({ session, today, onBusy }: Props) {
     pendingScroll.current = draft.date;
     if (draft.date < today) setEarlierFor(draft.examType);
     setType(draft.examType);
-    setForm(null);
   }
 
   const editing = form?.id ? own.find((item) => item.id === form.id) : undefined;
@@ -134,30 +111,13 @@ export function ExamsPage({ session, today, onBusy }: Props) {
   const typeLabel = t(`exams.${type}`).toLowerCase();
   const download = { entries: current, term: data.term, type, lang, draftIds };
 
-  const inPlace = Boolean(
-    form?.prefill &&
-      missing.some(
-        (item) =>
-          item.course_id === form.prefill!.courseId &&
-          item.course_suffix === form.prefill!.suffix &&
-          item.exam_type === type,
-      ),
-  );
-  const formNode = form && (
-    <OwnExamForm
-      key={form.id ?? form.prefill?.courseId ?? "new"}
-      initial={editing}
-      prefill={form.prefill}
-      today={today}
-      monthHint={current[0]?.date ?? today}
-      lang={lang}
-      defaultType={type}
-      embedded={inPlace}
-      onDirty={onBusy}
-      onSave={saveOwn}
-      onCancel={cancelForm}
-    />
-  );
+  const choices: Prefill[] = missing.map((item) => ({
+    courseId: item.course_id,
+    suffix: item.course_suffix,
+    code: courseCode(item.course_id, item.course_suffix),
+    title: courseName({ nameEn: item.name_en, nameTh: item.name_th }, lang, item.course_id),
+    examType: item.exam_type,
+  }));
 
   const renderDay = (iso: string) => (
     <DayPanel
@@ -169,7 +129,7 @@ export function ExamsPage({ session, today, onBusy }: Props) {
       overlapKeys={overlaps.keys}
       partners={partners}
       nextKey={next?.key}
-      onEditOwn={(id) => openForm({ id })}
+      onEditOwn={(id) => setForm({ id })}
       onDeleteOwn={(id) => commit(own.filter((item) => item.id !== id))}
     />
   );
@@ -190,12 +150,10 @@ export function ExamsPage({ session, today, onBusy }: Props) {
         </div>
         <TermToggle value={type} onChange={setType} />
         <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {!form && (
-            <Button variant="ghost" onClick={() => openForm({ id: null })}>
-              <Plus className="size-5" strokeWidth={1.75} aria-hidden />
-              {t("own.add")}
-            </Button>
-          )}
+          <Button variant="ghost" onClick={() => setForm({ id: null })}>
+            <Plus className="size-5" strokeWidth={1.75} aria-hidden />
+            {t("own.add")}
+          </Button>
           {ownForTerm.length > 0 && (
             <>
               <span className="text-sm text-muted">{t("own.count", { count: ownForTerm.length })}</span>
@@ -215,7 +173,6 @@ export function ExamsPage({ session, today, onBusy }: Props) {
             </>
           )}
         </div>
-        {form && !inPlace && formNode}
         <div
           key={type}
           className={cn(
@@ -259,10 +216,36 @@ export function ExamsPage({ session, today, onBusy }: Props) {
             )}
             {earlierDays.length > 0 && <Collapse open={showEarlier}>{earlierDays.map(renderDay)}</Collapse>}
             {days.filter((iso) => iso >= today).map(renderDay)}
-            <MissingPanel items={missing} lang={lang} onAdd={addForCourse} openCode={inPlace ? courseCode(form!.prefill!.courseId, form!.prefill!.suffix) : undefined} form={inPlace ? formNode : undefined} />
+            <MissingPanel items={missing} lang={lang} onAdd={(item) => setForm({ id: null, selected: courseCode(item.course_id, item.course_suffix) })} />
           </div>
         </div>
       </main>
+      {form && (
+        <Sheet
+          title={editing ? t("own.editTitle") : t("own.addTitle")}
+          titleId="own-sheet-title"
+          dismissible={!dirty}
+          onClosed={() => setForm(null)}
+        >
+          {(close) => (
+            <OwnExamForm
+              initial={editing}
+              choices={choices}
+              selected={form.selected}
+              today={today}
+              monthHint={current[0]?.date ?? today}
+              lang={lang}
+              defaultType={type}
+              onDirty={trackDirty}
+              onSave={(draft) => {
+                saveOwn(draft);
+                close();
+              }}
+              onCancel={close}
+            />
+          )}
+        </Sheet>
+      )}
       <Footer />
     </>
   );

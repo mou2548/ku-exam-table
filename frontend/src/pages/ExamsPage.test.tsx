@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { document as doc, exam, missing, response } from "@/test/factories";
 import { saveOwnExams, loadOwnExams } from "@/lib/own";
 import { saveSession } from "@/lib/session";
+import { pickDate, pickTime } from "@/test/own";
 import { ExamsPage } from "./ExamsPage";
 
 const NOW = Date.parse("2027-03-16T10:00:00Z");
@@ -150,25 +151,24 @@ describe("ExamsPage", () => {
 
     it("offers to add an exam", () => {
       show();
-      expect(screen.getByRole("button", { name: "Add your own exam" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add an exam" })).toBeInTheDocument();
     });
 
     it("adds an exam to the list and the calendar, and keeps it in the browser", async () => {
       const user = userEvent.setup();
       show();
-      await user.click(screen.getByRole("button", { name: "Add your own exam" }));
+      await user.click(screen.getByRole("button", { name: "Add an exam" }));
+      expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
       await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
-      await user.click(screen.getByRole("button", { name: /^Date/ }));
-      await user.click(screen.getByRole("button", { name: "Saturday, 20 March 2027" }));
-      await user.type(screen.getByLabelText("Starts"), "09:00");
-      await user.clear(screen.getByLabelText("Ends"));
-      await user.type(screen.getByLabelText("Ends"), "10:00");
+      await pickDate(user, "2027-03-20");
+      await pickTime(user, "Starts", "09:00");
+      await pickTime(user, "Ends", "10:00");
       await user.click(screen.getByRole("button", { name: "Add exam" }));
       const day = document.getElementById("day-2027-03-20")!;
       expect(within(day).getByText("Make-up quiz")).toBeInTheDocument();
       expect(within(day).getByText("Added by you")).toBeInTheDocument();
       expect(loadOwnExams()).toHaveLength(1);
-      expect(screen.queryByRole("form")).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
     it("offers to add a date to a course that has no exam, then moves it into the list", async () => {
@@ -176,9 +176,9 @@ describe("ExamsPage", () => {
       show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
       expect(screen.getByText("Thai for Communication")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
-      expect(screen.getByRole("form", { name: "Add the exam date and time" })).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: /^Date/ }));
-      await user.click(screen.getByRole("button", { name: "Saturday, 20 March 2027" }));
+      expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Course")).toHaveValue("01005101-67");
+      await pickDate(user, "2027-03-20");
       await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
       await user.click(screen.getByRole("button", { name: "Add exam" }));
       const day = document.getElementById("day-2027-03-20")!;
@@ -186,6 +186,31 @@ describe("ExamsPage", () => {
       expect(within(day).getByText("01005101-67")).toBeInTheDocument();
       expect(document.getElementById("missing")).toBeNull();
       expect(loadOwnExams()[0]).toMatchObject({ courseId: "01005101", suffix: "67", examType: "final" });
+    });
+
+    it("lets the student pick a course without a date from the same overlay as adding their own", async () => {
+      const user = userEvent.setup();
+      show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
+      await user.click(screen.getByRole("button", { name: "Add an exam" }));
+      expect(screen.getByLabelText("Course")).toHaveValue("");
+      await user.selectOptions(screen.getByLabelText("Course"), "01005101-67");
+      await pickDate(user, "2027-03-20");
+      await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(document.getElementById("missing")).toBeNull();
+      expect(loadOwnExams()[0]).toMatchObject({ courseId: "01005101", suffix: "67" });
+    });
+
+    it("moves a course out of the list when its code is typed by hand", async () => {
+      const user = userEvent.setup();
+      show(response({ missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] }));
+      await user.click(screen.getByRole("button", { name: "Add an exam" }));
+      await user.type(screen.getByLabelText(/Course or exam name/), "Thai quiz");
+      await user.type(screen.getByLabelText(/Course code/), "01005101-67");
+      await pickDate(user, "2027-03-20");
+      await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(document.getElementById("missing")).toBeNull();
     });
 
     it("keeps a course in the missing list until its date is added", () => {
@@ -226,6 +251,7 @@ describe("ExamsPage", () => {
       saveOwnExams([mine]);
       show();
       await user.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByRole("dialog", { name: "Edit your exam" })).toBeInTheDocument();
       const room = screen.getByLabelText(/Room/);
       await user.clear(room);
       await user.type(room, "B2");
@@ -322,38 +348,52 @@ describe("ExamsPage list", () => {
   });
 });
 
-describe("ExamsPage add a date in place", () => {
+describe("ExamsPage add exam overlay", () => {
   const one = () => response({ exams: [], missing: [missing({ name_en: "Thai for Communication", course_id: "01005101", course_suffix: "67" })] });
 
-  it("opens the form under the course that was tapped, not at the top", async () => {
+  it("opens over the page instead of inside the list", async () => {
     const user = userEvent.setup();
     show(one());
     await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
-    const panel = document.getElementById("missing")!;
-    expect(within(panel).getByRole("form", { name: "Add the exam date and time" })).toBeInTheDocument();
-    expect(screen.getAllByRole("form")).toHaveLength(1);
+    const dialog = screen.getByRole("dialog", { name: "Add an exam" });
+    expect(document.getElementById("missing")).not.toContainElement(dialog);
   });
 
-  it("goes back to where the student was when the form is cancelled", async () => {
+  it("closes with Cancel and keeps what was on the page", async () => {
     const user = userEvent.setup();
-    const scrollTo = vi.fn();
-    vi.stubGlobal("scrollTo", scrollTo);
-    Object.defineProperty(window, "scrollY", { value: 1234, configurable: true });
     show(one());
     await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 1234, behavior: "instant" }));
-    expect(screen.queryByRole("form")).not.toBeInTheDocument();
-    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
-    vi.unstubAllGlobals();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Thai for Communication")).toBeInTheDocument();
+    expect(loadOwnExams()).toHaveLength(0);
+  });
+
+  it("closes with the close button", async () => {
+    const user = userEvent.setup();
+    show(one());
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("closes when the backdrop is tapped, unless something has been typed", async () => {
+    const user = userEvent.setup();
+    show(one());
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
+    await user.click(screen.getByRole("dialog"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
+    await user.type(screen.getByLabelText(/Course or exam name/), "Q");
+    await user.click(screen.getByRole("dialog"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("shows an earlier day when the saved date is in the past", async () => {
     const user = userEvent.setup();
     show(one());
     await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
-    await user.click(screen.getByRole("button", { name: /^Date/ }));
-    await user.click(screen.getByRole("button", { name: "Monday, 15 March 2027" }));
+    await pickDate(user, "2027-03-15");
     await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
     await user.click(screen.getByRole("button", { name: "Add exam" }));
     expect(document.getElementById("day-2027-03-15")).not.toBeNull();

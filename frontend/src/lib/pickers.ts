@@ -44,6 +44,10 @@ export function monthGrid(iso: string): MonthCell[] {
   });
 }
 
+export function nearestStep(minute: number, step = 5) {
+  return Math.min(60 - step, Math.round(minute / step) * step);
+}
+
 export function parseTime(input: string): string | null {
   const text = input.trim();
   let hours: number;

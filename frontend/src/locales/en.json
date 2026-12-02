@@ -143,14 +143,20 @@
     "contact": "Contact the instructor"
   },
   "own": {
-    "add": "Add your own exam",
-    "addTitle": "Add your own exam",
+    "add": "Add an exam",
+    "addTitle": "Add an exam",
     "editTitle": "Edit your exam",
     "type": "Which schedule is it for?",
     "title": "Course or exam name",
     "titleHint": "For example Make-up quiz",
     "code": "Course code",
     "room": "Room",
+    "close": "Close",
+    "done": "Done",
+    "chooseTime": "Choose a time",
+    "course": "Course",
+    "anotherExam": "Another exam (type it yourself)",
+    "matchHint": "This is one of your courses without a date. It leaves that list once you save.",
     "optional": "optional",
     "date": "Date",
     "start": "Starts",
@@ -176,13 +182,9 @@
     "chooseDate": "Choose a date",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
-    "pickTime": "Pick a time",
     "hour": "Hour",
     "minute": "Minute",
-    "usualSlots": "Usual times",
-    "addDateTitle": "Add the exam date and time",
-    "manual": "Add another exam",
-    "forCourse": "Course"
+    "usualSlots": "Usual times"
   },
   "ics": {
     "name": "{{type}} exams {{term}}",

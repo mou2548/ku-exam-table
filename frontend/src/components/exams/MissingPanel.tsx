@@ -1,5 +1,4 @@
 import { Info, Plus, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Button } from "@/components/ui/button";
@@ -12,11 +11,9 @@ interface Props {
   items: MissingItem[];
   lang: Lang;
   onAdd?: (item: MissingItem) => void;
-  openCode?: string;
-  form?: ReactNode;
 }
 
-export function MissingPanel({ items, lang, onAdd, openCode, form }: Props) {
+export function MissingPanel({ items, lang, onAdd }: Props) {
   const { t } = useTranslation();
   if (!items.length) return null;
   return (
@@ -31,8 +28,7 @@ export function MissingPanel({ items, lang, onAdd, openCode, form }: Props) {
       {items.map((item) => {
         const code = courseCode(item.course_id, item.course_suffix);
         return (
-          <div key={code} className="border-t border-line first:border-t-0">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+          <div key={code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-4 py-3 first:border-t-0">
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <CourseChip code={code} tint={tintFor(item.course_id)} />
@@ -52,14 +48,12 @@ export function MissingPanel({ items, lang, onAdd, openCode, form }: Props) {
                 </span>
               )}
             </div>
-            {onAdd && openCode !== code && (
+            {onAdd && (
               <Button variant="ghost" onClick={() => onAdd(item)} aria-label={`${t("missing.add")}: ${code}`}>
                 <Plus className="size-5" strokeWidth={1.75} aria-hidden />
                 {t("missing.add")}
               </Button>
             )}
-          </div>
-          {openCode === code && form}
           </div>
         );
       })}

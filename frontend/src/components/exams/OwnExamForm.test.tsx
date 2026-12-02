@@ -1,30 +1,26 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { OwnExamForm } from "./OwnExamForm";
+import { pickDate, pickTime } from "@/test/own";
+import { OwnExamForm, type Prefill } from "./OwnExamForm";
+
+const STATS: Prefill = { courseId: "01101371", suffix: "67", code: "01101371-67", title: "Statistics", examType: "midterm" };
+const THAI: Prefill = { courseId: "01005101", suffix: "67", code: "01005101-67", title: "Thai for Communication", examType: "midterm" };
 
 function setup(props: Partial<React.ComponentProps<typeof OwnExamForm>> = {}) {
   const onSave = vi.fn();
   const onCancel = vi.fn();
-  const view = render(<OwnExamForm defaultType="final" today="2027-03-16" monthHint="2027-03-15" lang="en" onSave={onSave} onCancel={onCancel} {...props} />);
+  const view = render(
+    <OwnExamForm choices={[]} defaultType="final" today="2027-03-16" monthHint="2027-03-15" lang="en" onSave={onSave} onCancel={onCancel} {...props} />,
+  );
   return { onSave, onCancel, user: userEvent.setup(), unmount: view.unmount };
-}
-
-const LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-
-async function pickDate(user: ReturnType<typeof userEvent.setup>, iso: string) {
-  await user.click(screen.getByRole("button", { name: /^Date/ }));
-  await user.click(screen.getByRole("button", { name: LONG.format(new Date(`${iso}T00:00:00Z`)).replace(/^(\w+) /, "$1, ") }));
 }
 
 async function fill(user: ReturnType<typeof userEvent.setup>, values: { title?: string; date?: string; start?: string; end?: string; room?: string }) {
   if (values.title) await user.type(screen.getByLabelText(/Course or exam name/), values.title);
   if (values.date) await pickDate(user, values.date);
-  if (values.start) await user.type(screen.getByLabelText("Starts"), values.start);
-  if (values.end) {
-    await user.clear(screen.getByLabelText("Ends"));
-    await user.type(screen.getByLabelText("Ends"), values.end);
-  }
+  if (values.start) await pickTime(user, "Starts", values.start);
+  if (values.end) await pickTime(user, "Ends", values.end);
   if (values.room) await user.type(screen.getByLabelText(/Room/), values.room);
 }
 
@@ -89,23 +85,21 @@ describe("OwnExamForm", () => {
     const initial = { id: "a1", term: "2569/2", examType: "final" as const, title: "Quiz", code: "", date: "2027-03-20", start: "09:00", end: "10:00", room: "", note: "" };
     const { onSave, user } = setup({ initial });
     expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Quiz");
+    expect(screen.getByRole("button", { name: "Starts" })).toHaveTextContent("09:00");
     await user.type(screen.getByLabelText(/Room/), "A1");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: "Quiz", room: "A1" }));
   });
 
-  it("fills in the course and fixes the exam type when the course is picked from the missing list", async () => {
-    const prefill = { courseId: "01101371", suffix: "67", code: "01101371-67", title: "Statistics", examType: "midterm" as const };
-    const { onSave, user } = setup({ prefill, defaultType: "final" });
-    expect(screen.getByText("Statistics")).toBeInTheDocument();
+  it("shows the linked course of an exam being edited, without a name field", () => {
+    const initial = {
+      id: "a1", term: "2569/2", examType: "midterm" as const, title: "Statistics", code: "01101371-67", date: "2027-03-20",
+      start: "09:00", end: "10:00", room: "", note: "", courseId: "01101371", suffix: "67",
+    };
+    setup({ initial });
     expect(screen.getByText("01101371-67")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Course or exam name/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    await fill(user, { date: "2027-03-20", start: "13:00", end: "15:00" });
-    await user.click(screen.getByRole("button", { name: "Add exam" }));
-    expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ examType: "midterm", title: "Statistics", code: "01101371-67", courseId: "01101371", suffix: "67" }),
-    );
+    expect(screen.queryByLabelText("Course")).not.toBeInTheDocument();
   });
 
   it("does not link a manual exam to any course", async () => {
@@ -115,31 +109,99 @@ describe("OwnExamForm", () => {
     expect(onSave.mock.calls[0][0]).not.toHaveProperty("courseId");
   });
 
-  it("fills both times from a usual slot", async () => {
-    const { onSave, user } = setup();
-    await fill(user, { title: "Quiz", date: "2027-03-20" });
-    await user.click(screen.getByRole("button", { name: "14:30–16:30" }));
-    expect(screen.getByLabelText("Starts")).toHaveValue("14:30");
-    expect(screen.getByLabelText("Ends")).toHaveValue("16:30");
-    expect(screen.getByRole("button", { name: "14:30–16:30" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Add exam" }));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ start: "14:30", end: "16:30" }));
+  describe("courses without an exam date", () => {
+    it("offers them in a list, with typing it yourself first", () => {
+      setup({ choices: [STATS, THAI] });
+      const options = screen.getAllByRole("option").map((option) => option.textContent);
+      expect(options).toEqual(["Another exam (type it yourself)", "01101371-67 · Statistics", "01005101-67 · Thai for Communication"]);
+      expect(screen.getByLabelText("Course")).toHaveValue("");
+      expect(screen.getByLabelText(/Course or exam name/)).toBeInTheDocument();
+    });
+
+    it("does not show the list when no course is waiting for a date", () => {
+      setup();
+      expect(screen.queryByLabelText("Course")).not.toBeInTheDocument();
+    });
+
+    it("starts on the course that was tapped, fixing the exam type", async () => {
+      const { onSave, user } = setup({ choices: [STATS, THAI], selected: "01101371-67", defaultType: "final" });
+      expect(screen.getByLabelText("Course")).toHaveValue("01101371-67");
+      expect(screen.queryByLabelText(/Course or exam name/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+      await fill(user, { date: "2027-03-20", start: "13:00", end: "15:00" });
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ examType: "midterm", title: "Statistics", code: "01101371-67", courseId: "01101371", suffix: "67" }),
+      );
+    });
+
+    it("switches to another course or back to typing it yourself", async () => {
+      const { user } = setup({ choices: [STATS, THAI], selected: "01101371-67" });
+      await user.selectOptions(screen.getByLabelText("Course"), "01005101-67");
+      expect(screen.queryByLabelText(/Course or exam name/)).not.toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText("Course"), "");
+      expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("");
+      expect(screen.getByRole("radio", { name: "Final" })).toBeChecked();
+    });
+
+    it("links a typed course code to the matching course without a date", async () => {
+      const { onSave, user } = setup({ choices: [STATS], defaultType: "midterm" });
+      await user.type(screen.getByLabelText(/Course or exam name/), "Stats quiz");
+      await user.type(screen.getByLabelText(/Course code/), "01101371");
+      expect(screen.getByText(/leaves that list once you save/)).toBeInTheDocument();
+      await fill(user, { date: "2027-03-20", start: "09:00", end: "10:00" });
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: "Stats quiz", courseId: "01101371", suffix: "67" }));
+    });
+
+    it("does not link a code on the other schedule or one that is not waiting", async () => {
+      const { onSave, user } = setup({ choices: [STATS], defaultType: "final" });
+      await user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
+      await user.type(screen.getByLabelText(/Course code/), "01101371");
+      expect(screen.queryByText(/leaves that list/)).not.toBeInTheDocument();
+      await fill(user, { date: "2027-03-20", start: "09:00", end: "10:00" });
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(onSave.mock.calls[0][0]).not.toHaveProperty("courseId");
+    });
   });
 
-  it("suggests an end two hours after a start that was just entered", async () => {
-    const { user } = setup();
-    await user.type(screen.getByLabelText("Starts"), "930");
-    await user.tab();
-    expect(screen.getByLabelText("Starts")).toHaveValue("09:30");
-    expect(screen.getByLabelText("Ends")).toHaveValue("11:30");
-  });
+  describe("times", () => {
+    it("fills both times from a usual slot", async () => {
+      const { onSave, user } = setup();
+      await fill(user, { title: "Quiz", date: "2027-03-20" });
+      await user.click(screen.getByRole("button", { name: "14:30–16:30" }));
+      expect(screen.getByRole("button", { name: "Starts" })).toHaveTextContent("14:30");
+      expect(screen.getByRole("button", { name: "Ends" })).toHaveTextContent("16:30");
+      expect(screen.getByRole("button", { name: "14:30–16:30" })).toHaveAttribute("aria-pressed", "true");
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ start: "14:30", end: "16:30" }));
+    });
 
-  it("does not overwrite an end the student already set", async () => {
-    const { user } = setup();
-    await user.type(screen.getByLabelText("Ends"), "15:00");
-    await user.type(screen.getByLabelText("Starts"), "9");
-    await user.tab();
-    expect(screen.getByLabelText("Ends")).toHaveValue("15:00");
+    it("opens the start at 09:00 and moves the end two hours after it", async () => {
+      const { user } = setup();
+      await user.click(screen.getByRole("button", { name: "Starts" }));
+      expect(screen.getByRole("button", { name: "Starts" })).toHaveTextContent("09:00");
+      expect(screen.getByRole("button", { name: "Ends" })).toHaveTextContent("11:00");
+    });
+
+    it("keeps the end following the start until the student sets the end", async () => {
+      const { user } = setup();
+      await pickTime(user, "Starts", "10:30");
+      expect(screen.getByRole("button", { name: "Ends" })).toHaveTextContent("12:30");
+      await pickTime(user, "Ends", "15:00");
+      await pickTime(user, "Starts", "08:00");
+      expect(screen.getByRole("button", { name: "Ends" })).toHaveTextContent("15:00");
+    });
+
+    it("shows one wheel at a time and closes it with Escape", async () => {
+      const { user } = setup();
+      await user.click(screen.getByRole("button", { name: "Starts" }));
+      await user.click(screen.getByRole("button", { name: "Ends" }));
+      expect(screen.getAllByRole("listbox", { name: "Hour" })).toHaveLength(1);
+      await user.keyboard("{Escape}");
+      expect(screen.getByRole("button", { name: "Ends" })).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByRole("button", { name: "Ends" })).toHaveFocus();
+    });
   });
 
   it("tells the page when something has been typed, and when it has not", async () => {

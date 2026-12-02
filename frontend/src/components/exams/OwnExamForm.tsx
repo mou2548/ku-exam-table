@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ChevronsUpDown } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
-import { DateField } from "@/components/ui/date-field";
-import { TimeField } from "@/components/ui/time-field";
+import { Collapse } from "@/components/ui/collapse";
+import { DateButton, DatePanel } from "@/components/ui/date-field";
+import { TimeButton, TimeWheel } from "@/components/ui/time-field";
 import type { Lang } from "@/lib/dates";
 import { tintFor } from "@/lib/exams";
 import { addMinutes, parseTime, SLOTS } from "@/lib/pickers";
@@ -21,18 +22,21 @@ export interface Prefill {
 
 interface Props {
   initial?: OwnExam;
-  prefill?: Prefill;
+  choices: Prefill[];
+  selected?: string;
   defaultType: ExamType;
   today: string;
   monthHint: string;
   lang: Lang;
-  embedded?: boolean;
   onDirty?: (dirty: boolean) => void;
   onSave: (draft: OwnExamDraft) => void;
   onCancel: () => void;
 }
 
+type Picker = "date" | "start" | "end";
+
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
+const MANUAL = "";
 
 const INPUT =
   "min-h-11 w-full rounded-[10px] border border-field-line bg-surface px-3 placeholder:text-muted placeholder:opacity-80 aria-[invalid=true]:border-clash-ink";
@@ -54,24 +58,40 @@ function Field({ id, label, optional, error, children }: { id: string; label: st
   );
 }
 
-export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, lang, embedded, onDirty, onSave, onCancel }: Props) {
+function matchChoice(choices: Prefill[], code: string, type: ExamType) {
+  const parts = /^(\d{8})(?:-(\d{2}))?$/.exec(code.trim());
+  if (!parts) return undefined;
+  const found = choices.filter(
+    (choice) => choice.courseId === parts[1] && choice.examType === type && (parts[2] ? choice.suffix === parts[2] : true),
+  );
+  return found.length === 1 ? found[0] : undefined;
+}
+
+export function OwnExamForm({ initial, choices, selected, defaultType, today, monthHint, lang, onDirty, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const linked = initial?.courseId
-    ? { courseId: initial.courseId, suffix: initial.suffix ?? null, code: initial.code, title: initial.title }
-    : prefill;
-  const [draft, setDraft] = useState<OwnExamDraft>({
-    examType: initial?.examType ?? prefill?.examType ?? defaultType,
-    title: initial?.title ?? prefill?.title ?? "",
-    code: initial?.code ?? prefill?.code ?? "",
+  const [options] = useState(choices);
+  const [courseKey, setCourseKey] = useState(() => (initial ? MANUAL : (options.find((choice) => choice.code === selected)?.code ?? MANUAL)));
+  const chosen = options.find((choice) => choice.code === courseKey);
+  const [draft, setDraft] = useState<OwnExamDraft>(() => ({
+    examType: initial?.examType ?? chosen?.examType ?? defaultType,
+    title: initial?.title ?? chosen?.title ?? "",
+    code: initial?.code ?? chosen?.code ?? "",
     date: initial?.date ?? "",
     start: initial?.start ?? "",
     end: initial?.end ?? "",
     room: initial?.room ?? "",
     note: initial?.note ?? "",
-  });
+  }));
+  const linked = initial?.courseId
+    ? { courseId: initial.courseId, suffix: initial.suffix ?? null, code: initial.code, title: initial.title }
+    : chosen;
+  const matched = linked ? undefined : matchChoice(options, draft.code, draft.examType);
   const [errors, setErrors] = useState<OwnErrors>({});
+  const [picker, setPicker] = useState<Picker | null>(null);
+  const [timeTarget, setTimeTarget] = useState<"start" | "end">("start");
+  const endTouched = useRef(Boolean(initial?.end));
   const untouched = useRef(JSON.stringify(draft));
 
   useEffect(() => {
@@ -80,13 +100,67 @@ export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, l
 
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
+  useEffect(() => {
+    if (!picker) return;
+    const panel = picker === "date" ? "date-panel" : "time-panel";
+    const timer = setTimeout(() => document.getElementById(`${uid}-${panel}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 240);
+    return () => clearTimeout(timer);
+  }, [picker, uid]);
+
   const id = (name: string) => `${uid}-${name}`;
   const set = (name: keyof OwnExamDraft) => (value: string) => setDraft((current) => ({ ...current, [name]: value }));
   const message = (field: OwnField) => (errors[field] ? t(`own.errors.${errors[field]}`) : undefined);
   const describe = (field: OwnField) => (errors[field] ? id(`${field}`) + "-error" : undefined);
 
-  function suggestEnd(start: string) {
-    setDraft((current) => (current.end ? current : { ...current, end: addMinutes(start, 120) ?? "" }));
+  function pickCourse(key: string) {
+    setCourseKey(key);
+    const next = options.find((choice) => choice.code === key);
+    setDraft((current) => ({
+      ...current,
+      examType: next?.examType ?? defaultType,
+      title: next?.title ?? "",
+      code: next?.code ?? "",
+    }));
+  }
+
+  function setStart(start: string) {
+    setDraft((current) => ({
+      ...current,
+      start,
+      end: endTouched.current ? current.end : (addMinutes(start, 120) ?? current.end),
+    }));
+  }
+
+  function setEnd(end: string) {
+    endTouched.current = true;
+    setDraft((current) => ({ ...current, end }));
+  }
+
+  function closePicker() {
+    const name = picker;
+    setPicker(null);
+    if (name) document.getElementById(id(name))?.focus();
+  }
+
+  function toggle(name: Picker) {
+    if (picker === name) return closePicker();
+    if (name === "start" && !draft.start) setStart("09:00");
+    if (name === "end" && !draft.end) setEnd(addMinutes(draft.start, 120) ?? "11:00");
+    if (name !== "date") setTimeTarget(name);
+    setPicker(name);
+  }
+
+  function applySlot(slot: { start: string; end: string }) {
+    endTouched.current = true;
+    setDraft((current) => ({ ...current, start: slot.start, end: slot.end }));
+  }
+
+  function keys(event: KeyboardEvent) {
+    if (event.key === "Escape" && picker) {
+      event.preventDefault();
+      event.stopPropagation();
+      closePicker();
+    }
   }
 
   function submit(event: FormEvent) {
@@ -98,138 +172,199 @@ export function OwnExamForm({ initial, prefill, defaultType, today, monthHint, l
       formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
+    const link = linked ?? matched;
     onSave({
       ...draft,
       title: draft.title.trim(),
       code: draft.code.trim(),
       room: draft.room.trim(),
       note: draft.note.trim(),
-      ...(linked ? { courseId: linked.courseId, suffix: linked.suffix } : {}),
+      ...(link ? { courseId: link.courseId, suffix: link.suffix } : {}),
     });
   }
 
+  const choosing = !initial && options.length > 0;
+
   return (
-    <form
-      ref={formRef}
-      id="own-form"
-      noValidate
-      onSubmit={submit}
-      aria-labelledby={id("heading")}
-      className={cn(
-        "rise scroll-mt-[calc(var(--topbar-h)+12px)] bg-surface p-4 md:p-5",
-        embedded ? "border-t border-line" : "mb-3.5 rounded-[14px] border border-line shadow-card",
-      )}
-    >
-      <h2 id={id("heading")} className="mb-3 text-lg font-bold">
-        {initial ? t("own.editTitle") : prefill ? t("own.addDateTitle") : t("own.addTitle")}
-      </h2>
-      {linked && (
-        <div className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <CourseChip code={linked.code} tint={tintFor(linked.courseId)} />
-          <span className="font-semibold">{linked.title}</span>
-        </div>
-      )}
-      {!linked && (
-      <fieldset className="mb-4 border-0 p-0">
-        <legend className="mb-1 text-sm font-semibold">{t("own.type")}</legend>
-        <div className="flex gap-6">
-          {EXAM_TYPES.map((type) => (
-            <label key={type} className="inline-flex min-h-11 items-center gap-2">
-              <input
-                type="radio"
-                name="examType"
-                className="size-5"
-                checked={draft.examType === type}
-                onChange={() => setDraft((current) => ({ ...current, examType: type }))}
+    <form ref={formRef} noValidate onSubmit={submit} onKeyDown={keys} className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-2">
+        <div className="grid gap-3.5">
+          {initial?.courseId && linked && (
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <CourseChip code={linked.code} tint={tintFor(linked.courseId)} />
+              <span className="font-semibold">{linked.title}</span>
+            </div>
+          )}
+          {choosing && (
+            <Field id={id("course")} label={t("own.course")}>
+              <div className="relative">
+                <select
+                  id={id("course")}
+                  value={courseKey}
+                  onChange={(event) => pickCourse(event.target.value)}
+                  className="min-h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-field-line bg-surface py-2 pl-3 pr-11 font-medium text-ink hover:bg-surface-2"
+                >
+                  <option value={MANUAL}>{t("own.anotherExam")}</option>
+                  {options.map((choice) => (
+                    <option key={choice.code} value={choice.code}>
+                      {choice.code} · {choice.title}
+                    </option>
+                  ))}
+                </select>
+                <ChevronsUpDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} aria-hidden />
+              </div>
+            </Field>
+          )}
+          {!linked && (
+            <>
+              <fieldset className="m-0 border-0 p-0">
+                <legend className="mb-1 text-sm font-semibold">{t("own.type")}</legend>
+                <div className="flex gap-6">
+                  {EXAM_TYPES.map((type) => (
+                    <label key={type} className="inline-flex min-h-11 items-center gap-2">
+                      <input
+                        type="radio"
+                        name="examType"
+                        className="size-5"
+                        checked={draft.examType === type}
+                        onChange={() => setDraft((current) => ({ ...current, examType: type }))}
+                      />
+                      {t(`exams.${type}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <Field id={id("title")} label={t("own.title")} error={message("title")}>
+                <input
+                  id={id("title")}
+                  name="title"
+                  className={INPUT}
+                  maxLength={LIMITS.title}
+                  placeholder={t("own.titleHint")}
+                  value={draft.title}
+                  onChange={(event) => set("title")(event.target.value)}
+                  aria-invalid={Boolean(errors.title)}
+                  aria-describedby={describe("title")}
+                  autoComplete="off"
+                />
+              </Field>
+              <Field id={id("code")} label={t("own.code")} optional={t("own.optional")}>
+                <input
+                  id={id("code")}
+                  name="code"
+                  className={INPUT}
+                  maxLength={LIMITS.code}
+                  value={draft.code}
+                  onChange={(event) => set("code")(event.target.value)}
+                  autoComplete="off"
+                  inputMode="numeric"
+                  aria-describedby={matched ? id("match") : undefined}
+                />
+                {matched && (
+                  <p id={id("match")} className="text-sm text-muted">
+                    {t("own.matchHint")}
+                  </p>
+                )}
+              </Field>
+            </>
+          )}
+          <div>
+            <Field id={id("date")} label={t("own.date")} error={message("date")}>
+              <DateButton
+                id={id("date")}
+                name="date"
+                value={draft.date}
+                lang={lang}
+                open={picker === "date"}
+                controls={id("date-panel")}
+                onToggle={() => toggle("date")}
+                invalid={Boolean(errors.date)}
+                describedBy={describe("date")}
               />
-              {t(`exams.${type}`)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      )}
-      <div className="grid gap-3.5 md:grid-cols-2">
-        {!linked && (
-        <div className="md:col-span-2">
-          <Field id={id("title")} label={t("own.title")} error={message("title")}>
-            <input
-              id={id("title")}
-              name="title"
-              className={INPUT}
-              maxLength={LIMITS.title}
-              placeholder={t("own.titleHint")}
-              value={draft.title}
-              onChange={(event) => set("title")(event.target.value)}
-              aria-invalid={Boolean(errors.title)}
-              aria-describedby={describe("title")}
-              autoComplete="off"
-            />
+            </Field>
+            <Collapse open={picker === "date"} id={id("date-panel")}>
+              <div className="mt-2 rounded-xl border border-line bg-surface-2">
+                <DatePanel
+                  value={draft.date}
+                  onChange={(iso) => {
+                    set("date")(iso);
+                    closePicker();
+                  }}
+                  lang={lang}
+                  today={today}
+                  monthHint={monthHint}
+                  onClose={closePicker}
+                />
+              </div>
+            </Collapse>
+          </div>
+          <div>
+            <div className="grid grid-cols-2 gap-3.5">
+              <Field id={id("start")} label={t("own.start")} error={message("start")}>
+                <TimeButton
+                  id={id("start")}
+                  name="start"
+                  value={draft.start}
+                  open={picker === "start"}
+                  controls={id("time-panel")}
+                  onToggle={() => toggle("start")}
+                  invalid={Boolean(errors.start)}
+                  describedBy={describe("start")}
+                />
+              </Field>
+              <Field id={id("end")} label={t("own.end")} error={message("end")}>
+                <TimeButton
+                  id={id("end")}
+                  name="end"
+                  value={draft.end}
+                  open={picker === "end"}
+                  controls={id("time-panel")}
+                  onToggle={() => toggle("end")}
+                  invalid={Boolean(errors.end)}
+                  describedBy={describe("end")}
+                />
+              </Field>
+            </div>
+            <Collapse open={picker === "start" || picker === "end"} id={id("time-panel")}>
+              <div className="mt-2 rounded-xl border border-line bg-surface-2">
+                <TimeWheel
+                  value={timeTarget === "start" ? draft.start : draft.end}
+                  onChange={timeTarget === "start" ? setStart : setEnd}
+                  onDone={closePicker}
+                />
+              </div>
+            </Collapse>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted">{t("own.usualSlots")}</span>
+            {SLOTS.map((slot) => {
+              const active = parseTime(draft.start) === slot.start && parseTime(draft.end) === slot.end;
+              return (
+                <button
+                  key={slot.start}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => applySlot(slot)}
+                  className="press min-h-11 rounded-full border border-field-line bg-surface px-3.5 text-sm font-semibold tabular-nums hover:bg-surface-2 aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-accent-ink"
+                >
+                  {slot.start}–{slot.end}
+                </button>
+              );
+            })}
+          </div>
+          <Field id={id("room")} label={t("own.room")} optional={t("own.optional")}>
+            <input id={id("room")} name="room" className={INPUT} maxLength={LIMITS.room} value={draft.room} onChange={(event) => set("room")(event.target.value)} autoComplete="off" />
           </Field>
-        </div>
-        )}
-        <Field id={id("date")} label={t("own.date")} error={message("date")}>
-          <DateField
-            id={id("date")}
-            name="date"
-            value={draft.date}
-            onChange={set("date")}
-            lang={lang}
-            today={today}
-            monthHint={monthHint}
-            invalid={Boolean(errors.date)}
-            describedBy={describe("date")}
-          />
-        </Field>
-        <div className="grid gap-3.5 sm:grid-cols-2">
-          <Field id={id("start")} label={t("own.start")} error={message("start")}>
-            <TimeField
-              id={id("start")}
-              name="start"
-              value={draft.start}
-              onChange={set("start")}
-              onCommit={suggestEnd}
-              invalid={Boolean(errors.start)}
-              describedBy={describe("start")}
-            />
-          </Field>
-          <Field id={id("end")} label={t("own.end")} error={message("end")}>
-            <TimeField id={id("end")} name="end" value={draft.end} onChange={set("end")} invalid={Boolean(errors.end)} describedBy={describe("end")} />
-          </Field>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 md:col-span-2">
-          <span className="text-sm text-muted">{t("own.usualSlots")}</span>
-          {SLOTS.map((slot) => {
-            const active = parseTime(draft.start) === slot.start && parseTime(draft.end) === slot.end;
-            return (
-              <button
-                key={slot.start}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setDraft((current) => ({ ...current, start: slot.start, end: slot.end }))}
-                className="press min-h-11 rounded-full border border-field-line bg-surface px-3.5 text-sm font-semibold tabular-nums hover:bg-surface-2 aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-accent-ink"
-              >
-                {slot.start}–{slot.end}
-              </button>
-            );
-          })}
-        </div>
-        {!linked && (
-        <Field id={id("code")} label={t("own.code")} optional={t("own.optional")}>
-          <input id={id("code")} name="code" className={INPUT} maxLength={LIMITS.code} value={draft.code} onChange={(event) => set("code")(event.target.value)} autoComplete="off" inputMode="numeric" />
-        </Field>
-        )}
-        <Field id={id("room")} label={t("own.room")} optional={t("own.optional")}>
-          <input id={id("room")} name="room" className={INPUT} maxLength={LIMITS.room} value={draft.room} onChange={(event) => set("room")(event.target.value)} autoComplete="off" />
-        </Field>
-        <div className="md:col-span-2">
           <Field id={id("note")} label={t("own.note")} optional={t("own.optional")}>
             <input id={id("note")} name="note" className={INPUT} maxLength={LIMITS.note} value={draft.note} onChange={(event) => set("note")(event.target.value)} autoComplete="off" />
           </Field>
+          <p className="text-sm text-muted">{t("own.storage")}</p>
         </div>
       </div>
-      <p className="mt-3.5 text-sm text-muted">{t("own.storage")}</p>
-      <div className="mt-3.5 flex flex-wrap gap-2.5">
-        <Button type="submit">{initial ? t("own.saveChanges") : t("own.save")}</Button>
+      <div className="flex shrink-0 gap-2.5 border-t border-line bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <Button type="submit" className="flex-1 md:flex-none">
+          {initial ? t("own.saveChanges") : t("own.save")}
+        </Button>
         <Button variant="ghost" onClick={onCancel}>
           {t("own.cancel")}
         </Button>

@@ -198,7 +198,7 @@ describe("App", () => {
     saveSession(response(), Date.now() - SESSION_MS + 20_000);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp();
-    await user.click(screen.getByRole("button", { name: "Add your own exam" }));
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
     await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(45_000);
@@ -217,7 +217,7 @@ describe("App", () => {
     saveSession(response(), Date.now() - SESSION_MS + 20_000);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp();
-    await user.click(screen.getByRole("button", { name: "Add your own exam" }));
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(45_000);
     });
@@ -279,10 +279,10 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "Class schedule" })).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "KU Exam Table" }));
     expect(screen.getByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Add your own exam" }));
-    expect(screen.getByRole("form", { name: "Add your own exam" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add an exam" }));
+    expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "KU Exam Table" }));
-    expect(screen.queryByRole("form", { name: "Add your own exam" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("keeps the saved schedule when the name is clicked", async () => {
