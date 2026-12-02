@@ -46,9 +46,10 @@ interface PickerProps {
   onActive: (which: "start" | "end") => void;
   onStart: (value: string) => void;
   onEnd: (value: string) => void;
+  warning?: string | null;
 }
 
-export function TimePicker({ open, onOpenChange, active, start, end, onActive, onStart, onEnd }: PickerProps) {
+export function TimePicker({ open, onOpenChange, active, start, end, onActive, onStart, onEnd, warning }: PickerProps) {
   const { t } = useTranslation();
   const tab = (which: "start" | "end", label: string, value: string) => (
     <Button
@@ -69,6 +70,7 @@ export function TimePicker({ open, onOpenChange, active, start, end, onActive, o
           {tab("end", t("own.end"), end)}
         </div>
         <TimeWheel value={active === "start" ? start : end} onChange={active === "start" ? onStart : onEnd} />
+        {warning && <p className="text-center text-sm font-medium text-clash-ink">{warning}</p>}
       </div>
       <div className="shrink-0 border-t border-line px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         <Button type="button" className="w-full" onClick={() => onOpenChange(false)}>

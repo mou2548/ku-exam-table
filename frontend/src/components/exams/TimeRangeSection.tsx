@@ -1,8 +1,12 @@
+import { CircleAlert } from "lucide-react";
 import { useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { TimeButton, TimePicker } from "@/components/ui/time-field";
+import { useLang } from "@/hooks/useLang";
+import { describeEntries } from "@/lib/describe";
+import type { ExamEntry } from "@/lib/exams";
 import { addMinutes, parseTime, SLOTS } from "@/lib/pickers";
 
 type Which = "start" | "end";
@@ -11,6 +15,7 @@ interface Props {
   start: string;
   end: string;
   errors: { start?: string; end?: string };
+  clashes: ExamEntry[];
   open: Which | null;
   startRef: Ref<HTMLButtonElement>;
   endRef: Ref<HTMLButtonElement>;
@@ -20,8 +25,10 @@ interface Props {
   onSlot: (slot: { start: string; end: string }) => void;
 }
 
-export function TimeRangeSection({ start, end, errors, open, startRef, endRef, onOpenChange, onStart, onEnd, onSlot }: Props) {
+export function TimeRangeSection({ start, end, errors, clashes, open, startRef, endRef, onOpenChange, onStart, onEnd, onSlot }: Props) {
   const { t } = useTranslation();
+  const lang = useLang();
+  const warning = clashes.length > 0 ? t("own.clash", { list: describeEntries(clashes, lang, t) }) : null;
   const [target, setTarget] = useState<Which>("start");
 
   function activate(which: Which) {
@@ -56,7 +63,14 @@ export function TimeRangeSection({ start, end, errors, open, startRef, endRef, o
           onActive={activate}
           onStart={onStart}
           onEnd={onEnd}
+          warning={warning}
         />
+        {warning && (
+          <p role="status" className="mt-1.5 flex items-start gap-2 text-sm font-medium text-clash-ink">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {warning}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted">{t("own.usualSlots")}</span>

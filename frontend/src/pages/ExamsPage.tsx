@@ -157,6 +157,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           defaultType={type}
           today={today}
           monthHint={current[0]?.date ?? today}
+          scheduled={view.scheduled}
           onDirty={onBusy}
           onSaved={saved}
         />

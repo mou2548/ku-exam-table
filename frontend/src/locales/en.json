@@ -182,7 +182,10 @@
     "usualSlots": "Usual times",
     "timeTitle": "Exam time",
     "restored": "Restored your unsaved exam.",
-    "startOver": "Start over"
+    "startOver": "Start over",
+    "alsoOn": "Already on {{date}}: {{list}}.",
+    "andMore": "and {{count}} more",
+    "clash": "This overlaps {{list}}."
   },
   "ics": {
     "name": "{{type}} exams {{term}}",

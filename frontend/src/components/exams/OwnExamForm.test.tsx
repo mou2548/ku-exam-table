@@ -2,7 +2,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { OWNER, pickDate, pickTime } from "@/test/own";
+import { groupExams } from "@/lib/exams";
 import { loadDraft } from "@/lib/ownDraft";
+import { exam } from "@/test/factories";
 import type { CourseChoice } from "@/lib/own";
 import { OwnExamForm } from "./OwnExamForm";
 
@@ -304,6 +306,48 @@ describe("OwnExamForm", () => {
       await fill(user, { title: "Quiz", date: "2027-03-20", start: "09:00", end: "10:00" });
       await user.click(screen.getByRole("button", { name: "Add exam" }));
       expect(loadDraft(OWNER)).toBeNull();
+    });
+  });
+
+  describe("what is already scheduled", () => {
+    const booked = groupExams([exam({ course_id: "01000001", exam_date: "2027-03-17", start_time: "09:00:00", end_time: "11:00:00" })]);
+    const scheduled = { midterm: [], final: booked };
+
+    it("says what is already on the chosen day", async () => {
+      const { user } = setup({ scheduled });
+      await pickDate(user, "2027-03-17");
+      expect(screen.getByText("Already on 17 Mar: Calculus I 09:00–11:00.")).toBeInTheDocument();
+    });
+
+    it("says nothing for a free day", async () => {
+      const { user } = setup({ scheduled });
+      await pickDate(user, "2027-03-20");
+      expect(screen.queryByText(/Already on/)).not.toBeInTheDocument();
+    });
+
+    it("marks days that already have an exam in the date picker", async () => {
+      const { user } = setup({ scheduled });
+      await user.click(screen.getByRole("button", { name: /^Date/ }));
+      expect(screen.getByRole("button", { name: "Wednesday, 17 March 2027, 1 exam" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Thursday, 18 March 2027" })).toBeInTheDocument();
+    });
+
+    it("warns while the time is chosen, before saving, when it overlaps", async () => {
+      const { user } = setup({ scheduled });
+      await fill(user, { title: "Quiz", date: "2027-03-17", start: "10:00", end: "12:00" });
+      expect(screen.getByRole("status")).toHaveTextContent("This overlaps Calculus I 09:00–11:00.");
+    });
+
+    it("does not warn for a time that fits around it", async () => {
+      const { user } = setup({ scheduled });
+      await fill(user, { title: "Quiz", date: "2027-03-17", start: "12:00", end: "14:00" });
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("only compares with the schedule that was chosen", async () => {
+      const { user } = setup({ scheduled, defaultType: "midterm" });
+      await fill(user, { title: "Quiz", date: "2027-03-17", start: "10:00", end: "12:00" });
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
   });
 });

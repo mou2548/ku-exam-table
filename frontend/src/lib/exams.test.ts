@@ -6,6 +6,8 @@ import {
   groupExams,
   needsCheck,
   nextExam,
+  clashesWith,
+  examsOnDay,
   selectDocuments,
   versionKey,
   visibleMissing,
@@ -230,5 +232,39 @@ describe("visibleMissing", () => {
 
   it("shows nothing when no document is selected", () => {
     expect(visibleMissing([missing()], [])).toEqual([]);
+  });
+});
+
+describe("examsOnDay and clashesWith", () => {
+  const entries = groupExams([
+    exam({ course_id: "01000001", exam_date: "2027-03-17", start_time: "09:00:00", end_time: "11:00:00" }),
+    exam({ course_id: "01000002", exam_date: "2027-03-17", start_time: "13:00:00", end_time: "15:00:00" }),
+    exam({ course_id: "01000003", exam_date: "2027-03-18", start_time: "09:00:00", end_time: "11:00:00" }),
+  ]);
+
+  it("lists the exams on one day, and none for an empty date", () => {
+    expect(examsOnDay(entries, "2027-03-17")).toHaveLength(2);
+    expect(examsOnDay(entries, "2027-03-19")).toHaveLength(0);
+    expect(examsOnDay(entries, "")).toHaveLength(0);
+  });
+
+  it("finds exams that overlap a proposed time on that day", () => {
+    const found = clashesWith(entries, { date: "2027-03-17", start: "10:00", end: "12:00" });
+    expect(found.map((entry) => entry.courseId)).toEqual(["01000001"]);
+  });
+
+  it("does not count exams that only touch at the edge or sit on another day", () => {
+    expect(clashesWith(entries, { date: "2027-03-17", start: "11:00", end: "13:00" })).toHaveLength(0);
+    expect(clashesWith(entries, { date: "2027-03-19", start: "09:00", end: "11:00" })).toHaveLength(0);
+  });
+
+  it("ignores another section of the same course", () => {
+    expect(clashesWith(entries, { date: "2027-03-17", start: "09:00", end: "11:00", courseId: "01000001" })).toHaveLength(0);
+  });
+
+  it("says nothing until the date and a valid time range are set", () => {
+    expect(clashesWith(entries, { date: "", start: "09:00", end: "11:00" })).toHaveLength(0);
+    expect(clashesWith(entries, { date: "2027-03-17", start: "", end: "11:00" })).toHaveLength(0);
+    expect(clashesWith(entries, { date: "2027-03-17", start: "11:00", end: "09:00" })).toHaveLength(0);
   });
 });

@@ -9,6 +9,7 @@ import { TextField } from "@/components/ui/text-field";
 import { useOwnExamDraft } from "@/hooks/useOwnExamDraft";
 import { tintFor } from "@/lib/course";
 import { LIMITS, type CourseChoice, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
+import { clashesWith, type ExamEntry } from "@/lib/exams";
 import type { ExamType } from "@/lib/types";
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
   defaultType: ExamType;
   today: string;
   monthHint: string;
+  scheduled?: Record<ExamType, ExamEntry[]>;
   onDirty?: (dirty: boolean) => void;
   onStartOver?: () => void;
   onSave: (draft: OwnExamDraft) => void;
@@ -28,8 +30,9 @@ interface Props {
 type Picker = "date" | "start" | "end";
 
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
+const NONE: Record<ExamType, ExamEntry[]> = { midterm: [], final: [] };
 
-export function OwnExamForm({ owner, initial, choices, preselectCode, defaultType, today, monthHint, onDirty, onStartOver, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, choices, preselectCode, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const own = useOwnExamDraft({ owner, initial, choices, preselectCode, defaultType, onDirty });
   const { draft, errors, linked, matched, set } = own;
@@ -40,6 +43,8 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
   const endTrigger = useRef<HTMLButtonElement>(null);
   const message = (field: OwnField) => (errors[field] ? t(`own.errors.${errors[field]}`) : undefined);
   const choosing = !initial && own.typeOptions.length > 0;
+  const others = scheduled[draft.examType].filter((entry) => !(entry.kind === "own" && entry.ownId === initial?.id));
+  const clashes = clashesWith(others, { date: draft.date, start: draft.start, end: draft.end, courseId: linked?.courseId });
 
   function closeDate() {
     setPicker(null);
@@ -132,6 +137,7 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
             open={picker === "date"}
             today={today}
             monthHint={monthHint}
+            others={others}
             triggerRef={dateTrigger}
             onToggle={() => (picker === "date" ? closeDate() : setPicker("date"))}
             onSelect={(iso) => {
@@ -144,6 +150,7 @@ export function OwnExamForm({ owner, initial, choices, preselectCode, defaultTyp
             start={draft.start}
             end={draft.end}
             errors={{ start: message("start"), end: message("end") }}
+            clashes={clashes}
             open={picker === "start" || picker === "end" ? picker : null}
             startRef={startTrigger}
             endRef={endTrigger}

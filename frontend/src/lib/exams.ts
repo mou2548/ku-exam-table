@@ -108,6 +108,26 @@ export function findOverlaps(entries: ExamEntry[]): Overlaps {
   return { pairs, keys };
 }
 
+export function examsOnDay(entries: ExamEntry[], date: string) {
+  return date ? entries.filter((entry) => entry.date === date) : [];
+}
+
+interface Proposal {
+  date: string;
+  start: string;
+  end: string;
+  courseId?: string;
+}
+
+const CLOCK = /^\d{2}:\d{2}$/;
+
+export function clashesWith(entries: ExamEntry[], { date, start, end, courseId }: Proposal) {
+  if (!date || !CLOCK.test(start) || !CLOCK.test(end) || minutes(end) <= minutes(start)) return [];
+  return examsOnDay(entries, date).filter(
+    (entry) => entry.courseId !== courseId && minutes(start) < minutes(entry.end) && minutes(entry.start) < minutes(end),
+  );
+}
+
 export function nextExam(entries: ExamEntry[], today: string, time = "00:00") {
   return entries.find((entry) => entry.date > today || (entry.date === today && entry.end > time));
 }

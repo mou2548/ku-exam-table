@@ -39,6 +39,10 @@ export function buildExamView({ data, chosen, own, type, today, time, lang }: In
   const ownForTerm = own.filter((item) => item.term === data.term);
   const mine = ownForTerm.filter((item) => item.examType === type).map(ownToEntry);
   const current = [...byType[type], ...mine].sort(byTime);
+  const scheduled = {
+    midterm: [...byType.midterm, ...ownForTerm.filter((item) => item.examType === "midterm").map(ownToEntry)].sort(byTime),
+    final: [...byType.final, ...ownForTerm.filter((item) => item.examType === "final").map(ownToEntry)].sort(byTime),
+  };
   const upcoming = current.filter((entry) => entry.date >= today);
   const overlaps = findOverlaps(upcoming);
   const days = [...new Set(current.map((entry) => entry.date))];
@@ -58,6 +62,7 @@ export function buildExamView({ data, chosen, own, type, today, time, lang }: In
     selectedIds,
     ownForTerm,
     current,
+    scheduled,
     upcoming,
     overlaps,
     partners: overlapPartners(overlaps),

@@ -10,7 +10,8 @@ const LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric",
 
 export async function pickDate(user: User, iso: string) {
   await user.click(screen.getByRole("button", { name: /^Date/ }));
-  await user.click(screen.getByRole("button", { name: LONG.format(new Date(`${iso}T00:00:00Z`)).replace(/^(\w+) /, "$1, ") }));
+  const label = LONG.format(new Date(`${iso}T00:00:00Z`)).replace(/^(\w+) /, "$1, ");
+  await user.click(screen.getByRole("button", { name: new RegExp(`^${label}(, \\d+ exams?)?$`) }));
 }
 
 export async function pickTime(user: User, label: "Starts" | "Ends", time: string) {

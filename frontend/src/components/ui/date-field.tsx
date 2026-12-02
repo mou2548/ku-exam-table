@@ -17,6 +17,7 @@ interface PanelProps {
   onChange: (iso: string) => void;
   today: string;
   monthHint: string;
+  marked?: ReadonlyMap<string, number>;
   onClose: () => void;
 }
 
@@ -29,7 +30,7 @@ export function DateButton({ value, ...props }: ButtonProps) {
   return <PickerTrigger icon={CalendarDays} text={text} placeholder={t("own.chooseDate")} {...props} />;
 }
 
-export function DatePanel({ value, onChange, today, monthHint, onClose }: PanelProps) {
+export function DatePanel({ value, onChange, today, monthHint, marked, onClose }: PanelProps) {
   const { t } = useTranslation();
   const lang = useLang();
   const [cursor, setCursor] = useState(value || monthHint);
@@ -85,24 +86,26 @@ export function DatePanel({ value, onChange, today, monthHint, onClose }: PanelP
       <div className="grid grid-cols-7">
         {cells.map((cell) => {
           const selected = cell.iso === value;
+          const count = marked?.get(cell.iso) ?? 0;
           return (
             <button
               key={cell.iso}
               type="button"
               data-iso={cell.iso}
               tabIndex={cell.iso === cursor ? 0 : -1}
-              aria-label={longDate(cell.iso, lang)}
+              aria-label={count ? `${longDate(cell.iso, lang)}, ${t("exams.exam", { count })}` : longDate(cell.iso, lang)}
               aria-pressed={selected}
               aria-current={cell.iso === today ? "date" : undefined}
               onClick={() => onChange(cell.iso)}
               className={cn(
-                "press flex min-h-11 items-center justify-center rounded-lg tabular-nums hover:bg-surface-2",
+                "press relative flex min-h-11 items-center justify-center rounded-lg tabular-nums hover:bg-surface-2",
                 !cell.inMonth && "text-muted",
                 cell.iso === today && "font-bold shadow-[inset_0_0_0_1.5px_var(--field-line)]",
                 selected && "bg-accent font-bold text-accent-ink opacity-100 shadow-none hover:bg-accent",
               )}
             >
               {cell.day}
+              {count > 0 && <i aria-hidden className="absolute bottom-1.5 size-1.5 rounded-full bg-current" />}
             </button>
           );
         })}
