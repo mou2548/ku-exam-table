@@ -1,20 +1,15 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { PickerTrigger } from "@/components/ui/picker-trigger";
 import { cn } from "@/lib/cn";
 import { addDays, formatDate, longDate, monthName, weekdayShort, type Lang } from "@/lib/dates";
 import { monthGrid, monthStart, sameDayInMonth } from "@/lib/pickers";
 
-interface ButtonProps {
-  id: string;
-  name: string;
+interface ButtonProps extends Omit<ComponentProps<typeof PickerTrigger>, "icon" | "text" | "placeholder"> {
   value: string;
   lang: Lang;
-  open: boolean;
-  controls: string;
-  onToggle: () => void;
-  invalid?: boolean;
-  describedBy?: string;
 }
 
 interface PanelProps {
@@ -28,26 +23,10 @@ interface PanelProps {
 
 const SUNDAY = "2027-03-14";
 
-export function DateButton({ id, name, value, lang, open, controls, onToggle, invalid, describedBy }: ButtonProps) {
+export function DateButton({ value, lang, ...props }: ButtonProps) {
   const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      id={id}
-      name={name}
-      aria-expanded={open}
-      aria-controls={controls}
-      aria-invalid={invalid}
-      aria-describedby={describedBy}
-      onClick={onToggle}
-      className="press flex min-h-11 w-full items-center justify-between gap-2 rounded-[10px] border border-field-line bg-surface px-3 text-left hover:bg-surface-2 aria-expanded:border-ink aria-[invalid=true]:border-clash-ink"
-    >
-      <span className={cn("tabular-nums", !value && "text-muted")}>
-        {value ? formatDate(value, lang, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : t("own.chooseDate")}
-      </span>
-      <CalendarDays className="size-5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
-    </button>
-  );
+  const text = value ? formatDate(value, lang, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
+  return <PickerTrigger icon={CalendarDays} text={text} placeholder={t("own.chooseDate")} {...props} />;
 }
 
 export function DatePanel({ value, onChange, lang, today, monthHint, onClose }: PanelProps) {
@@ -85,25 +64,15 @@ export function DatePanel({ value, onChange, lang, today, monthHint, onClose }: 
   return (
     <div ref={root} role="group" aria-label={t("own.date")} onKeyDown={keys} className="px-2 pb-1 pt-2">
       <div className="mb-1 flex items-center justify-between">
-        <button
-          type="button"
-          aria-label={t("own.prevMonth")}
-          onClick={() => setCursor(sameDayInMonth(cursor, -1))}
-          className="press flex size-11 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
-        >
+        <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.prevMonth")} onClick={() => setCursor(sameDayInMonth(cursor, -1))}>
           <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden />
-        </button>
+        </Button>
         <span aria-live="polite" className="font-bold">
           {monthName(view, lang)}
         </span>
-        <button
-          type="button"
-          aria-label={t("own.nextMonth")}
-          onClick={() => setCursor(sameDayInMonth(cursor, 1))}
-          className="press flex size-11 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
-        >
+        <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.nextMonth")} onClick={() => setCursor(sameDayInMonth(cursor, 1))}>
           <ChevronRight className="size-5" strokeWidth={1.75} aria-hidden />
-        </button>
+        </Button>
       </div>
       <div className="grid grid-cols-7 text-center text-[13px] font-semibold text-muted">
         {Array.from({ length: 7 }, (_, index) => (
@@ -138,13 +107,9 @@ export function DatePanel({ value, onChange, lang, today, monthHint, onClose }: 
         })}
       </div>
       <div className="flex justify-between px-1 pt-1">
-        <button
-          type="button"
-          onClick={() => onChange(today)}
-          className="press min-h-11 rounded-lg px-3 font-semibold underline underline-offset-[3px] hover:bg-surface-2"
-        >
+        <Button variant="link" className="px-3 hover:bg-surface-2" onClick={() => onChange(today)}>
           {t("calendar.today")}
-        </button>
+        </Button>
       </div>
     </div>
   );

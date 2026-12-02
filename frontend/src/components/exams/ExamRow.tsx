@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { Lang } from "@/lib/dates";
 import { needsCheck, type ExamEntry } from "@/lib/exams";
@@ -19,25 +20,23 @@ interface Props {
   onDelete?: () => void;
 }
 
-const ICON = { className: "size-[15px]", strokeWidth: 1.75 } as const;
-
 function OwnActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
-  const small = "press min-h-11 min-w-12 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2";
+  const small = "min-w-12 rounded-lg px-3 text-sm";
   return (
     <div className="flex flex-wrap gap-3 pt-0.5">
-      <button type="button" className={small} onClick={onEdit}>
+      <Button variant="ghost" className={small} onClick={onEdit}>
         {t("own.edit")}
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        variant="ghost"
         className={cn(small, confirming && "border-clash-line bg-clash-bg text-clash-ink")}
         onClick={() => (confirming ? onDelete?.() : setConfirming(true))}
         onBlur={() => setConfirming(false)}
       >
         {confirming ? t("own.confirmDelete") : t("own.delete")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -94,8 +93,7 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, on
         <div className="flex flex-wrap gap-1.5">
           {next && <Badge tone="next">{t("exams.next")}</Badge>}
           {overlapping && (
-            <Badge tone="clash">
-              <CircleAlert {...ICON} aria-hidden />
+            <Badge tone="clash" icon={CircleAlert}>
               {overlapNames.length === 1
                 ? t("row.overlapWith", { name: overlapNames[0] })
                 : overlapNames.length > 1
@@ -104,14 +102,12 @@ export function ExamRow({ entry, lang, overlapping, overlapNames, next, past, on
             </Badge>
           )}
           {entry.deptRun && (
-            <Badge tone="neutral">
-              <Info {...ICON} aria-hidden />
+            <Badge tone="neutral" icon={Info}>
               {t("row.deptRun")}
             </Badge>
           )}
           {entry.onlineInRoom && (
-            <Badge tone="neutral">
-              <Info {...ICON} aria-hidden />
+            <Badge tone="neutral" icon={Info}>
               {t("row.online")}
             </Badge>
           )}

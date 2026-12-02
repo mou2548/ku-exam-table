@@ -1,5 +1,6 @@
 import { CircleAlert, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import type { CalendarDay } from "@/lib/calendar";
 import { dayMonth, longDate, weekdayShort, type Lang } from "@/lib/dates";
@@ -21,11 +22,7 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
   if (!weeks.length) return null;
   const firstIso = weeks[0][0].iso;
   return (
-    <div
-      role="group"
-      aria-label={t("calendar.label")}
-      className="mb-3.5 overflow-clip rounded-[14px] border border-line bg-surface shadow-card"
-    >
+    <Card role="group" aria-label={t("calendar.label")} className="mb-3.5 overflow-clip">
       <div className="grid grid-cols-7 border-b border-line bg-surface-2">
         {weeks[0].map((day) => (
           <span key={day.iso} className="px-1.5 py-2 text-center text-[13px] font-semibold text-muted">
@@ -127,6 +124,6 @@ export function Calendar({ weeks, overlapKeys, today, lang, onDay }: Props) {
           {t("calendar.today")}
         </span>
       </div>
-    </div>
+    </Card>
   );
 }

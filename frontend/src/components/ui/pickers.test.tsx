@@ -13,7 +13,7 @@ function Dates({ initial = "", lang = "en" as "en" | "th" }) {
   return (
     <>
       <label htmlFor="d">Date</label>
-      <DateButton id="d" name="date" value={value} lang={lang} open={open} controls="panel" onToggle={() => setOpen((now) => !now)} />
+      <DateButton id="d" name="date" value={value} lang={lang} open={open} aria-controls="panel" onClick={() => setOpen((now) => !now)} />
       {open && (
         <DatePanel
           value={value}
@@ -37,7 +37,7 @@ function Times({ initial = "" }) {
   return (
     <>
       <label htmlFor="t">Time</label>
-      <TimeButton id="t" name="start" value={value} open={false} controls="panel" onToggle={() => {}} />
+      <TimeButton id="t" name="start" value={value} open={false} aria-controls="panel" onClick={() => {}} />
       <TimeWheel value={value || "09:00"} onChange={setValue} />
       <output data-testid="value">{value}</output>
     </>

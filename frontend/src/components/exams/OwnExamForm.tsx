@@ -1,10 +1,12 @@
-import { ChevronsUpDown } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { Button } from "@/components/ui/button";
 import { Collapse } from "@/components/ui/collapse";
 import { DateButton, DatePanel } from "@/components/ui/date-field";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { TimeButton, TimePicker } from "@/components/ui/time-field";
 import type { Lang } from "@/lib/dates";
 import { tintFor } from "@/lib/exams";
@@ -41,26 +43,6 @@ type Picker = "date" | "start" | "end";
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
 const MANUAL = "";
 
-const INPUT =
-  "min-h-11 w-full rounded-[10px] border border-field-line bg-surface px-3 placeholder:text-muted placeholder:opacity-80 aria-[invalid=true]:border-clash-ink";
-
-function Field({ id, label, optional, error, children }: { id: string; label: string; optional?: string; error?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {label}
-        {optional && <span className="ml-1.5 font-normal text-muted">({optional})</span>}
-      </label>
-      {children}
-      {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-clash-ink">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
 function matchChoice(choices: Prefill[], code: string, type: ExamType) {
   const parts = /^(\d{8})(?:-(\d{2}))?$/.exec(code.trim());
   if (!parts) return undefined;
@@ -73,7 +55,8 @@ function matchChoice(choices: Prefill[], code: string, type: ExamType) {
 export function OwnExamForm({ owner, initial, choices, selected, defaultType, today, monthHint, lang, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const uid = useId();
-  const formRef = useRef<HTMLFormElement>(null);
+  const fieldRefs = useRef<Partial<Record<OwnField, HTMLElement | null>>>({});
+  const dateTrigger = useRef<HTMLButtonElement>(null);
   const [options] = useState(choices);
   const [restored] = useState(() => (initial || selected ? null : loadDraft(owner)));
   const first = initial
@@ -124,9 +107,11 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
   }, [picker, uid]);
 
   const id = (name: string) => `${uid}-${name}`;
+  const track = (field: OwnField) => (element: HTMLElement | null) => {
+    fieldRefs.current[field] = element;
+  };
   const set = (name: keyof OwnExamDraft) => (value: string) => setDraft((current) => ({ ...current, [name]: value }));
   const message = (field: OwnField) => (errors[field] ? t(`own.errors.${errors[field]}`) : undefined);
-  const describe = (field: OwnField) => (errors[field] ? id(`${field}`) + "-error" : undefined);
 
   function pickCourse(key: string) {
     setCourseKey(key);
@@ -163,7 +148,7 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
   function closePicker() {
     const name = picker;
     setPicker(null);
-    if (name === "date") document.getElementById(id("date"))?.focus();
+    if (name === "date") dateTrigger.current?.focus();
   }
 
   function toggle(name: Picker) {
@@ -193,7 +178,7 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
     setErrors(found);
     const first = (["title", "date", "start", "end"] as OwnField[]).find((field) => found[field]);
     if (first) {
-      formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      fieldRefs.current[first]?.focus();
       return;
     }
     const link = linked ?? matched;
@@ -211,22 +196,21 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
   const choosing = !initial && typeOptions.length > 0;
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} onKeyDown={keys} className="flex min-h-0 flex-auto flex-col">
+    <form noValidate onSubmit={submit} onKeyDown={keys} className="flex min-h-0 flex-auto flex-col">
       <div className="max-h-[calc(92dvh-9.5rem)] min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-4 pt-2">
         <div className="grid gap-3.5">
           {restored && (
             <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-[10px] bg-accent-tint px-3 py-1 text-sm">
               <span>{t("own.restored")}</span>
-              <button
-                type="button"
-                className="press min-h-11 rounded-lg px-2 font-semibold underline underline-offset-[3px]"
+              <Button
+                variant="link"
                 onClick={() => {
                   clearDraft(owner);
                   onStartOver?.();
                 }}
               >
                 {t("own.startOver")}
-              </button>
+              </Button>
             </div>
           )}
           {initial?.courseId && linked && (
@@ -255,74 +239,67 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
             </fieldset>
           )}
           {choosing && (
-            <Field id={id("course")} label={t("own.course")}>
-              <div className="relative">
-                <select
-                  id={id("course")}
-                  value={courseKey}
-                  onChange={(event) => pickCourse(event.target.value)}
-                  className="min-h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-field-line bg-surface py-2 pl-3 pr-11 font-medium text-ink hover:bg-surface-2"
-                >
+            <Field label={t("own.course")}>
+              {(control) => (
+                <NativeSelect {...control} value={courseKey} onChange={(event) => pickCourse(event.target.value)}>
                   {typeOptions.map((choice) => (
                     <option key={choice.code} value={choice.code}>
                       {choice.code} · {choice.title}
                     </option>
                   ))}
                   <option value={MANUAL}>{t("own.anotherExam")}</option>
-                </select>
-                <ChevronsUpDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} aria-hidden />
-              </div>
+                </NativeSelect>
+              )}
             </Field>
           )}
           {!linked && (
             <>
-              <Field id={id("title")} label={t("own.title")} error={message("title")}>
-                <input
-                  id={id("title")}
-                  name="title"
-                  className={INPUT}
-                  maxLength={LIMITS.title}
-                  placeholder={t("own.titleHint")}
-                  value={draft.title}
-                  onChange={(event) => set("title")(event.target.value)}
-                  aria-invalid={Boolean(errors.title)}
-                  aria-describedby={describe("title")}
-                  autoComplete="off"
-                />
+              <Field label={t("own.title")} error={message("title")}>
+                {(control) => (
+                  <Input
+                    {...control}
+                    ref={track("title")}
+                    name="title"
+                    maxLength={LIMITS.title}
+                    placeholder={t("own.titleHint")}
+                    value={draft.title}
+                    onChange={(event) => set("title")(event.target.value)}
+                    autoComplete="off"
+                  />
+                )}
               </Field>
-              <Field id={id("code")} label={t("own.code")} optional={t("own.optional")}>
-                <input
-                  id={id("code")}
-                  name="code"
-                  className={INPUT}
-                  maxLength={LIMITS.code}
-                  value={draft.code}
-                  onChange={(event) => set("code")(event.target.value)}
-                  autoComplete="off"
-                  inputMode="numeric"
-                  aria-describedby={matched ? id("match") : undefined}
-                />
-                {matched && (
-                  <p id={id("match")} className="text-sm text-muted">
-                    {t("own.matchHint")}
-                  </p>
+              <Field label={t("own.code")} optional={t("own.optional")} hint={matched ? t("own.matchHint") : undefined}>
+                {(control) => (
+                  <Input
+                    {...control}
+                    name="code"
+                    maxLength={LIMITS.code}
+                    value={draft.code}
+                    onChange={(event) => set("code")(event.target.value)}
+                    autoComplete="off"
+                    inputMode="numeric"
+                  />
                 )}
               </Field>
             </>
           )}
           <div>
-            <Field id={id("date")} label={t("own.date")} error={message("date")}>
-              <DateButton
-                id={id("date")}
-                name="date"
-                value={draft.date}
-                lang={lang}
-                open={picker === "date"}
-                controls={id("date-panel")}
-                onToggle={() => toggle("date")}
-                invalid={Boolean(errors.date)}
-                describedBy={describe("date")}
-              />
+            <Field label={t("own.date")} error={message("date")}>
+              {(control) => (
+                <DateButton
+                  {...control}
+                  ref={(element) => {
+                    dateTrigger.current = element;
+                    track("date")(element);
+                  }}
+                  name="date"
+                  value={draft.date}
+                  lang={lang}
+                  open={picker === "date"}
+                  aria-controls={id("date-panel")}
+                  onClick={() => toggle("date")}
+                />
+              )}
             </Field>
             <Collapse open={picker === "date"} id={id("date-panel")}>
               <div className="mt-2 rounded-xl border border-line bg-surface-2">
@@ -342,29 +319,31 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
           </div>
           <div>
             <div className="grid grid-cols-2 gap-3.5">
-              <Field id={id("start")} label={t("own.start")} error={message("start")}>
-                <TimeButton
-                  id={id("start")}
-                  name="start"
-                  value={draft.start}
-                  open={picker === "start"}
-                  controls={id("time-title")}
-                  onToggle={() => toggle("start")}
-                  invalid={Boolean(errors.start)}
-                  describedBy={describe("start")}
-                />
+              <Field label={t("own.start")} error={message("start")}>
+                {(control) => (
+                  <TimeButton
+                    {...control}
+                    ref={track("start")}
+                    name="start"
+                    value={draft.start}
+                    open={picker === "start"}
+                    aria-controls={id("time-title")}
+                    onClick={() => toggle("start")}
+                  />
+                )}
               </Field>
-              <Field id={id("end")} label={t("own.end")} error={message("end")}>
-                <TimeButton
-                  id={id("end")}
-                  name="end"
-                  value={draft.end}
-                  open={picker === "end"}
-                  controls={id("time-title")}
-                  onToggle={() => toggle("end")}
-                  invalid={Boolean(errors.end)}
-                  describedBy={describe("end")}
-                />
+              <Field label={t("own.end")} error={message("end")}>
+                {(control) => (
+                  <TimeButton
+                    {...control}
+                    ref={track("end")}
+                    name="end"
+                    value={draft.end}
+                    open={picker === "end"}
+                    aria-controls={id("time-title")}
+                    onClick={() => toggle("end")}
+                  />
+                )}
               </Field>
             </div>
             <TimePicker
@@ -387,23 +366,17 @@ export function OwnExamForm({ owner, initial, choices, selected, defaultType, to
             {SLOTS.map((slot) => {
               const active = parseTime(draft.start) === slot.start && parseTime(draft.end) === slot.end;
               return (
-                <button
-                  key={slot.start}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => applySlot(slot)}
-                  className="press min-h-11 rounded-full border border-field-line bg-surface px-3.5 text-sm font-semibold tabular-nums hover:bg-surface-2 aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-accent-ink"
-                >
+                <Button key={slot.start} variant="pill" aria-pressed={active} onClick={() => applySlot(slot)} className="tabular-nums">
                   {slot.start}–{slot.end}
-                </button>
+                </Button>
               );
             })}
           </div>
-          <Field id={id("room")} label={t("own.room")} optional={t("own.optional")}>
-            <input id={id("room")} name="room" className={INPUT} maxLength={LIMITS.room} value={draft.room} onChange={(event) => set("room")(event.target.value)} autoComplete="off" />
+          <Field label={t("own.room")} optional={t("own.optional")}>
+            {(control) => <Input {...control} name="room" maxLength={LIMITS.room} value={draft.room} onChange={(event) => set("room")(event.target.value)} autoComplete="off" />}
           </Field>
-          <Field id={id("note")} label={t("own.note")} optional={t("own.optional")}>
-            <input id={id("note")} name="note" className={INPUT} maxLength={LIMITS.note} value={draft.note} onChange={(event) => set("note")(event.target.value)} autoComplete="off" />
+          <Field label={t("own.note")} optional={t("own.optional")}>
+            {(control) => <Input {...control} name="note" maxLength={LIMITS.note} value={draft.note} onChange={(event) => set("note")(event.target.value)} autoComplete="off" />}
           </Field>
           <p className="text-sm text-muted">{t("own.storage")}</p>
         </div>

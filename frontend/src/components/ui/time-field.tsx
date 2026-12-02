@@ -1,44 +1,23 @@
 import { Clock } from "lucide-react";
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { PickerTrigger } from "@/components/ui/picker-trigger";
 import { Sheet } from "@/components/ui/sheet";
 import { Wheel } from "@/components/ui/wheel";
-import { cn } from "@/lib/cn";
 import { nearestStep, parseTime } from "@/lib/pickers";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const HOURS = Array.from({ length: 24 }, (_, index) => pad(index));
 const MINUTES = Array.from({ length: 12 }, (_, index) => pad(index * 5));
 
-interface ButtonProps {
-  id: string;
-  name: string;
+interface ButtonProps extends Omit<ComponentProps<typeof PickerTrigger>, "icon" | "text" | "placeholder"> {
   value: string;
-  open: boolean;
-  controls: string;
-  onToggle: () => void;
-  invalid?: boolean;
-  describedBy?: string;
 }
 
-export function TimeButton({ id, name, value, open, controls, onToggle, invalid, describedBy }: ButtonProps) {
+export function TimeButton({ value, ...props }: ButtonProps) {
   const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      id={id}
-      name={name}
-      aria-expanded={open}
-      aria-controls={controls}
-      aria-invalid={invalid}
-      aria-describedby={describedBy}
-      onClick={onToggle}
-      className="press flex min-h-11 w-full items-center justify-between gap-2 rounded-[10px] border border-field-line bg-surface px-3 text-left hover:bg-surface-2 aria-expanded:border-ink aria-[invalid=true]:border-clash-ink"
-    >
-      <span className={cn("tabular-nums", !value && "text-muted")}>{value ? (parseTime(value) ?? value) : t("own.chooseTime")}</span>
-      <Clock className="size-5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
-    </button>
-  );
+  return <PickerTrigger icon={Clock} text={value ? (parseTime(value) ?? value) : ""} placeholder={t("own.chooseTime")} {...props} />;
 }
 
 export function TimeWheel({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -72,15 +51,15 @@ interface PickerProps {
 export function TimePicker({ open, onOpenChange, active, start, end, onActive, onStart, onEnd }: PickerProps) {
   const { t } = useTranslation();
   const tab = (which: "start" | "end", label: string, value: string) => (
-    <button
-      type="button"
+    <Button
+      variant="pill"
       aria-pressed={active === which}
       onClick={() => onActive(which)}
-      className="group press flex min-h-14 flex-1 flex-col items-center justify-center rounded-xl border border-field-line bg-surface px-3 text-sm font-semibold text-muted hover:bg-surface-2 aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-accent-ink"
+      className="group min-h-14 flex-1 flex-col gap-0 rounded-xl px-3 text-muted"
     >
       {label}
       <span className="text-xl font-bold tabular-nums text-ink group-aria-pressed:text-accent-ink">{parseTime(value) ?? "--:--"}</span>
-    </button>
+    </Button>
   );
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={t("own.timeTitle")} narrow>

@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 const Dialog = DialogPrimitive.Root;
@@ -26,11 +27,10 @@ function DialogHeader({ title, closeLabel }: { title: string; closeLabel: string
   return (
     <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-3">
       <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
-      <DialogClose
-        aria-label={closeLabel}
-        className="press -mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
-      >
-        <X className="size-5" strokeWidth={1.75} aria-hidden />
+      <DialogClose asChild>
+        <Button variant="bare" size="icon" aria-label={closeLabel} className="-mr-2 rounded-full">
+          <X className="size-5" strokeWidth={1.75} aria-hidden />
+        </Button>
       </DialogClose>
     </div>
   );

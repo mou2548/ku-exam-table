@@ -13,6 +13,8 @@ import { Footer } from "@/components/Footer";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Collapse } from "@/components/ui/collapse";
+import { EmptyNote } from "@/components/ui/empty-note";
+import { PageHeader } from "@/components/ui/page-header";
 import { Sheet } from "@/components/ui/sheet";
 import { buildWeeks } from "@/lib/calendar";
 import type { Lang } from "@/lib/dates";
@@ -140,15 +142,12 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
   return (
     <>
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5">
-        <div className="mb-3.5 flex items-end justify-between gap-4">
-          <div>
-            <h1 className="text-[26px] font-bold leading-tight tracking-tight">{t("exams.title")}</h1>
-            <p className="mt-0.5 text-muted">
-              {t("exams.term", { year, n: semester, semester: t(`exams.semester.${semester}`, { defaultValue: data.term }) })}
-            </p>
-          </div>
+        <PageHeader
+          title={t("exams.title")}
+          subtitle={t("exams.term", { year, n: semester, semester: t(`exams.semester.${semester}`, { defaultValue: data.term }) })}
+        >
           <DownloadButton {...download} id="download-top" className="hidden md:block" />
-        </div>
+        </PageHeader>
         <TermToggle value={type} onChange={setType} />
         <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button variant="ghost" onClick={() => openForm({ id: null })}>
@@ -158,9 +157,9 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
           {ownForTerm.length > 0 && (
             <>
               <span className="text-sm text-muted">{t("own.count", { count: ownForTerm.length })}</span>
-              <button
-                type="button"
-                className="min-h-11 rounded-lg px-2 text-sm font-semibold underline underline-offset-[3px]"
+              <Button
+                variant="link"
+                className="text-sm"
                 onClick={() => {
                   if (confirmingRemoveAll) {
                     commit(own.filter((item) => item.term !== data.term));
@@ -170,7 +169,7 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
                 onBlur={() => setConfirmingRemoveAll(false)}
               >
                 {confirmingRemoveAll ? t("own.confirmRemoveAll") : t("own.removeAll")}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -200,16 +199,8 @@ export function ExamsPage({ session, today, time, onBusy }: Props) {
             {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}
           </div>
           <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            {documents.length === 0 && (
-              <p className="mb-3.5 rounded-xl border border-line bg-surface px-4 py-3.5 text-muted">
-                {t("exams.empty", { type: typeLabel })}
-              </p>
-            )}
-            {documents.length > 0 && current.length === 0 && (
-              <p className="mb-3.5 rounded-xl border border-line bg-surface px-4 py-3.5 text-muted">
-                {t("exams.noExamsForYou", { type: typeLabel })}
-              </p>
-            )}
+            {documents.length === 0 && <EmptyNote>{t("exams.empty", { type: typeLabel })}</EmptyNote>}
+            {documents.length > 0 && current.length === 0 && <EmptyNote>{t("exams.noExamsForYou", { type: typeLabel })}</EmptyNote>}
             {hasUpcomingDays && earlierDays.length > 0 && (
               <Button variant="ghost" className="mb-3.5 w-full" aria-expanded={showEarlier} onClick={() => setEarlierFor(showEarlier ? null : type)}>
                 {showEarlier ? t("exams.hideEarlier") : t("exams.showEarlier", { count: earlierDays.length })}
