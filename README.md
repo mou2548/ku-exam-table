@@ -51,21 +51,37 @@ design/           the visual mockup
 
 ## Running it
 
-You need Python 3.12, [uv](https://docs.astral.sh/uv/), Node and PostgreSQL.
+### With Docker
+
+You need Docker. Compose starts PostgreSQL, runs the migrations, then starts the API and the fetch worker.
 
 ```
 cp .env.example .env
+cp env/api.env.example env/api.env
+cp env/worker.env.example env/worker.env
 ```
 
-Fill in `.env`. `TOKEN_SECRET` and `OWNER_PEPPER` must be set, and losing the pepper orphans every saved exam.
+Set `DB_PASSWORD` in `.env`, and avoid `@ : / ? # %` in it because it ends up inside the database URL. In `env/api.env` set `TOKEN_SECRET` and `OWNER_PEPPER` (`openssl rand -hex 32` makes a good value). Losing the pepper orphans every saved exam. Login stays off until you set `LOGIN_ENABLED=true` and the MyKU keys.
+
+```
+docker compose up --build
+```
+
+The API is at http://127.0.0.1:8000 and the docs are at `/api/docs`. The worker fills the database from the registrar's PDFs within a minute or two. Each service only gets its own env file, so the worker never sees the API's secrets. `docker compose down` stops everything and keeps the data, `docker compose down -v` also deletes the database.
+
+The frontend is not part of the compose file yet, run it as shown below.
+
+### Without Docker
+
+You need Python 3.12, [uv](https://docs.astral.sh/uv/), Node and your own PostgreSQL. Set `DATABASE_URL` in `env/api.env` and `env/worker.env` to point at it.
 
 Backend:
 
 ```
 cd backend
 uv sync --extra dev
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --env-file ../.env
+uv run --env-file ../env/api.env alembic upgrade head
+uv run uvicorn app.main:app --reload --env-file ../env/api.env
 ```
 
 The API is at http://localhost:8000 and the docs are at `/api/docs`.
@@ -73,13 +89,13 @@ The API is at http://localhost:8000 and the docs are at `/api/docs`.
 To load an exam PDF by hand:
 
 ```
-uv run python -m app.ingest.cli --file path/to/schedule.pdf --publisher registrar --term 2569/2 --exam-type final
+uv run --env-file ../env/api.env python -m app.ingest.cli --file path/to/schedule.pdf --publisher registrar --term 2569/2 --exam-type final
 ```
 
 To run the fetch worker:
 
 ```
-uv run python -m app.ingest.worker
+uv run --env-file ../env/worker.env python -m app.ingest.worker
 ```
 
 Frontend:
@@ -101,15 +117,9 @@ cd frontend && npm run typecheck && npm run lint && npm test
 
 The fixtures in `backend/tests/fixtures` are public exam schedule PDFs from the registrar at https://registrar.ku.ac.th/exam.
 
-## Docker
+## Docker image
 
-`backend/Dockerfile` builds one image that runs either the API or the worker. The default command starts the API on port 8000. To run the worker, override the command. The `DATABASE_URL` in `.env` has to be reachable from inside the container, so `localhost` will not work.
-
-```
-docker build -t kuexam-backend backend/
-docker run --rm --env-file .env -p 8000:8000 kuexam-backend
-docker run --rm --env-file .env kuexam-backend python -m app.ingest.worker
-```
+`backend/Dockerfile` builds one image that runs either the API or the worker. The default command starts the API on port 8000, and `python -m app.ingest.worker` starts the worker. Compose builds it once and uses it for `migrate`, `api` and `worker`.
 
 ## License
 
