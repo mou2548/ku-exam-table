@@ -1,0 +1,64 @@
+name: ku-exam-table
+
+x-db-env: &db-env
+  DATABASE_URL: postgresql+psycopg://ku-exam-table:${DB_PASSWORD}@db:5432/ku-exam-table
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ku-exam-table
+      POSTGRES_PASSWORD: ${DB_PASSWORD:? set DB_PASSWORD in .env}
+      POSTGRES_DB: ku-exam-table
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ku-exam-table -d ku-exam-table"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: ./backend
+    image: ku-exam-table-app
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *db-env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: ku-exam-table-app
+    env_file: env/api.env
+    environment:
+      <<: *db-env
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  worker:
+    image: ku-exam-table-app
+    command: ["python", "-m", "app.ingest.worker"]
+    init: true
+    env_file: env/worker.env
+    environment:
+      <<: *db-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  pgdata:
