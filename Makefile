@@ -24,6 +24,7 @@ lint-web:
 
 lint-docker:
 	cd backend/ && hadolint Dockerfile
+	cd frontend/ && hadolint Dockerfile
 
 build: ## build the app image
 	docker build -t $(IMAGE) backend/
