@@ -9,7 +9,7 @@ help: ## show this list
 test: test-api test-web ## run every test
 
 test-api:
-	cd backend/ && uv run python -m pytest
+	cd backend/ && uv run --extra dev python -m pytest
 
 test-web:
 	cd frontend/ && npm run typecheck && npm test
@@ -17,7 +17,7 @@ test-web:
 lint: lint-api lint-web lint-docker ## run every linter
 
 lint-api:
-	cd backend/ && uv run ruff check .
+	cd backend/ && uv run --extra dev ruff check .
 
 lint-web:
 	cd frontend/ && npm run lint
