@@ -1,0 +1,26 @@
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Allow SSH from the local network
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    from_ip: "{{ item }}"
+  loop: "{{ ssh_allow_from }}"
+
+- name: Allow SSH over Tailscale
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    interface: tailscale0
+    direction: in
+
+- name: Deny other incoming traffic and enable the firewall
+  community.general.ufw:
+    state: enabled
+    direction: incoming
+    policy: deny

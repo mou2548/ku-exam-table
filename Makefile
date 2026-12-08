@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help test test-api test-web lint lint-api lint-web lint-docker lint-actions build up down logs clean
+.PHONY: help test test-api test-web lint lint-api lint-web lint-docker lint-actions lint-ansible build up down logs clean
 
 IMAGE := ku-exam-table-app
 
@@ -14,7 +14,7 @@ test-api:
 test-web:
 	cd frontend/ && npm run typecheck && npm test
 
-lint: lint-api lint-web lint-docker lint-actions ## run every linter
+lint: lint-api lint-web lint-docker lint-actions lint-ansible ## run every linter
 
 lint-api:
 	cd backend/ && uv run --extra dev ruff check .
@@ -28,6 +28,9 @@ lint-docker:
 
 lint-actions:
 	actionlint
+
+lint-ansible:
+	cd ansible/ && ansible-lint
 
 build: ## build the app image
 	docker build -t $(IMAGE) backend/

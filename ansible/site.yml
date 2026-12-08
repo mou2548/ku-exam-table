@@ -1,0 +1,12 @@
+- name: Set up the servers
+  hosts: servers
+  become: true
+  roles:
+    - role: base
+      tags: [base]
+    - role: ssh
+      tags: [ssh]
+    - role: firewall
+      tags: [firewall]
+    - role: docker
+      tags: [docker]

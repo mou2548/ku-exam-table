@@ -47,6 +47,7 @@ backend/
 frontend/
   src/            pages, components, API client, locales
 design/           the visual mockup
+ansible/          server setup: users, SSH, firewall, Docker
 ```
 
 ## Running it
@@ -120,6 +121,19 @@ The fixtures in `backend/tests/fixtures` are public exam schedule PDFs from the 
 ## Docker image
 
 `backend/Dockerfile` builds one image that runs either the API or the worker. The default command starts the API on port 8000, and `python -m app.ingest.worker` starts the worker. Compose builds it once and uses it for `migrate`, `api` and `worker`.
+
+## Server setup
+
+`ansible/` prepares an Ubuntu or Debian host for the stack. It upgrades packages and turns on automatic security updates, creates a `deploy` user, turns off SSH password and root login, allows SSH only from the local network and Tailscale, and installs Docker from Docker's repository.
+
+Hosts in `ansible/inventory/hosts.yml` are SSH aliases, so addresses and login users live in `~/.ssh/config`. The deploy user's public key is read from `~/.ssh/ku_deploy.pub`.
+
+```
+cd ansible
+ansible all -m ansible.builtin.ping
+ansible-playbook site.yml --limit lab --check --diff
+ansible-playbook site.yml --limit lab
+```
 
 ## License
 

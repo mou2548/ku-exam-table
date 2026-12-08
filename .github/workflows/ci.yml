@@ -43,6 +43,11 @@ jobs:
         run: |
           curl -sSfL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz -C "$RUNNER_TEMP" actionlint
 
+      - name: Install ansible-lint
+        run: |
+          uv tool install ansible-lint==26.11.1
+          uvx --from ansible-core==2.22.1 ansible-galaxy collection install -r ansible/requirements.yml
+
       - run: make test
       - run: make lint
 

@@ -1,0 +1,23 @@
+- name: Read the login user's authorized keys
+  ansible.builtin.stat:
+    path: ~/.ssh/authorized_keys
+  become: false
+  register: ssh_admin_keys
+
+- name: Stop if the login user has no SSH key
+  ansible.builtin.assert:
+    that:
+      - ssh_admin_keys.stat.exists
+      - ssh_admin_keys.stat.size > 0
+    fail_msg: "The login user has no authorized_keys. Turning off passwords now would lock you out."
+
+- name: Turn off password and root login
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart ssh
