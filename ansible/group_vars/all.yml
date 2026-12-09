@@ -4,4 +4,4 @@ deploy_user: deploy
 deploy_key: "{{ lookup('ansible.builtin.file', '~/.ssh/ku_deploy.pub') }}"
 
 ssh_allow_from:
-  - 192.168.1.0/24
+  - 192.168.34.0/24
