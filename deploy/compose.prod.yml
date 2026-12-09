@@ -1,0 +1,20 @@
+services:
+  migrate:
+    image: ghcr.io/mou2548/ku-exam-table-app:${TAG:-latest}
+
+  api:
+    image: ghcr.io/mou2548/ku-exam-table-app:${TAG:-latest}
+
+  worker:
+    image: ghcr.io/mou2548/ku-exam-table-app:${TAG:-latest}
+
+  web:
+    image: ghcr.io/mou2548/ku-exam-table-web:${TAG:-latest}
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file: env/cloudflared.env
+    depends_on:
+      - web
+    restart: unless-stopped

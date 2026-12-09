@@ -8,4 +8,4 @@ RUN npm run build
 FROM nginx:1.31-alpine3.24
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY nginx/cloudflare.conf nginx/security-headers.conf nginx/proxy.conf /etc/nginx/
+COPY nginx/real-ip.conf nginx/security-headers.conf nginx/proxy.conf /etc/nginx/

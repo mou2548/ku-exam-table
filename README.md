@@ -48,6 +48,7 @@ frontend/
   src/            pages, components, API client, locales
 design/           the visual mockup
 ansible/          server setup: users, SSH, firewall, Docker
+deploy/           production compose override: GHCR images and Cloudflare Tunnel
 ```
 
 ## Running it
@@ -134,6 +135,31 @@ ansible all -m ansible.builtin.ping
 ansible-playbook site.yml --limit lab --check --diff
 ansible-playbook site.yml --limit lab
 ```
+
+## Deploying
+
+Production runs the images CI publishes to GHCR, and a Cloudflare Tunnel brings traffic in, so the server opens no ports. `deploy/compose.prod.yml` swaps the local builds for the GHCR images and adds `cloudflared`, which forwards to `web:80`. Nginx takes the visitor's address from the `CF-Connecting-IP` header the tunnel passes along.
+
+The server needs only the two compose files and the env files:
+
+```
+docker-compose.yml
+deploy/compose.prod.yml
+.env                    DB_PASSWORD, and COMPOSE_FILE=docker-compose.yml:deploy/compose.prod.yml
+env/api.env
+env/worker.env
+env/cloudflared.env     TUNNEL_TOKEN from the Cloudflare dashboard
+```
+
+The images are private, so log in once with a GitHub token that has only `read:packages`, then pull and start:
+
+```
+docker login ghcr.io -u <github user>
+docker compose pull
+docker compose up -d --no-build
+```
+
+To roll back, set `TAG=sha-<short commit>` in `.env` and run the same pull and up. CI tags every image with its commit.
 
 ## License
 
