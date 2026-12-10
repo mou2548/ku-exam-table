@@ -125,7 +125,7 @@ The fixtures in `backend/tests/fixtures` are public exam schedule PDFs from the 
 
 ## Server setup
 
-`ansible/` prepares an Ubuntu or Debian host for the stack. It upgrades packages and turns on automatic security updates, creates a `deploy` user, turns off SSH password and root login, allows SSH only from the local network and Tailscale, and installs Docker from Docker's repository.
+`ansible/` prepares an Ubuntu or Debian host for the stack. It upgrades packages and turns on automatic security updates, creates a `deploy` user, turns off SSH password and root login, allows SSH only from the local network and Tailscale, and installs Docker and Tailscale from their own repositories.
 
 Hosts in `ansible/inventory/hosts.yml` are SSH aliases, so addresses and login users live in `~/.ssh/config`. The deploy user's public key is read from `~/.ssh/ku_deploy.pub`.
 
@@ -160,6 +160,15 @@ docker compose up -d --no-build
 ```
 
 To roll back, set `TAG=sha-<short commit>` in `.env` and run the same pull and up. CI tags every image with its commit.
+
+After the images are published, the `deploy` job in CI does the pull and up by itself. The server has no public SSH, so the job joins the tailnet with the Tailscale GitHub Action (workload identity, tag `tag:ci`, no stored Tailscale secret), then connects as the deploy user. It needs these in the `production` environment:
+
+| Name | Kind | Value |
+|---|---|---|
+| `TS_OAUTH_CLIENT_ID`, `TS_AUDIENCE` | secret | from the Tailscale trust credential |
+| `DEPLOY_SSH_KEY` | secret | the deploy user's private key |
+| `DEPLOY_HOST` | variable | the server's Tailscale IP |
+| `DEPLOY_HOST_KEY` | variable | the server's SSH host key, for example `ssh-ed25519 AAAA...` |
 
 ## License
 
