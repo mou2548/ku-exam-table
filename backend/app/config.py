@@ -19,6 +19,10 @@ class Settings:
     owner_pepper: SecretStr = field(default_factory=lambda: SecretStr(""))
 
     @property
+    def term(self):
+        return f"{self.academic_year}/{self.semester}"
+
+    @property
     def own_exams_ready(self):
         return bool(self.token_secret.get_secret_value() and self.owner_pepper.get_secret_value())
 

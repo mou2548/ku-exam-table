@@ -91,6 +91,17 @@ def test_bad_subject_code_is_rejected():
         entry.split_subject_code()
 
 
+def test_a_course_that_cannot_be_read_is_skipped_not_fatal():
+    good = SAMPLE_PAYLOAD["results"][0]["course"][1]
+    payload = {
+        "code": "success",
+        "results": [
+            {"course": [{**good, "subject_code": "ACT001"}, {**good, "time_from": None}, good]}
+        ],
+    }
+    assert [entry.course_id for entry in parse_class_entries(payload)] == ["01204421"]
+
+
 def test_failure_payload_is_rejected():
     with pytest.raises(MyKUPayloadError):
         parse_class_entries({"code": "error", "results": []})

@@ -4,17 +4,15 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from pydantic import BaseModel, SecretStr
 
-from app.myku.client import MyKUAuthError, MyKUError
+from app.myku.client import BASE_URL, REQUEST_TIMEOUT_SECONDS, MyKUAuthError, MyKUError
 from app.myku.models import MyKUPayloadError
 
-DEFAULT_LOGIN_URL = "https://my.ku.th/myku/api/v2/user-login/login"
-REQUEST_TIMEOUT_SECONDS = 20
+DEFAULT_LOGIN_URL = f"{BASE_URL}/v2/user-login/login"
 REJECTED_STATUSES = (400, 401, 403)
 
 
 class LoginResult(BaseModel):
     access_token: SecretStr
-    renew_token: SecretStr
     student_code: str
     internal_student_id: str
     campus_code: str | None = None
@@ -41,15 +39,13 @@ def parse_login_response(payload):
     user = payload.get("user") or {}
     student = user.get("student") or {}
     access_token = payload.get("accesstoken")
-    renew_token = payload.get("renewtoken")
     student_code = student.get("stdCode") or user.get("idCode")
     internal_id = student.get("stdId")
-    if not (access_token and renew_token and student_code and internal_id):
+    if not (access_token and student_code and internal_id):
         names = ", ".join(sorted(payload.keys()))
         raise MyKUPayloadError(f"login response is missing fields, top-level keys: {names}")
     return LoginResult(
         access_token=access_token,
-        renew_token=renew_token,
         student_code=str(student_code),
         internal_student_id=str(internal_id),
         campus_code=student.get("campusCode"),

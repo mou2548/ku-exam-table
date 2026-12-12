@@ -13,16 +13,13 @@ class ClassEntry(BaseModel):
     subject_code: str
     section_code: str
     section_type_en: str
-    section_type_th: str | None = None
     day_w: str
     time_from: str
     time_to: str
     room_name_en: str | None = None
-    room_name_th: str | None = None
     subject_name_en: str | None = None
     subject_name_th: str | None = None
     teacher_name: str | None = None
-    teacher_name_en: str | None = None
 
     @property
     def course_id(self):
@@ -49,5 +46,10 @@ def parse_class_entries(payload):
     entries = []
     for period in payload.get("results") or []:
         for item in period.get("course") or []:
-            entries.append(ClassEntry.model_validate(item))
+            try:
+                entry = ClassEntry.model_validate(item)
+                entry.split_subject_code()
+            except ValueError:
+                continue
+            entries.append(entry)
     return entries

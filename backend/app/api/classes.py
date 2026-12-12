@@ -59,6 +59,6 @@ async def classes(
     return ClassesResponse(
         student_code=session.student_code,
         campus_code=session.campus_code,
-        term=f"{settings.academic_year}/{settings.semester}",
+        term=settings.term,
         classes=items,
     )

@@ -381,6 +381,16 @@ def test_validation_errors_do_not_echo_the_input(api):
     assert PASSWORD not in response.text
 
 
+def test_an_overlong_username_or_password_is_refused_before_reaching_myku(api):
+    client = api()
+    for body in (
+        {"username": "b" * 65, "password": PASSWORD},
+        {"username": USERNAME, "password": "p" * 129},
+    ):
+        response = client.post("/api/exams", json=body)
+        assert response.status_code == 422
+
+
 def test_a_flagged_row_is_never_shown_and_its_course_must_be_checked(api, database):
     database([make_row(problem="student ID 691001684 is not 10 digits")])
     body = post(api([class_item("01419211-67")])).json()

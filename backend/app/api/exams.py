@@ -132,7 +132,7 @@ async def exams(
     if not settings.own_exams_ready:
         raise HTTPException(status_code=503, detail="login_disabled")
     student, entries = await load_student(client, settings, body)
-    term = f"{settings.academic_year}/{settings.semester}"
+    term = settings.term
     found, missing, documents = await run_in_threadpool(
         build_exams, session, entries, student.student_code, term, student.campus_code
     )

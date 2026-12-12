@@ -15,7 +15,7 @@ from app.myku.client import MyKUAuthError, MyKUError, fetch_class_schedule
 from app.myku.login import DEFAULT_LOGIN_URL, login
 from app.myku.models import MyKUPayloadError
 
-ENV_FILE = Path(__file__).resolve().parent.parent.parent / ".env"
+ENV_FILE = Path(__file__).resolve().parent.parent.parent / "env" / "api.env"
 
 
 def read_env_file():
@@ -51,7 +51,6 @@ async def main():
         print(f"  student code length: {len(result.student_code)}")
         print(f"  campus code: {result.campus_code}")
         print(f"  access token length: {len(result.access_token.get_secret_value())}")
-        print(f"  renew token length: {len(result.renew_token.get_secret_value())}")
 
         entries = await fetch_class_schedule(
             client, result.access_token, app_key, result.internal_student_id, 2569, 2

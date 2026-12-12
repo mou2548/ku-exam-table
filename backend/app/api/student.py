@@ -12,8 +12,14 @@ logger = logging.getLogger(__name__)
 
 
 class Credentials(BaseModel):
-    username: str = Field(min_length=1)
-    password: SecretStr = Field(min_length=1)
+    username: str = Field(min_length=1, max_length=64)
+    password: SecretStr = Field(min_length=1, max_length=128)
+
+
+def reason(error):
+    if isinstance(error, (MyKUError, MyKUPayloadError)):
+        return f"{type(error).__name__}: {error}"
+    return type(error).__name__
 
 
 async def load_student(client, settings, credentials):
@@ -30,8 +36,8 @@ async def load_student(client, settings, credentials):
         )
     except MyKUAuthError:
         raise HTTPException(status_code=401, detail="invalid_credentials")
-    except (MyKUError, MyKUPayloadError, httpx.HTTPError) as error:
-        logger.warning("MyKU login failed: %s", type(error).__name__)
+    except (MyKUError, ValueError, httpx.HTTPError) as error:
+        logger.warning("MyKU login failed: %s", reason(error))
         raise HTTPException(status_code=502, detail="myku_unavailable")
     try:
         entries = await fetch_class_schedule(
@@ -42,7 +48,7 @@ async def load_student(client, settings, credentials):
             settings.academic_year,
             settings.semester,
         )
-    except (MyKUError, MyKUPayloadError, httpx.HTTPError) as error:
-        logger.warning("MyKU class fetch failed: %s", type(error).__name__)
+    except (MyKUError, ValueError, httpx.HTTPError) as error:
+        logger.warning("MyKU class fetch failed: %s", reason(error))
         raise HTTPException(status_code=502, detail="myku_unavailable")
     return session, entries
