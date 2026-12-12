@@ -21,6 +21,7 @@ venv/
 .mypy_cache/
 .coverage
 htmlcov/
+coverage/
 
 # Node and Vite
 node_modules/

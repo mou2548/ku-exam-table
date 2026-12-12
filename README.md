@@ -1,175 +1,110 @@
 # KU Exam Table
 
-A website that turns Kasetsart University's exam schedule PDFs into a personal schedule. A student logs in with their Nontri account, and the site shows the date, time and room of every course they are enrolled in, flags clashes, and exports a calendar file (.ics).
+Kasetsart University publishes its exam schedule as PDFs with thousands of rows. This site reads them and shows each student only their own exams. Log in with your Nontri account and you get the date, time and room for every course you're enrolled in, a warning if two exams overlap, and a calendar file to import.
 
-Independent student project. It is not affiliated with or endorsed by Kasetsart University, and every date should be checked again with the instructor.
+Live at **[ku-exam-table.patiphat.dev](https://ku-exam-table.patiphat.dev)**. A student project, not affiliated with Kasetsart University.
 
-## Why it is not just a table
+<p>
+  <img src=".github/assets/desktop.png" alt="Final exam schedule on desktop: a calendar of exam weeks with an overlap flagged, and the day list beside it" width="100%">
+</p>
+<p>
+  <img src=".github/assets/mobile.png" alt="The same schedule on a phone, in Thai" width="49%">
+  <img src=".github/assets/mobile-dark.png" alt="The day list on a phone in dark mode, with two overlapping exams" width="49%">
+</p>
 
-The registrar publishes the schedule as PDFs, and the Thai text layer in them comes out scrambled. So the parser reads only the digits (course IDs, sections, student ID ranges, times) and never matches on Thai names. Course names come from MyKU after login.
-
-A few things that make the data awkward, and how the code handles them:
-
-- One course can be split by section, by student ID range, or both. Rows are matched on course ID, curriculum year suffix, section and ID range together.
-- The registrar re-uploads revised PDFs under new filenames. The SHA-256 of each file decides whether it is new, and the site keeps every published version.
-- Each parsed document goes through checks before it is published. A bad row is flagged and never matched. A bad document is quarantined and the previous version stays live.
-- Dates in the PDFs are in the Buddhist Era.
+<sub>Screenshots use the built-in demo data.</sub>
 
 ## Features
 
-- Exam schedule with a calendar of exam weeks, a day-by-day list, clash warnings and a version dropdown per publisher (registrar, Engineering, Business Administration).
-- Class schedule from MyKU.
-- Students can add their own exam dates for courses that have none listed. These are saved on the server under an anonymous code, so they follow the student across devices, and can be deleted at any time.
-- Thai and English.
-- A fetch worker that polls the registrar page, ingests new PDFs and can report to a Discord webhook.
+- Calendar of exam weeks and a day-by-day list, with overlaps and unclear entries flagged
+- Every published version of a PDF, with the latest selected by default
+- Your own exams for courses the PDFs don't list, synced across devices
+- `.ics` export for Apple Calendar, Outlook and Google Calendar
+- Class schedule from MyKU
+- Thai and English, light and dark
+
+## The interesting part: parsing the PDFs
+
+The Thai text layer in the registrar's PDFs comes out scrambled, so the parser never reads course names. It works only from digits: course IDs, sections, student ID ranges and times. Course names come from MyKU after login.
+
+The data is messier than it looks:
+
+- One course can be split across rooms by section, by student ID range, or both, and `01355131-63` and `01355131-68` are different courses.
+- The registrar re-uploads revised PDFs under new filenames, so a file's SHA-256 decides whether it's new.
+- Engineering and Business Administration publish their own PDFs in different layouts, each with its own parser.
+- Dates are in the Buddhist Era.
+
+Every parsed document is checked before it goes live. A bad row is flagged, and students in that course are told to check with the instructor. If a whole document looks wrong, such as too many flagged rows or a sudden drop in row count, it's quarantined and the previous version stays up. A worker polls the registrar page every few hours and posts new versions and problems to Discord.
+
+The parser tests run against real exam PDFs in `backend/tests/fixtures`.
 
 ## Privacy
 
-The Nontri password is used once for the login request and held only in memory. It is never written to the database, logs, cookies or browser storage. The only student data stored on the server is the exams a student adds themselves, keyed by an HMAC of the student ID, so it cannot be traced back to a student without the server's secret.
+The Nontri password is used once to log in to MyKU and is never stored or logged. There's a test that checks it never reaches a log line. The only student data on the server is the exams a student adds themselves, keyed by an HMAC of the student ID, so the database alone can't tie them to a student.
 
-## Stack
+## How it's built
 
-- Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic, pdfplumber, httpx, PostgreSQL
-- Frontend: React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query, react-i18next
-- Tests: pytest, Vitest
+| | |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL, pdfplumber |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query, react-i18next |
+| Infra | Docker Compose, Nginx, Cloudflare Tunnel, Ansible, GitHub Actions, Tailscale |
 
-## Layout
-
+```mermaid
+flowchart LR
+  student([Student]) --> cf[Cloudflare Tunnel]
+  cf --> nginx[Nginx<br/>static site, rate limits]
+  nginx --> api[FastAPI]
+  api --> db[(PostgreSQL)]
+  api --> myku[MyKU]
+  worker[Fetch worker] --> registrar[Registrar PDFs]
+  worker --> db
 ```
-backend/
-  app/api/        routes
-  app/core/       matching and .ics export
-  app/db/         models
-  app/ingest/     PDF fetching, parsers, checks, worker
-  app/myku/       MyKU client
-  migrations/     Alembic
-  tests/          unit tests, with real exam PDFs as fixtures
-frontend/
-  src/            pages, components, API client, locales
-design/           the visual mockup
-ansible/          server setup: users, SSH, firewall, Docker
-deploy/           production compose override: GHCR images and Cloudflare Tunnel
-```
+
+It runs on a home server: a Proxmox VM set up by the Ansible playbook in `ansible/`. The tunnel means no ports are open at home. On every push to `main`, CI runs the tests and linters, builds the images to GHCR, then joins a Tailscale network and restarts the stack on the server.
 
 ## Running it
 
-### With Docker
-
-You need Docker. Compose starts PostgreSQL, runs the migrations, then starts the API and the fetch worker.
+With Docker:
 
 ```
 cp .env.example .env
 cp env/api.env.example env/api.env
 cp env/worker.env.example env/worker.env
-```
-
-Set `DB_PASSWORD` in `.env`, and avoid `@ : / ? # %` in it because it ends up inside the database URL. In `env/api.env` set `TOKEN_SECRET` and `OWNER_PEPPER` (`openssl rand -hex 32` makes a good value). Losing the pepper orphans every saved exam. Login stays off until you set `LOGIN_ENABLED=true` and the MyKU keys.
-
-```
 docker compose up --build
 ```
 
-The API is at http://127.0.0.1:8000 and the docs are at `/api/docs`. The worker fills the database from the registrar's PDFs within a minute or two. Each service only gets its own env file, so the worker never sees the API's secrets. `docker compose down` stops everything and keeps the data, `docker compose down -v` also deletes the database.
+Set `DB_PASSWORD` in `.env`, and `TOKEN_SECRET` and `OWNER_PEPPER` in `env/api.env` (`openssl rand -hex 32`). The site is at http://localhost:8080, and the worker fills the database from the registrar within a minute or two. Login stays off until you set `LOGIN_ENABLED=true` and the MyKU keys.
 
-The frontend is not part of the compose file yet, run it as shown below.
-
-### Without Docker
-
-You need Python 3.12, [uv](https://docs.astral.sh/uv/), Node and your own PostgreSQL. Set `DATABASE_URL` in `env/api.env` and `env/worker.env` to point at it.
-
-Backend:
-
-```
-cd backend
-uv sync --extra dev
-uv run --env-file ../env/api.env alembic upgrade head
-uv run uvicorn app.main:app --reload --env-file ../env/api.env
-```
-
-The API is at http://localhost:8000 and the docs are at `/api/docs`.
-
-To load an exam PDF by hand:
-
-```
-uv run --env-file ../env/api.env python -m app.ingest.cli --file path/to/schedule.pdf --publisher registrar --term 2569/2 --exam-type final
-```
-
-To run the fetch worker:
-
-```
-uv run --env-file ../env/worker.env python -m app.ingest.worker
-```
-
-Frontend:
+To try the interface without a backend or a KU account:
 
 ```
 cd frontend
 npm install
-npm run dev
+VITE_DEMO=1 npm run dev
 ```
 
-Vite serves the site at http://localhost:5173 and proxies `/api` to the backend. To try the interface without a backend, run `VITE_DEMO=1 npm run dev` and open `http://localhost:5173/?autologin`. It uses invented sample data.
+Then open http://localhost:5173/?autologin.
 
 ## Tests
 
 ```
-cd backend && uv run python -m pytest && uv run ruff check .
-cd frontend && npm run typecheck && npm run lint && npm test
+make test
+make lint
 ```
 
-The fixtures in `backend/tests/fixtures` are public exam schedule PDFs from the registrar at https://registrar.ku.ac.th/exam.
+`make help` lists the other targets.
 
-## Docker image
-
-`backend/Dockerfile` builds one image that runs either the API or the worker. The default command starts the API on port 8000, and `python -m app.ingest.worker` starts the worker. Compose builds it once and uses it for `migrate`, `api` and `worker`.
-
-## Server setup
-
-`ansible/` prepares an Ubuntu or Debian host for the stack. It upgrades packages and turns on automatic security updates, creates a `deploy` user, turns off SSH password and root login, allows SSH only from the local network and Tailscale, and installs Docker and Tailscale from their own repositories.
-
-Hosts in `ansible/inventory/hosts.yml` are SSH aliases, so addresses and login users live in `~/.ssh/config`. The deploy user's public key is read from `~/.ssh/ku_deploy.pub`.
+## Layout
 
 ```
-cd ansible
-ansible all -m ansible.builtin.ping
-ansible-playbook site.yml --limit lab --check --diff
-ansible-playbook site.yml --limit lab
+backend/    API, MyKU client, PDF parsers and checks, fetch worker, migrations
+frontend/   React app and the Nginx config baked into its image
+deploy/     production compose override
+ansible/    server setup
+design/     the original mockup
 ```
-
-## Deploying
-
-Production runs the images CI publishes to GHCR, and a Cloudflare Tunnel brings traffic in, so the server opens no ports. `deploy/compose.prod.yml` swaps the local builds for the GHCR images and adds `cloudflared`, which forwards to `web:80`. Nginx takes the visitor's address from the `CF-Connecting-IP` header the tunnel passes along.
-
-The server needs only the two compose files and the env files:
-
-```
-docker-compose.yml
-deploy/compose.prod.yml
-.env                    DB_PASSWORD, and COMPOSE_FILE=docker-compose.yml:deploy/compose.prod.yml
-env/api.env
-env/worker.env
-env/cloudflared.env     TUNNEL_TOKEN from the Cloudflare dashboard
-```
-
-The images are private, so log in once with a GitHub token that has only `read:packages`, then pull and start:
-
-```
-docker login ghcr.io -u <github user>
-docker compose pull
-docker compose up -d --no-build
-```
-
-To roll back, set `TAG=sha-<short commit>` in `.env` and run the same pull and up. CI tags every image with its commit.
-
-After the images are published, the `deploy` job in CI does the pull and up by itself. The server has no public SSH, so the job joins the tailnet with the Tailscale GitHub Action (workload identity, tag `tag:ci`, no stored Tailscale secret), then connects as the deploy user. It needs these in the `production` environment:
-
-| Name | Kind | Value |
-|---|---|---|
-| `TS_OAUTH_CLIENT_ID`, `TS_AUDIENCE` | secret | from the Tailscale trust credential |
-| `DEPLOY_SSH_KEY` | secret | the deploy user's private key |
-| `DEPLOY_HOST` | variable | the server's Tailscale IP |
-| `DEPLOY_HOST_KEY` | variable | the server's SSH host key, for example `ssh-ed25519 AAAA...` |
 
 ## License
 
-MIT, see `LICENSE`. The Sarabun font files in `design/assets/fonts` are under the SIL Open Font License, see `design/assets/fonts/OFL.txt`.
+MIT. The Sarabun font in `design/assets/fonts` is under the SIL Open Font License.
