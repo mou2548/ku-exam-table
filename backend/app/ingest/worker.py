@@ -14,7 +14,6 @@ from app.ingest.checks import checks
 from app.ingest.fetch import LISTING_URL, FetchError, fetch_new, find_candidates, listing_html
 from app.ingest.notify import Notifier, describe
 
-log = logging.getLogger("ku-exam.fetch")
 USER_AGENT = "KU-Exam-Table-fetcher/1.0"
 
 
@@ -46,7 +45,8 @@ def run_once(session, client, notifier, settings, seen, today=None):
         notifier.say(f"Could not read the exam page: {error}", attention=True)
         return False
     for outcome in outcomes:
-        seen.add(outcome.candidate.url)
+        if not outcome.retry:
+            seen.add(outcome.candidate.url)
         text, attention = describe(session, outcome)
         notifier.say(text, attention)
     notifier.alive()

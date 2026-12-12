@@ -1,5 +1,5 @@
 import hashlib
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -88,7 +88,11 @@ def ingest_pdf(
     previous_rows = previous_published_rows(session, publisher, campus, term, exam_type)
     previous_count = None if previous_rows is None else len(previous_rows)
     report = (
-        checks(parsed, facts, previous_count) if checks else CheckReport(["no checks were run"])
+        checks(
+            parsed, replace(facts, term=term, exam_type=exam_type, campus=campus), previous_count
+        )
+        if checks
+        else CheckReport(["no checks were run"])
     )
     document = Document(
         url=url or path.resolve().as_uri(),
@@ -121,7 +125,7 @@ def ingest_pdf(
             f"page {parsed.rows[index].page} course {parsed.rows[index].course_id}: {problem}"
             for index, problem in report.row_problems.items()
         ],
-        changes=changed_courses(previous_rows or [], parsed.rows) if previous_rows else Changes(),
+        changes=changed_courses(previous_rows, parsed.rows) if previous_rows else Changes(),
     )
 
 

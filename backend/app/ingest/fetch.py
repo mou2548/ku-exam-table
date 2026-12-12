@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
 
+import httpx
 from sqlalchemy import select
 
 from app.db.models import Document
@@ -39,6 +40,7 @@ class Outcome:
     candidate: Candidate
     result: IngestResult | None = None
     error: str | None = None
+    retry: bool = False
 
 
 class AnchorParser(HTMLParser):
@@ -146,6 +148,9 @@ def ingest_candidate(session, client, settings, checks, candidate):
                 url=candidate.url,
                 checks=checks,
             )
+    except httpx.HTTPError as error:
+        session.rollback()
+        return Outcome(candidate, error=f"the download failed: {type(error).__name__}", retry=True)
     except (FetchError, IngestError) as error:
         session.rollback()
         return Outcome(candidate, error=str(error))

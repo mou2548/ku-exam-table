@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from app.ingest.parser import parse_registrar_pdf
+from app.ingest.parser.registrar import parse_registrar_pdf
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 
