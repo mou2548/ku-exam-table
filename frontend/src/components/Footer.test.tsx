@@ -7,7 +7,7 @@ describe("Footer", () => {
   it("says the dates are not official and links to the official timetable", () => {
     render(<Footer />);
     expect(screen.getByText(/Not official\. Dates come from the exam PDFs/)).toBeInTheDocument();
-    expect(screen.getByText(/not affiliated with Kasetsart University/)).toBeInTheDocument();
+    expect(screen.getByText(/Not affiliated with Kasetsart University/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Official exam timetable" })).toHaveAttribute("href", "https://registrar.ku.ac.th/exam");
   });
 

@@ -78,7 +78,7 @@ describe("ClassesPage", () => {
 
   it("says so when MyKU returned no classes", () => {
     show([]);
-    expect(screen.getByText("MyKU returned no classes for this term.")).toBeInTheDocument();
+    expect(screen.getByText("MyKU has no classes for you this term.")).toBeInTheDocument();
   });
 
   it("shows Thai day names and the Thai term", async () => {

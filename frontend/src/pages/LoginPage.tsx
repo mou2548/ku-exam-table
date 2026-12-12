@@ -103,8 +103,8 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
               </DisclosureTrigger>
               <DisclosureContent>
                 <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-1 text-sm text-muted">
-                  <li>{t("login.stores.server")}</li>
-                  <li>{t("login.stores.browser")}</li>
+                  <li>{t("login.stores.kept")}</li>
+                  <li>{t("login.stores.notKept")}</li>
                 </ul>
               </DisclosureContent>
             </Disclosure>

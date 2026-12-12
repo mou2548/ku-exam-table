@@ -64,7 +64,7 @@ describe("buildIcsRequest", () => {
 
   it("tells the student to check an exam that needs it", () => {
     const description = build(groupExams([exam({ check_again: true })])).events[0].description;
-    expect(description).toContain("Check this exam with your instructor");
+    expect(description).toContain("Please check with your instructor");
   });
 
   it("tells the student to contact the instructor when the schedule says so", () => {
@@ -95,7 +95,7 @@ describe("buildIcsRequest", () => {
     const [event] = build([ownToEntry(own)]).events;
     expect(event.summary).toBe("Make-up quiz (Final)");
     expect(event.key).toBe("own|abc");
-    expect(event.description).toBe("Added by you, not from the registrar.\nBring a calculator");
+    expect(event.description).toBe("Added by you, not from the official schedule.\nBring a calculator");
     expect(event.start_time).toBe("13:00");
   });
 

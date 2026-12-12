@@ -57,7 +57,7 @@ describe("OwnExamForm", () => {
     const { onSave, user } = setup();
     await user.click(screen.getByRole("button", { name: "Add exam" }));
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getAllByText("This is required.")).toHaveLength(4);
+    expect(screen.getAllByText("Please fill this in.")).toHaveLength(4);
   });
 
   it("puts the cursor on the first field that needs attention", async () => {
@@ -71,7 +71,7 @@ describe("OwnExamForm", () => {
     await user.click(screen.getByRole("button", { name: "Add exam" }));
     const title = screen.getByLabelText(/Course or exam name/);
     expect(title).toHaveAttribute("aria-invalid", "true");
-    expect(document.getElementById(title.getAttribute("aria-describedby")!)).toHaveTextContent("This is required.");
+    expect(document.getElementById(title.getAttribute("aria-describedby")!)).toHaveTextContent("Please fill this in.");
   });
 
   it("refuses an end that is not after the start", async () => {
@@ -84,7 +84,7 @@ describe("OwnExamForm", () => {
 
   it("says where the exam is stored", () => {
     setup();
-    expect(screen.getByText(/Saved on our server under an anonymous code/)).toBeInTheDocument();
+    expect(screen.getByText(/Shows up on any device you log in from/)).toBeInTheDocument();
   });
 
   describe("while the server answers", () => {
@@ -224,7 +224,7 @@ describe("OwnExamForm", () => {
       await user.selectOptions(screen.getByLabelText("Course"), "");
       await user.type(screen.getByLabelText(/Course or exam name/), "Stats quiz");
       await user.type(screen.getByLabelText(/Course code/), "01101371");
-      expect(screen.getByText(/leaves that list once you save/)).toBeInTheDocument();
+      expect(screen.getByText(/Saving moves it out of that list/)).toBeInTheDocument();
       await fill(user, { date: "2027-03-20", start: "09:00", end: "10:00" });
       await user.click(screen.getByRole("button", { name: "Add exam" }));
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: "Stats quiz", courseId: "01101371", suffix: "67" }));
@@ -320,7 +320,7 @@ describe("OwnExamForm", () => {
       const onStartOver = vi.fn();
       const second = setup({ onStartOver });
       expect(screen.getByLabelText(/Course or exam name/)).toHaveValue("Quiz");
-      expect(screen.getByText("Restored your unsaved exam.")).toBeInTheDocument();
+      expect(screen.getByText("Your unsaved exam was brought back.")).toBeInTheDocument();
       await second.user.click(screen.getByRole("button", { name: "Start over" }));
       expect(onStartOver).toHaveBeenCalled();
       expect(loadDraft(OWNER)).toBeNull();
@@ -331,7 +331,7 @@ describe("OwnExamForm", () => {
       await first.user.type(screen.getByLabelText(/Course or exam name/), "Quiz");
       first.unmount();
       setup({ choices: [STATS], preselectCode: "01101371-67", defaultType: "midterm" });
-      expect(screen.queryByText("Restored your unsaved exam.")).not.toBeInTheDocument();
+      expect(screen.queryByText("Your unsaved exam was brought back.")).not.toBeInTheDocument();
     });
 
     it("is dropped when the student cancels on purpose", async () => {

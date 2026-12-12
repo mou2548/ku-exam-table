@@ -48,8 +48,8 @@ describe("editing an official exam", () => {
     await show();
     await user.click(within(day()).getByRole("button", { name: "Edit Calculus I" }));
     const dialog = screen.getByRole("dialog", { name: "Edit exam time" });
-    expect(dialog).toHaveTextContent(/Official: .*09:00 to 11:00/);
-    expect(within(dialog).queryByRole("button", { name: "Revert to official" })).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/Official time: .*09:00 to 11:00/);
+    expect(within(dialog).queryByRole("button", { name: "Remove my edit" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     await pickTime(user, "Ends", "10:30");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -58,7 +58,7 @@ describe("editing an official exam", () => {
     expect(server.list()[0]).toMatchObject({ courseId: "01419211", suffix: "67", end: "10:30", examType: "final" });
     expect(within(day()).getAllByRole("listitem")).toHaveLength(1);
     expect(within(day()).getByText("Edited by you")).toBeInTheDocument();
-    expect(within(day()).getByText(/Official: 09:00 to 11:00/)).toBeInTheDocument();
+    expect(within(day()).getByText(/Official time: 09:00 to 11:00/)).toBeInTheDocument();
     expect(within(day()).getByText("to 10:30")).toBeInTheDocument();
   });
 
@@ -91,9 +91,9 @@ describe("editing an official exam", () => {
     await user.click(within(day()).getByRole("button", { name: "Edit Calculus I" }));
     const dialog = screen.getByRole("dialog", { name: "Edit exam time" });
     expect(within(day()).getByText("to 10:30")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Revert to official" }));
+    await user.click(within(dialog).getByRole("button", { name: "Remove my edit" }));
     expect(server.list()).toHaveLength(1);
-    await user.click(within(dialog).getByRole("button", { name: "Confirm revert" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm remove" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(server.list()).toHaveLength(0));
     expect(within(day()).getByText("to 11:00")).toBeInTheDocument();

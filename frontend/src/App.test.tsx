@@ -75,7 +75,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await logIn(user);
-    expect(await screen.findByRole("alert")).toHaveTextContent("not accepted");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong username or password");
     expect(screen.getByLabelText("Password")).toHaveValue("hunter2");
     expect(screen.getByLabelText("Password")).toHaveFocus();
     expect(screen.getByLabelText("Nontri username")).toHaveValue("b6810200000");
@@ -103,10 +103,10 @@ describe("App", () => {
   });
 
   it.each([
-    ["login_disabled", "switched off"],
-    ["myku_unavailable", "MyKU is not answering"],
-    ["network", "Could not reach the server"],
-    ["database_unavailable", "temporarily unavailable"],
+    ["login_disabled", "Login is paused"],
+    ["myku_unavailable", "MyKU is not responding"],
+    ["network", "Could not connect"],
+    ["database_unavailable", "The site is having a problem"],
     ["invalid_request", "Enter both"],
     ["unknown", "Something went wrong"],
   ] as const)("explains a %s failure", async (kind, text) => {
@@ -155,7 +155,7 @@ describe("App", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("Session expired. Please log in again.");
+    expect(screen.getByRole("alert")).toHaveTextContent("You were logged out. Please log in again.");
     expect(localStorage.getItem("exam-session")).toBeNull();
   });
 
@@ -163,7 +163,7 @@ describe("App", () => {
     saveSession(response());
     server.fail("unauthorized", "GET");
     renderApp();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Session expired. Please log in again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("You were logged out. Please log in again.");
     expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
     expect(localStorage.getItem("exam-session")).toBeNull();
     expect(localStorage.getItem("exam-session-ended")).toBe("1");
@@ -181,13 +181,13 @@ describe("App", () => {
     server.fail("unauthorized", "PUT");
     await user.click(screen.getByRole("button", { name: "Add exam" }));
     expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
+    expect(screen.getByRole("alert")).toHaveTextContent("You were logged out");
   });
 
   it("still explains the ended session when the browser is opened again later", () => {
     saveSession(response(), Date.now() - SESSION_MS - 1000);
     renderApp();
-    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
+    expect(screen.getByRole("alert")).toHaveTextContent("You were logged out");
   });
 
   it("does not show the ended notice after a normal log out", async () => {
@@ -222,9 +222,9 @@ describe("App", () => {
   it("says plainly on the login page what the site stores", async () => {
     const user = userEvent.setup();
     renderApp();
-    await user.click(screen.getByText("What does this site store?"));
-    expect(screen.getByText(/On our server: only the exams you add yourself/)).toBeVisible();
-    expect(screen.getByText(/No cookies and no third-party scripts/)).toBeVisible();
+    await user.click(screen.getByText("What this site keeps"));
+    expect(screen.getByText(/Only the exams you add yourself/)).toBeVisible();
+    expect(screen.getByText(/No cookies, no trackers/)).toBeVisible();
   });
 
   it("reveals and hides the password with a button big enough to tap", async () => {
@@ -253,7 +253,7 @@ describe("App", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000);
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
+    expect(screen.getByRole("alert")).toHaveTextContent("You were logged out");
   });
 
   it("still ends the session when a form is open but nothing was typed", async () => {
@@ -265,7 +265,7 @@ describe("App", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(45_000);
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("Session expired");
+    expect(screen.getByRole("alert")).toHaveTextContent("You were logged out");
   });
 
   it("moves between the exam and class tabs and starts on exams", async () => {
@@ -298,11 +298,11 @@ describe("App", () => {
   it("switches the whole page to Thai and back with one button that changes in place", async () => {
     const user = userEvent.setup();
     renderApp();
-    await user.click(screen.getByRole("button", { name: "Switch to Thai" }));
+    await user.click(screen.getByRole("button", { name: "เปลี่ยนเป็นภาษาไทย" }));
     expect(screen.getByRole("heading", { name: "เข้าสู่ระบบ" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("th");
-    expect(screen.queryByRole("button", { name: "Switch to Thai" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "เปลี่ยนเป็นภาษาอังกฤษ" }));
+    expect(screen.queryByRole("button", { name: "เปลี่ยนเป็นภาษาไทย" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Switch to English" }));
     expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
   });
 

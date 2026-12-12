@@ -8,28 +8,28 @@
   "login": {
     "title": "Log in",
     "lead": "Use your Nontri account.",
-    "assurance": "Your password is not stored.",
+    "assurance": "Your password is never stored.",
     "username": "Nontri username",
     "usernameHint": "b6xxxxxxxxx",
     "password": "Password",
     "submit": "Log in",
     "submitting": "Logging in…",
-    "expired": "Session expired. Please log in again.",
-    "storesTitle": "What does this site store?",
+    "expired": "You were logged out. Please log in again.",
+    "storesTitle": "What this site keeps",
     "stores": {
-      "server": "On our server: only the exams you add yourself, saved under an anonymous code. Your password is not stored.",
-      "browser": "In this browser: your schedule and a session token. No cookies and no third-party scripts."
+      "kept": "Only the exams you add yourself.",
+      "notKept": "Never your password. No cookies, no trackers."
     },
     "showPassword": "Show password",
     "hidePassword": "Hide password"
   },
   "errors": {
-    "invalid_credentials": "That username or password was not accepted. Check them and try again.",
-    "login_disabled": "Login is switched off right now. Please try again later.",
-    "myku_unavailable": "MyKU is not answering at the moment, so we cannot read your courses. Please try again in a few minutes.",
-    "database_unavailable": "The exam schedule is temporarily unavailable. Please try again in a few minutes.",
+    "invalid_credentials": "Wrong username or password.",
+    "login_disabled": "Login is paused for now. Please try again later.",
+    "myku_unavailable": "MyKU is not responding, so your courses could not be loaded. Please try again in a few minutes.",
+    "database_unavailable": "The site is having a problem. Please try again in a few minutes.",
     "invalid_request": "Enter both your username and your password.",
-    "network": "Could not reach the server. Check your connection and try again.",
+    "network": "Could not connect. Check your internet and try again.",
     "unknown": "Something went wrong. Please try again."
   },
   "exams": {
@@ -40,7 +40,7 @@
     "toggle": "Exam type",
     "download": "Add to calendar (.ics)",
     "empty": "The {{type}} schedule has not been published yet.",
-    "noExamsForYou": "You have no {{type}} exams in the published schedule.",
+    "noExamsForYou": "None of your courses are in the published {{type}} schedule yet.",
     "next": "Next",
     "to": "to",
     "section": "Section {{section}}",
@@ -55,9 +55,9 @@
       "2": "Second semester",
       "3": "Summer"
     },
-    "showEarlier_one": "Show {{count}} earlier day",
-    "showEarlier_other": "Show {{count}} earlier days",
-    "hideEarlier": "Hide earlier days"
+    "showEarlier_one": "Show {{count}} past day",
+    "showEarlier_other": "Show {{count}} past days",
+    "hideEarlier": "Hide past days"
   },
   "status": {
     "label": "Status of your schedule",
@@ -81,8 +81,8 @@
     "versionsTitle": "PDF versions",
     "latest": "latest",
     "older": "Older version: {{who}}",
-    "olderLine": "You are looking at an older {{who}} PDF, dated {{date}}. A newer version exists.",
-    "versionsNoteMany": "The newest version is selected by default. Choose an older one to see the schedule as that PDF listed it.",
+    "olderLine": "This is an older {{who}} PDF, dated {{date}}. A newer one is out.",
+    "versionsNoteMany": "The newest version is shown first. Pick an older one to see the schedule as it was then.",
     "versionsNoteOne": "This is the only version published so far."
   },
   "publisher": {
@@ -92,7 +92,7 @@
   },
   "row": {
     "overlap": "Overlaps another exam",
-    "checkNote": "Could not confirm. Please check with your instructor.",
+    "checkNote": "The schedule is unclear here. Please check with your instructor.",
     "twoRoomsNote": "Two rooms are listed for this exam. Please check with your instructor which one is yours.",
     "contact": "Contact the instructor",
     "deptRun": "Held by the department",
@@ -115,11 +115,11 @@
   },
   "footer": {
     "source": "Not official. Dates come from the exam PDFs and can be wrong or out of date.",
-    "disclaimer": "Independent student project, not affiliated with Kasetsart University.",
+    "disclaimer": "Made by a student. Not affiliated with Kasetsart University.",
     "made": "Made with love by Patiphat",
     "official": "Official exam timetable"
   },
-  "demo": "Demo mode: sample data, nothing is sent to a server.",
+  "demo": "Demo mode: sample data, nothing is sent anywhere.",
   "nav": {
     "label": "Main",
     "exams": "Exams",
@@ -128,7 +128,7 @@
   "classes": {
     "title": "Class schedule",
     "sub": "Term {{year}}/{{n}} · from MyKU",
-    "empty": "MyKU returned no classes for this term.",
+    "empty": "MyKU has no classes for you this term.",
     "none": "No classes",
     "noRoom": "Room not listed",
     "class_one": "{{count}} class",
@@ -138,10 +138,10 @@
   "own": {
     "add": "Add an exam",
     "addTitle": "Add an exam",
-    "editTitle": "Edit your exam",
-    "type": "Which schedule is it for?",
+    "editTitle": "Edit exam",
+    "type": "Midterm or final?",
     "title": "Course or exam name",
-    "titleHint": "For example Make-up quiz",
+    "titleHint": "e.g. Make-up quiz",
     "code": "Course code",
     "room": "Room",
     "close": "Close",
@@ -149,13 +149,13 @@
     "chooseTime": "Choose a time",
     "course": "Course",
     "anotherExam": "Another exam (type it yourself)",
-    "matchHint": "This is one of your courses without a date. It leaves that list once you save.",
+    "matchHint": "This course has no exam date yet. Saving moves it out of that list.",
     "optional": "optional",
     "date": "Date",
     "start": "Starts",
     "end": "Ends",
     "note": "Note",
-    "storage": "Saved on our server under an anonymous code made from your student ID, so it follows you to your other devices. Delete it any time.",
+    "storage": "Shows up on any device you log in from. Delete it any time.",
     "save": "Add exam",
     "saveChanges": "Save changes",
     "saving": "Saving…",
@@ -167,16 +167,15 @@
     },
     "cancel": "Cancel",
     "badge": "Added by you",
-    "edit": "Edit",
     "delete": "Delete",
     "confirmDelete": "Confirm delete",
-    "removeAll": "Remove all mine",
-    "confirmRemoveAll": "Confirm: remove all",
+    "removeAll": "Delete all my entries",
+    "confirmRemoveAll": "Confirm delete all",
     "count_one": "{{count}} exam added or edited by you",
     "count_other": "{{count}} exams added or edited by you",
     "errors": {
-      "required": "This is required.",
-      "invalid": "This is not a valid value.",
+      "required": "Please fill this in.",
+      "invalid": "This doesn't look right.",
       "order": "The end must be after the start."
     },
     "chooseDate": "Choose a date",
@@ -184,32 +183,32 @@
     "nextMonth": "Next month",
     "hour": "Hour",
     "minute": "Minute",
-    "usualSlots": "Usual times",
+    "usualSlots": "Common exam times",
     "timeTitle": "Exam time",
-    "restored": "Restored your unsaved exam.",
+    "restored": "Your unsaved exam was brought back.",
     "startOver": "Start over",
     "alsoOn": "Already on {{date}}: {{list}}.",
     "andMore": "and {{count}} more",
     "clash": "This overlaps {{list}}.",
     "edited": "Edited by you",
     "editTimeTitle": "Edit exam time",
-    "officialLine": "Official: {{when}}",
-    "revert": "Revert to official",
-    "confirmRevert": "Confirm revert",
+    "officialLine": "Official time: {{when}}",
+    "revert": "Remove my edit",
+    "confirmRevert": "Confirm remove",
     "editAria": "Edit {{name}}"
   },
   "ics": {
     "name": "{{type}} exams {{term}}",
     "preparing": "Preparing…",
-    "note_one": "{{count}} exam, with reminders a day and an hour before",
-    "note_other": "{{count}} exams, with reminders a day and an hour before",
+    "note_one": "{{count}} exam",
+    "note_other": "{{count}} exams",
     "nothing": "No exams to add yet",
     "failed": "Could not create the calendar file. Please try again.",
-    "check": "Check this exam with your instructor: the schedule listing was unclear.",
+    "check": "The schedule is unclear here. Please check with your instructor.",
     "contact": "The schedule says to contact the instructor.",
     "noteOwn_one": "{{count}} was added or edited by you.",
     "noteOwn_other": "{{count}} were added or edited by you.",
-    "own": "Added by you, not from the registrar.",
+    "own": "Added by you, not from the official schedule.",
     "edited": "Edited by you. The official time was {{when}}."
   },
   "languageTo": {
@@ -218,45 +217,45 @@
   },
   "crash": {
     "title": "Something went wrong",
-    "body": "The page could not be shown. Your added exams are saved on our server. Log in again to reload your schedule.",
+    "body": "This page could not load. The exams you added are safe. Log in again to reload your schedule.",
     "action": "Log in again"
   },
   "terms": {
     "title": "Terms and disclaimer",
     "link": "Terms and disclaimer",
-    "updated": "Last updated 2 December 2026",
+    "updated": "Last updated 13 December 2026",
     "close": "Got it",
     "independent": {
-      "title": "An independent project",
-      "body": "KU Exam Table is made by a student on their own. It is not run, checked or endorsed by Kasetsart University or any of its offices."
+      "title": "Who made this",
+      "body": "KU Exam Table is made by a student. It is not run, checked or endorsed by Kasetsart University or any of its offices."
     },
     "source": {
       "title": "Where the dates come from",
-      "body": "Dates, times and rooms are read automatically from the exam timetables that the registrar and the faculties publish, then matched to your courses from MyKU. Reading a PDF or matching a course can go wrong, and a timetable can change after we read it."
+      "body": "Dates, times and rooms are read automatically from the exam timetables that the registrar and the faculties publish, then matched to your courses from MyKU. Reading a PDF or matching a course can go wrong, and a timetable can change after the site reads it."
     },
     "unofficial": {
       "title": "Not official",
-      "body": "This site is not an official announcement. If anything here disagrees with an official source, the official source is right.",
+      "body": "This site is not an official announcement. If anything here disagrees with an official source, go by the official source.",
       "link": "Official exam timetable"
     },
     "liability": {
-      "title": "No responsibility",
+      "title": "Use at your own risk",
       "body": "The site is provided as it is, with no promise that it is correct, complete or up to date. The person who made it is not responsible for a missed or wrong exam, a wrong room or time, an overlap that was not shown, a wrong calendar file, or any other loss that comes from using it. You use it at your own risk."
     },
     "own": {
       "title": "Exams you add or edit yourself",
-      "body": "Exams you add, and times you change on an official exam, are your own entries. They are saved on our server under an anonymous code and are included in the calendar file you download. We do not check them. Delete an entry or revert a changed time at any time."
+      "body": "Exams you add and times you change are your own entries. The site does not check them. They are included in the calendar file you download, and you can delete them any time."
     },
     "privacy": {
-      "title": "Your account and your data",
-      "body": "Your Nontri password is sent to MyKU to read your courses and is not stored or logged. The only thing we keep about you is the exams you add or edit yourself, saved under an anonymous code. An unsaved draft stays in this browser. Your schedule and a session token are kept in this browser. There are no cookies and no third-party scripts."
+      "title": "Privacy",
+      "body": "Your Nontri password is only used to log in to MyKU and read your courses. It is never stored or logged. The only thing kept about you is the exams you add or edit, saved under an anonymous code that doesn't show your student ID. Your schedule stays in this browser until you log out. No cookies, no trackers."
     },
     "availability": {
       "title": "Availability",
-      "body": "The site depends on MyKU and on the published timetables. It can be slow, wrong, changed or switched off at any time without notice."
+      "body": "The site relies on MyKU and the published timetables. It may be slow, go down, change or close without notice."
     },
     "contact": {
-      "title": "Questions",
+      "title": "Contact",
       "body": "Found a wrong date or want to ask something? Message <ig>@_mourinyo</ig> on Instagram."
     }
   }

@@ -24,7 +24,7 @@ export function TopBar({ onHome, onLogout, tab, onTab }: Props) {
           <ThemeToggle />
           <LanguageToggle />
           {onLogout && (
-            <Button variant="bare" aria-label={t("logout")} onClick={onLogout}>
+            <Button variant="bare" className="md:min-w-36" aria-label={t("logout")} onClick={onLogout}>
               <LogOut className="size-5" />
               <span className="hidden md:inline">{t("logout")}</span>
             </Button>
