@@ -16,7 +16,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_session
-from app.api.text import has_visible_text
+from app.api.text import has_control_characters, has_visible_text
 from app.config import Settings, get_settings
 from app.core.tokens import verify
 from app.db.models import OwnExam
@@ -47,6 +47,13 @@ class OwnExamBody(BaseModel):
     def title_is_visible(cls, value):
         if not has_visible_text(value):
             raise ValueError("the title needs visible text")
+        return value
+
+    @field_validator("title", "code", "room", "note")
+    @classmethod
+    def has_no_control_characters(cls, value):
+        if has_control_characters(value):
+            raise ValueError("text cannot contain control characters")
         return value
 
     @field_validator("start_time", "end_time", mode="before")

@@ -341,3 +341,16 @@ def test_the_owner_code_is_never_echoed(client):
         put(client, "exam-0001").text,
     ]
     assert all(MINE not in text for text in texts)
+
+
+@pytest.mark.parametrize("field", ["title", "code", "room", "note"])
+def test_control_characters_are_refused(client, field):
+    assert put(client, "exam-0001", exam(**{field: "a\x00b"})).status_code == 422
+
+
+def test_a_note_may_have_line_breaks(client):
+    assert put(client, "exam-0001", exam(note="bring\ncalculator")).status_code == 200
+
+
+def test_api_answers_are_never_cached(client):
+    assert client.get("/api/own", headers=bearer()).headers["cache-control"] == "no-store"

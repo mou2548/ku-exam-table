@@ -34,6 +34,13 @@ app.include_router(ics_router)
 app.include_router(own_router)
 
 
+@app.middleware("http")
+async def no_store(request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.exception_handler(RequestValidationError)
 async def invalid_request(request, error):
     return JSONResponse({"detail": "invalid_request"}, status_code=422)
