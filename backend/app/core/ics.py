@@ -8,7 +8,6 @@ PRODID = "-//ku-exam//exam schedule//EN"
 ZONE = "Asia/Bangkok"
 FIRST_LINE_BYTES = 75
 FOLDED_LINE_BYTES = 74
-REMINDERS = ("-P1D", "-PT1H")
 CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 TIMEZONE = (
@@ -82,14 +81,6 @@ def event_lines(event: Event, stamp: str, sequence: int) -> list[str]:
         lines.append(f"LOCATION:{escape_text(event.location)}")
     if event.description:
         lines.append(f"DESCRIPTION:{escape_text(event.description)}")
-    for trigger in REMINDERS:
-        lines += [
-            "BEGIN:VALARM",
-            "ACTION:DISPLAY",
-            f"TRIGGER:{trigger}",
-            f"DESCRIPTION:{escape_text(event.summary)}",
-            "END:VALARM",
-        ]
     lines.append("END:VEVENT")
     return lines
 

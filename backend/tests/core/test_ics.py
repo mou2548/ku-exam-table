@@ -98,7 +98,7 @@ def test_event_carries_summary_location_and_description():
 def test_empty_location_and_description_are_left_out():
     block = events_in(build(event(location="", description="")))[0]
     assert not any(line.startswith("LOCATION") for line in block)
-    assert sum(line.startswith("DESCRIPTION") for line in block) == 2
+    assert not any(line.startswith("DESCRIPTION") for line in block)
 
 
 def test_stamp_is_utc():
@@ -112,18 +112,9 @@ def test_stamp_is_converted_from_another_zone():
     assert "DTSTAMP:20261201T033015Z" in events_in(text)[0]
 
 
-def test_event_has_two_reminders():
+def test_event_has_no_reminders():
     block = events_in(build(event()))[0]
-    assert block.count("BEGIN:VALARM") == 2
-    assert "TRIGGER:-P1D" in block
-    assert "TRIGGER:-PT1H" in block
-    assert block.count("ACTION:DISPLAY") == 2
-
-
-def test_reminders_repeat_the_summary():
-    block = events_in(build(event()))[0]
-    alarm = block[block.index("BEGIN:VALARM") :]
-    assert "DESCRIPTION:01417111 Calculus I (Midterm)" in alarm
+    assert "BEGIN:VALARM" not in block
 
 
 def test_uid_is_the_same_for_the_same_key():
