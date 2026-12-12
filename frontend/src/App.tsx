@@ -6,6 +6,7 @@ import { TopBar } from "@/components/TopBar";
 import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
 import { clockNow, todayISO } from "@/lib/dates";
 import { demoAutoLogin, devTab, devToday } from "@/lib/devFlags";
+import { clearDraft } from "@/lib/ownDraft";
 import { clearEnded, clearSession, hasEnded, loadSession, markEnded, remainingMs, saveSession, type Session } from "@/lib/session";
 import { ClassesPage } from "@/pages/ClassesPage";
 import { ExamsPage } from "@/pages/ExamsPage";
@@ -48,6 +49,7 @@ export default function App() {
       clearEnded();
       setEnded(false);
       setStored(saveSession(data));
+      login.reset();
     },
   });
 
@@ -86,6 +88,7 @@ export default function App() {
   }
 
   function logout() {
+    if (stored) clearDraft(stored.data.student_code);
     clearSession();
     clearEnded();
     setEnded(false);

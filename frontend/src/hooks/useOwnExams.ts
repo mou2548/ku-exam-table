@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { clearLegacyKeys, readLegacyExams, type OwnExam } from "@/lib/own";
+import type { OwnExam } from "@/lib/own";
 import { deleteOwnExam, deleteOwnExamsForTerm, fetchOwnExams, OwnApiError, saveOwnExam } from "@/lib/ownApi";
 
 const NONE: OwnExam[] = [];
@@ -23,7 +23,7 @@ function putBack(list: OwnExam[], removed: OwnExam[]) {
   return [...list, ...removed.filter((exam) => !list.some((item) => item.id === exam.id))];
 }
 
-export function useOwnExams(owner: string, token: string, onUnauthorized?: () => void) {
+export function useOwnExams(token: string, onUnauthorized?: () => void) {
   const client = useQueryClient();
   const key = ["own", token];
   const endSession = useRef(onUnauthorized);
@@ -89,28 +89,6 @@ export function useOwnExams(owner: string, token: string, onUnauthorized?: () =>
       failed(error);
     },
   });
-
-  const migrated = useRef<string | null>(null);
-  useEffect(() => {
-    if (!query.isSuccess || migrated.current === token) return;
-    migrated.current = token;
-    const legacy = readLegacyExams(owner);
-    if (legacy.keys.length === 0) return;
-    const onServer = new Set(query.data.map((exam) => exam.id));
-    const pending = legacy.exams.filter((exam) => !onServer.has(exam.id));
-    async function upload() {
-      try {
-        for (const exam of pending) {
-          const saved = await saveOwnExam(token, exam);
-          client.setQueryData<OwnExam[]>(["own", token], (list) => (list ? replaceOrAdd(list, saved) : list));
-        }
-        clearLegacyKeys(legacy.keys);
-      } catch (error) {
-        failed(error);
-      }
-    }
-    void upload();
-  }, [client, query.isSuccess, query.data, token, owner]);
 
   return {
     own: query.data ?? NONE,

@@ -10,7 +10,6 @@ const buttonVariants = cva(
       variant: {
         primary: "bg-accent px-[18px] text-accent-ink hover:brightness-105",
         ghost: "border-line-strong bg-surface px-[18px] text-ink hover:bg-surface-2",
-        icon: "min-w-11 gap-2 border-line bg-surface px-2.5 text-muted hover:border-line-strong hover:text-ink",
         bare: "min-w-11 gap-2 bg-transparent px-2.5 text-muted hover:bg-surface-2 hover:text-ink",
         link: "rounded-lg bg-transparent px-2 underline underline-offset-[3px]",
         pill: "rounded-full border-field-line bg-surface px-3.5 text-sm hover:bg-surface-2 aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-accent-ink",

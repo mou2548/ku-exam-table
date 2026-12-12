@@ -38,6 +38,10 @@ export interface OwnEntry extends EntryBase {
 
 export type ExamEntry = OfficialEntry | OwnEntry;
 
+export function byTime(a: ExamEntry, b: ExamEntry) {
+  return a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code);
+}
+
 export function canEdit(entry: ExamEntry) {
   return entry.kind === "own" || entry.soleSlot;
 }
@@ -93,7 +97,7 @@ export function groupExams(items: ExamItem[]): OfficialEntry[] {
   const perCourse = new Map<string, number>();
   for (const entry of all) perCourse.set(courseSlot(entry), (perCourse.get(courseSlot(entry)) ?? 0) + 1);
   for (const entry of all) entry.soleSlot = perCourse.get(courseSlot(entry)) === 1;
-  return all.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code));
+  return all.sort(byTime);
 }
 
 export function courseSlot(entry: Pick<EntryBase, "courseId" | "suffix" | "examType">) {

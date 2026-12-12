@@ -9,9 +9,7 @@ interface Stored {
   data: ExamsResponse;
 }
 
-export interface Session extends Stored {
-  loggedInAt: number;
-}
+export type Session = Stored;
 
 export function saveSession(data: ExamsResponse, now = Date.now()): Session {
   const stored: Stored = { expiresAt: now + SESSION_MS, data };
@@ -20,7 +18,7 @@ export function saveSession(data: ExamsResponse, now = Date.now()): Session {
   } catch {
     // Storage can be blocked; the schedule then lives in memory for this visit only.
   }
-  return { ...stored, loggedInAt: now };
+  return stored;
 }
 
 export function loadSession(now = Date.now()): Session | null {
@@ -43,7 +41,7 @@ export function loadSession(now = Date.now()): Session | null {
       return null;
     }
     const data = { ...stored.data, classes: Array.isArray(classes) ? classes : [] };
-    return { ...stored, data, loggedInAt: stored.expiresAt - SESSION_MS };
+    return { ...stored, data };
   } catch {
     clearSession();
     return null;

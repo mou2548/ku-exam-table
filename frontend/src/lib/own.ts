@@ -100,8 +100,6 @@ export function isOwnExam(value: unknown): value is OwnExam {
   return Object.keys(validateDraft(draft)).length === 0;
 }
 
-const LEGACY_PREFIX = "own-exams";
-
 function hash(text: string) {
   let value = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) {
@@ -113,40 +111,6 @@ function hash(text: string) {
 
 export function storageKey(prefix: string, owner: string) {
   return `${prefix}-${hash(owner)}`;
-}
-
-function readList(key: string): OwnExam[] {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isOwnExam) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function readLegacyExams(owner: string) {
-  const keys = [storageKey(LEGACY_PREFIX, owner), LEGACY_PREFIX];
-  const present = keys.filter((key) => {
-    try {
-      return localStorage.getItem(key) !== null;
-    } catch {
-      return false;
-    }
-  });
-  const seen = new Set<string>();
-  const exams = present
-    .flatMap(readList)
-    .filter((exam) => !seen.has(exam.id) && seen.add(exam.id));
-  return { exams, keys: present };
-}
-
-export function clearLegacyKeys(keys: string[]) {
-  try {
-    for (const key of keys) localStorage.removeItem(key);
-  } catch {
-    // Left in place, the next login tries again.
-  }
 }
 
 export function ownToEntry(exam: OwnExam, original?: OfficialEntry): OwnEntry {

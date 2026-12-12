@@ -43,7 +43,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
   const { t } = useTranslation();
   const lang = useLang();
   const { data } = session;
-  const ownExams = useOwnExams(data.student_code, data.token, onSessionEnded);
+  const ownExams = useOwnExams(data.token, onSessionEnded);
 
   const [chosen, setChosen] = useState<Record<string, number>>({});
   const [type, setType] = useState<ExamType>(() => initialExamType(data, today));
@@ -80,6 +80,15 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
       return;
     }
     openForm({ exam: ownExams.own.find((item) => item.id === entry.ownId), original: entry.original });
+  }
+
+  const editingId = form?.exam?.id;
+  const removable = editingId !== undefined && ownExams.own.some((item) => item.id === editingId);
+
+  function removeEditing() {
+    if (editingId === undefined) return;
+    ownExams.remove(editingId);
+    setFormOpen(false);
   }
 
   function saved(exam: OwnExam) {
@@ -165,22 +174,8 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
           term={data.term}
           editing={form.exam}
           original={form.original}
-          onDelete={
-            form.exam && !form.original && ownExams.own.some((item) => item.id === form.exam?.id)
-              ? () => {
-                  ownExams.remove(form.exam?.id ?? "");
-                  setFormOpen(false);
-                }
-              : undefined
-          }
-          onRevert={
-            form.original && form.exam && ownExams.own.some((item) => item.id === form.exam?.id)
-              ? () => {
-                  ownExams.remove(form.exam?.id ?? "");
-                  setFormOpen(false);
-                }
-              : undefined
-          }
+          onDelete={removable && !form.original ? removeEditing : undefined}
+          onRevert={removable && form.original ? removeEditing : undefined}
           preselectCode={form.preselectCode}
           choices={view.choices}
           defaultType={type}

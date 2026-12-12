@@ -98,6 +98,17 @@ describe("DateButton and DatePanel", () => {
     expect(screen.getByText("February 2027")).toBeInTheDocument();
   });
 
+  it("keeps focus on the month button so Enter can turn several months", async () => {
+    const user = userEvent.setup();
+    render(<Dates />);
+    await user.click(screen.getByRole("button", { name: /Date/ }));
+    screen.getByRole("button", { name: "Previous month" }).focus();
+    await user.keyboard("{Enter}{Enter}");
+    expect(screen.getByText("January 2027")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous month" })).toHaveFocus();
+    expect(screen.getByTestId("value")).toHaveTextContent("");
+  });
+
   it("moves with the arrow keys and chooses with Enter", async () => {
     const user = userEvent.setup();
     render(<Dates />);

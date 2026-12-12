@@ -1,7 +1,7 @@
 import { buildWeeks } from "./calendar";
 import { courseCode, courseName } from "./course";
 import type { Lang } from "./dates";
-import { courseSlot, defaultExamType, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, visibleMissing, type ExamEntry, type OfficialEntry } from "./exams";
+import { byTime, courseSlot, defaultExamType, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, visibleMissing, type OfficialEntry } from "./exams";
 import { coversMissing, ownToEntry, type CourseChoice, type OwnExam } from "./own";
 import type { ExamsResponse, ExamType } from "./types";
 
@@ -29,10 +29,6 @@ function entriesByType(data: ExamsResponse, chosen: Record<string, number>) {
 
 export function initialExamType(data: ExamsResponse, today: string): ExamType {
   return defaultExamType(entriesByType(data, {}).byType, today);
-}
-
-function byTime(a: ExamEntry, b: ExamEntry) {
-  return a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.code.localeCompare(b.code);
 }
 
 function withOwn(official: OfficialEntry[], own: OwnExam[]) {

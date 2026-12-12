@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { findOverlaps, groupExams } from "./exams";
 import { exam } from "@/test/factories";
-import { OWNER } from "@/test/own";
 import {
-  clearLegacyKeys,
   matchChoice,
   newId,
   ownToEntry,
-  readLegacyExams,
-  storageKey,
   switchExamType,
   validateDraft,
   type CourseChoice,
@@ -61,67 +57,6 @@ describe("validateDraft", () => {
 
   it("does not complain about the order when the start is missing", () => {
     expect(validateDraft(draft({ start: "", end: "10:00" })).end).toBeUndefined();
-  });
-});
-
-describe("exams kept in the browser before they moved to the server", () => {
-  const key = storageKey("own-exams", OWNER);
-
-  it("finds nothing when nothing was kept", () => {
-    expect(readLegacyExams(OWNER)).toEqual({ exams: [], keys: [] });
-  });
-
-  it("reads this student's list and the one saved before the split", () => {
-    localStorage.setItem(key, JSON.stringify([own({ id: "mine" })]));
-    localStorage.setItem("own-exams", JSON.stringify([own({ id: "old" })]));
-    const found = readLegacyExams(OWNER);
-    expect(found.exams.map((item) => item.id)).toEqual(["mine", "old"]);
-    expect(found.keys).toEqual([key, "own-exams"]);
-  });
-
-  it("lists an id once when both keys hold it", () => {
-    localStorage.setItem(key, JSON.stringify([own({ id: "same", title: "Newer" })]));
-    localStorage.setItem("own-exams", JSON.stringify([own({ id: "same", title: "Older" })]));
-    expect(readLegacyExams(OWNER).exams.map((item) => item.title)).toEqual(["Newer"]);
-  });
-
-  it("keeps each student's exams apart on one browser", () => {
-    localStorage.setItem(storageKey("own-exams", "6810200999"), JSON.stringify([own({ id: "b" })]));
-    expect(readLegacyExams(OWNER).exams).toEqual([]);
-    expect(readLegacyExams("6810200999").exams.map((item) => item.id)).toEqual(["b"]);
-  });
-
-  it("does not put the student code in the storage key", () => {
-    expect(key).not.toContain(OWNER);
-  });
-
-  it("does not remove anything by reading", () => {
-    localStorage.setItem(key, JSON.stringify([own()]));
-    readLegacyExams(OWNER);
-    expect(localStorage.getItem(key)).not.toBeNull();
-  });
-
-  it("removes only the keys it is given", () => {
-    localStorage.setItem(key, JSON.stringify([own()]));
-    localStorage.setItem("own-exams", JSON.stringify([own()]));
-    localStorage.setItem(storageKey("own-draft", OWNER), "{}");
-    clearLegacyKeys(readLegacyExams(OWNER).keys);
-    expect(Object.keys(localStorage)).toEqual([storageKey("own-draft", OWNER)]);
-  });
-
-  it("ignores stored text that is not JSON", () => {
-    localStorage.setItem(key, "{oops");
-    expect(readLegacyExams(OWNER).exams).toEqual([]);
-  });
-
-  it("ignores stored data that is not a list", () => {
-    localStorage.setItem(key, JSON.stringify({ hello: 1 }));
-    expect(readLegacyExams(OWNER).exams).toEqual([]);
-  });
-
-  it("drops only the entries that are damaged", () => {
-    localStorage.setItem(key, JSON.stringify([own(), { id: "x" }, own({ id: "b2", date: "nope" })]));
-    expect(readLegacyExams(OWNER).exams.map((item) => item.id)).toEqual(["a1"]);
   });
 });
 

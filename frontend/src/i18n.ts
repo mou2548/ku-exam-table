@@ -11,7 +11,7 @@ function initialLanguage(): Lang {
     const stored = localStorage.getItem(KEY);
     if (stored === "en" || stored === "th") return stored;
   } catch {
-    // Fall through to the browser language.
+    // Storage can be blocked.
   }
   return navigator.language.toLowerCase().startsWith("th") ? "th" : "en";
 }

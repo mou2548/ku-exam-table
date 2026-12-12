@@ -35,12 +35,19 @@ export function DatePanel({ value, onChange, today, monthHint, marked, onClose }
   const lang = useLang();
   const [cursor, setCursor] = useState(value || monthHint);
   const root = useRef<HTMLDivElement>(null);
+  const movedByKeys = useRef(true);
   const view = monthStart(cursor);
   const cells = monthGrid(view);
 
   useEffect(() => {
+    if (!movedByKeys.current) return;
     root.current?.querySelector<HTMLButtonElement>(`[data-iso="${cursor}"]`)?.focus({ preventScroll: true });
   }, [cursor]);
+
+  function turnMonth(step: number) {
+    movedByKeys.current = false;
+    setCursor(sameDayInMonth(cursor, step));
+  }
 
   function keys(event: KeyboardEvent) {
     const moves: Record<string, string> = {
@@ -59,6 +66,7 @@ export function DatePanel({ value, onChange, today, monthHint, marked, onClose }
     }
     if (moves[event.key]) {
       event.preventDefault();
+      movedByKeys.current = true;
       setCursor(moves[event.key]);
     }
   }
@@ -66,13 +74,13 @@ export function DatePanel({ value, onChange, today, monthHint, marked, onClose }
   return (
     <div ref={root} role="group" aria-label={t("own.date")} onKeyDown={keys} className="px-2 pb-1 pt-2">
       <div className="mb-1 flex items-center justify-between">
-        <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.prevMonth")} onClick={() => setCursor(sameDayInMonth(cursor, -1))}>
+        <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.prevMonth")} onClick={() => turnMonth(-1)}>
           <ChevronLeft className="size-5" aria-hidden />
         </Button>
         <span aria-live="polite" className="font-bold">
           {monthName(view, lang)}
         </span>
-        <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.nextMonth")} onClick={() => setCursor(sameDayInMonth(cursor, 1))}>
+        <Button variant="bare" size="icon" className="rounded-lg" aria-label={t("own.nextMonth")} onClick={() => turnMonth(1)}>
           <ChevronRight className="size-5" aria-hidden />
         </Button>
       </div>
