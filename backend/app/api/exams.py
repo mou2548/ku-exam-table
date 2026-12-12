@@ -8,7 +8,6 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.classes import ClassItem, class_item
 from app.api.deps import get_http_client, get_session
 from app.api.student import Credentials, load_student
 from app.config import Settings, get_settings
@@ -17,6 +16,37 @@ from app.core.tokens import issue, owner_code
 from app.db.queries import latest_ids, published_documents, rows_of_documents
 
 router = APIRouter(prefix="/api")
+
+
+class ClassItem(BaseModel):
+    course_id: str
+    course_suffix: str | None
+    section_code: str
+    section_type: str
+    day: str
+    time_from: str
+    time_to: str
+    room: str | None
+    name_en: str | None
+    name_th: str | None
+    teacher: str | None
+
+
+def class_item(entry):
+    return ClassItem(
+        course_id=entry.course_id,
+        course_suffix=entry.course_suffix,
+        section_code=entry.section_code,
+        section_type=entry.section_type_en,
+        day=entry.day,
+        time_from=entry.time_from,
+        time_to=entry.time_to,
+        room=entry.room_name_en,
+        name_en=entry.subject_name_en,
+        name_th=entry.subject_name_th,
+        teacher=entry.teacher_name,
+    )
+
 
 CAMPUS_NAMES = {"B": "bangkhen"}
 EXAM_TYPES = ("midterm", "final")

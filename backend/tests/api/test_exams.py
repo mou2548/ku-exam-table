@@ -135,9 +135,11 @@ def make_row(**fields):
 
 @pytest.fixture
 def api(engine):
-    def build(classes=(), login_response=None, login_enabled=True, campus_code="B"):
+    def build(
+        classes=(), login_response=None, login_enabled=True, campus_code="B", schedule_response=None
+    ):
         login_response = login_response or httpx.Response(200, json=login_payload(campus_code))
-        schedule = httpx.Response(200, json=schedule_payload(*classes))
+        schedule = schedule_response or httpx.Response(200, json=schedule_payload(*classes))
 
         def handler(request):
             return login_response if request.url.path == "/login" else schedule
@@ -379,6 +381,10 @@ def test_validation_errors_do_not_echo_the_input(api):
     response = client.post("/api/exams", json={"username": USERNAME, "password": [PASSWORD]})
     assert response.status_code == 422
     assert PASSWORD not in response.text
+
+
+def test_schedule_failure_is_502(api):
+    assert post(api(schedule_response=httpx.Response(500, text="boom"))).status_code == 502
 
 
 def test_an_overlong_username_or_password_is_refused_before_reaching_myku(api):
