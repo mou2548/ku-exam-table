@@ -133,3 +133,8 @@ def test_errors_never_contain_the_token_or_the_body():
         run_fetch(lambda request: httpx.Response(500, text=f"boom {TOKEN} {APP_KEY}"))
     assert TOKEN not in str(caught.value)
     assert APP_KEY not in str(caught.value)
+
+
+def test_a_period_that_is_not_an_object_is_a_payload_error():
+    with pytest.raises(MyKUPayloadError):
+        parse_class_entries({"code": "success", "results": ["text"]})

@@ -45,6 +45,8 @@ def parse_class_entries(payload):
         raise MyKUPayloadError("MyKU did not report success")
     entries = []
     for period in payload.get("results") or []:
+        if not isinstance(period, dict):
+            raise MyKUPayloadError("a class period is not an object")
         for item in period.get("course") or []:
             try:
                 entry = ClassEntry.model_validate(item)

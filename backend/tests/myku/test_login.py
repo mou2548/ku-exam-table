@@ -112,3 +112,15 @@ def test_missing_fields_report_only_key_names():
         parse_login_response(payload)
     assert "secret-token-value" not in str(caught.value)
     assert "accesstoken" in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"accesstoken": "a", "user": "text"},
+        {"accesstoken": "a", "user": {"student": ["list"]}},
+    ],
+)
+def test_an_odd_user_shape_is_a_payload_error(payload):
+    with pytest.raises(MyKUPayloadError):
+        parse_login_response(payload)

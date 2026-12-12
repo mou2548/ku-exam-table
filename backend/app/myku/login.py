@@ -37,7 +37,11 @@ def parse_login_response(payload):
     if payload.get("code") not in (None, "success"):
         raise MyKUAuthError("MyKU rejected the login")
     user = payload.get("user") or {}
+    if not isinstance(user, dict):
+        raise MyKUPayloadError("login response has an unexpected user shape")
     student = user.get("student") or {}
+    if not isinstance(student, dict):
+        raise MyKUPayloadError("login response has an unexpected student shape")
     access_token = payload.get("accesstoken")
     student_code = student.get("stdCode") or user.get("idCode")
     internal_id = student.get("stdId")
