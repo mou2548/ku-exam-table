@@ -53,8 +53,8 @@ describe("App", () => {
     await logIn(user);
     expect(await screen.findByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
     expect(fetchExams).toHaveBeenCalledWith("b6810200000", "hunter2");
-    expect(localStorage.getItem("exam-session")).not.toContain("hunter2");
-    expect(JSON.stringify(Object.entries(localStorage))).not.toContain("hunter2");
+    expect(sessionStorage.getItem("exam-session")).not.toContain("hunter2");
+    expect(JSON.stringify([...Object.entries(localStorage), ...Object.entries(sessionStorage)])).not.toContain("hunter2");
   });
 
   it("asks for the added exams with the token from the login, never the password", async () => {
@@ -67,7 +67,7 @@ describe("App", () => {
     await waitFor(() => expect(server.calls).toHaveLength(1));
     expect(server.calls[0]).toMatchObject({ method: "GET", path: "/api/own", token: "fresh-token" });
     expect(JSON.stringify(server.calls)).not.toContain("hunter2");
-    expect(JSON.parse(localStorage.getItem("exam-session")!).data.token).toBe("fresh-token");
+    expect(JSON.parse(sessionStorage.getItem("exam-session")!).data.token).toBe("fresh-token");
   });
 
   it("shows a plain message for a wrong password and keeps the form", async () => {
@@ -144,7 +144,7 @@ describe("App", () => {
     renderApp();
     await user.click(screen.getByRole("button", { name: "Log out" }));
     expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
-    expect(localStorage.getItem("exam-session")).toBeNull();
+    expect(sessionStorage.getItem("exam-session")).toBeNull();
   });
 
   it("returns to the login screen with a notice when the thirty minutes run out", async () => {
@@ -156,7 +156,7 @@ describe("App", () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
     expect(screen.getByRole("alert")).toHaveTextContent("You were logged out. Please log in again.");
-    expect(localStorage.getItem("exam-session")).toBeNull();
+    expect(sessionStorage.getItem("exam-session")).toBeNull();
   });
 
   it("returns to the login screen with the same notice when the server refuses the token", async () => {
@@ -165,8 +165,8 @@ describe("App", () => {
     renderApp();
     expect(await screen.findByRole("alert")).toHaveTextContent("You were logged out. Please log in again.");
     expect(screen.getByRole("heading", { name: "Log in" })).toBeInTheDocument();
-    expect(localStorage.getItem("exam-session")).toBeNull();
-    expect(localStorage.getItem("exam-session-ended")).toBe("1");
+    expect(sessionStorage.getItem("exam-session")).toBeNull();
+    expect(sessionStorage.getItem("exam-session-ended")).toBe("1");
   });
 
   it("goes back to login when a save is refused because the token ran out", async () => {
@@ -205,7 +205,7 @@ describe("App", () => {
     renderApp();
     await logIn(user);
     expect(await screen.findByRole("heading", { name: "Exam schedule" })).toBeInTheDocument();
-    expect(localStorage.getItem("exam-session-ended")).toBeNull();
+    expect(sessionStorage.getItem("exam-session-ended")).toBeNull();
   });
 
   it("keeps the username, not the password, when the session ends in this tab", async () => {
@@ -216,7 +216,7 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: "Log out" }));
     expect(screen.getByLabelText("Nontri username")).toHaveValue("b6810200000");
     expect(screen.getByLabelText("Password")).toHaveValue("");
-    expect(JSON.stringify(Object.entries(localStorage))).not.toContain("b6810200000");
+    expect(JSON.stringify([...Object.entries(localStorage), ...Object.entries(sessionStorage)])).not.toContain("b6810200000");
   });
 
   it("says plainly on the login page what the site stores", async () => {
@@ -336,6 +336,6 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.click(screen.getByRole("link", { name: "KU Exam Table" }));
-    expect(localStorage.getItem("exam-session")).not.toBeNull();
+    expect(sessionStorage.getItem("exam-session")).not.toBeNull();
   });
 });

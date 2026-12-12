@@ -248,7 +248,7 @@
     },
     "privacy": {
       "title": "Privacy",
-      "body": "Your Nontri password is only used to log in to MyKU and read your courses. It is never stored or logged. The only thing kept about you is the exams you add or edit, saved under an anonymous code that doesn't show your student ID. Your schedule stays in this browser until you log out. No cookies, no trackers."
+      "body": "Your Nontri password is only used to log in to MyKU and read your courses. It is never stored or logged. The only thing kept about you is the exams you add or edit, saved under an anonymous code that doesn't show your student ID. Your schedule stays in this tab until you close it or log out. No cookies, no trackers."
     },
     "availability": {
       "title": "Availability",

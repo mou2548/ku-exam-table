@@ -14,7 +14,7 @@ export type Session = Stored;
 export function saveSession(data: ExamsResponse, now = Date.now()): Session {
   const stored: Stored = { expiresAt: now + SESSION_MS, data };
   try {
-    localStorage.setItem(KEY, JSON.stringify(stored));
+    sessionStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Storage can be blocked; the schedule then lives in memory for this visit only.
   }
@@ -23,7 +23,7 @@ export function saveSession(data: ExamsResponse, now = Date.now()): Session {
 
 export function loadSession(now = Date.now()): Session | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = sessionStorage.getItem(KEY);
     if (!raw) return null;
     const stored = JSON.parse(raw) as Stored;
     if (typeof stored.expiresAt !== "number" || !stored.data) {
@@ -50,7 +50,7 @@ export function loadSession(now = Date.now()): Session | null {
 
 export function clearSession() {
   try {
-    localStorage.removeItem(KEY);
+    sessionStorage.removeItem(KEY);
   } catch {
     // Nothing to clear when storage is unavailable.
   }
@@ -58,7 +58,7 @@ export function clearSession() {
 
 export function markEnded() {
   try {
-    localStorage.setItem(ENDED, "1");
+    sessionStorage.setItem(ENDED, "1");
   } catch {
     // Without storage the notice only shows while this tab stays open.
   }
@@ -66,7 +66,7 @@ export function markEnded() {
 
 export function clearEnded() {
   try {
-    localStorage.removeItem(ENDED);
+    sessionStorage.removeItem(ENDED);
   } catch {
     // Nothing to clear when storage is unavailable.
   }
@@ -74,7 +74,7 @@ export function clearEnded() {
 
 export function hasEnded() {
   try {
-    return localStorage.getItem(ENDED) === "1";
+    return sessionStorage.getItem(ENDED) === "1";
   } catch {
     return false;
   }

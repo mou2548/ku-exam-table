@@ -13,7 +13,7 @@ describe("session", () => {
   it("clears the schedule once the thirty minutes are over", () => {
     saveSession(response(), NOW);
     expect(loadSession(NOW + SESSION_MS)).toBeNull();
-    expect(localStorage.getItem("exam-session")).toBeNull();
+    expect(sessionStorage.getItem("exam-session")).toBeNull();
   });
 
   it("does not extend the window when the schedule is read again", () => {
@@ -23,9 +23,9 @@ describe("session", () => {
   });
 
   it("drops a stored schedule whose shape no longer fits, instead of crashing the page", () => {
-    localStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: { term: "2569/2", exams: [] } }));
+    sessionStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: { term: "2569/2", exams: [] } }));
     expect(loadSession(NOW)).toBeNull();
-    expect(localStorage.getItem("exam-session")).toBeNull();
+    expect(sessionStorage.getItem("exam-session")).toBeNull();
   });
 
   it("reports the time left", () => {
@@ -38,19 +38,19 @@ describe("session", () => {
   });
 
   it("drops stored data that is not valid", () => {
-    localStorage.setItem("exam-session", "{not json");
+    sessionStorage.setItem("exam-session", "{not json");
     expect(loadSession(NOW)).toBeNull();
-    expect(localStorage.getItem("exam-session")).toBeNull();
+    expect(sessionStorage.getItem("exam-session")).toBeNull();
   });
 
   it("drops stored data of the wrong shape", () => {
-    localStorage.setItem("exam-session", JSON.stringify({ hello: "world" }));
+    sessionStorage.setItem("exam-session", JSON.stringify({ hello: "world" }));
     expect(loadSession(NOW)).toBeNull();
   });
 
   it("reads a schedule saved before classes were included", () => {
     const { classes: _classes, ...older } = response();
-    localStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: older }));
+    sessionStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: older }));
     expect(loadSession(NOW)?.data.classes).toEqual([]);
   });
 
@@ -67,14 +67,14 @@ describe("session", () => {
 
   it("drops a stored schedule that has no token, so the student logs in again", () => {
     const { token: _token, ...older } = response();
-    localStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: older }));
+    sessionStorage.setItem("exam-session", JSON.stringify({ expiresAt: NOW + 1000, data: older }));
     expect(loadSession(NOW)).toBeNull();
-    expect(localStorage.getItem("exam-session")).toBeNull();
+    expect(sessionStorage.getItem("exam-session")).toBeNull();
   });
 
   it("never stores a password", () => {
     saveSession(response(), NOW);
-    const raw = localStorage.getItem("exam-session") ?? "";
+    const raw = sessionStorage.getItem("exam-session") ?? "";
     expect(raw).not.toMatch(/password/i);
   });
 });
