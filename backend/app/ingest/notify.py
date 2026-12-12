@@ -43,7 +43,10 @@ class Notifier:
         if not self.webhook_url:
             return
         try:
-            self.client.post(self.webhook_url, json={"content": text[:DISCORD_LIMIT]})
+            self.client.post(
+                self.webhook_url,
+                json={"content": text[:DISCORD_LIMIT], "allowed_mentions": {"parse": []}},
+            )
         except httpx.HTTPError as error:
             log.warning("could not reach Discord: %s", type(error).__name__)
 

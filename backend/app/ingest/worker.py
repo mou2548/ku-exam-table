@@ -27,6 +27,14 @@ class WorkerSettings:
     heartbeat_url: str | None
 
 
+def stay_on_host(response):
+    if not response.has_redirect_location:
+        return
+    target = response.request.url.join(response.headers["Location"])
+    if target.scheme != "https" or target.host != response.request.url.host:
+        raise FetchError(f"{response.request.url.host} redirected to another site")
+
+
 def load_settings(environ=os.environ):
     return WorkerSettings(
         listing_url=environ.get("EXAM_LISTING_URL", LISTING_URL),
@@ -74,7 +82,10 @@ def main(argv=None, engine=None, client=None):
     logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = load_settings()
     client = client or httpx.Client(
-        headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True
+        headers={"User-Agent": USER_AGENT},
+        timeout=30,
+        follow_redirects=True,
+        event_hooks={"response": [stay_on_host]},
     )
     if args.dry_run:
         show_candidates(client, settings)

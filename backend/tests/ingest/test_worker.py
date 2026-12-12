@@ -190,3 +190,35 @@ def test_dry_run_lists_the_pdfs_and_stores_nothing(monkeypatch, capsys):
     assert worker.main(["--dry-run"], client=Recorder().client()) == 0
     out = capsys.readouterr().out
     assert CENTRAL in out and ENG in out and "registrar" in out
+
+
+@pytest.mark.parametrize(
+    "target", ["http://registrar.ku.ac.th/x.pdf", "https://192.168.34.201:8006/x"]
+)
+def test_a_redirect_off_the_registrar_site_is_refused(target):
+    def handler(request):
+        if request.url.host == "registrar.ku.ac.th" and request.url.scheme == "https":
+            return httpx.Response(302, headers={"Location": target})
+        return httpx.Response(200, content=b"%PDF")
+
+    client = httpx.Client(
+        transport=httpx.MockTransport(handler),
+        follow_redirects=True,
+        event_hooks={"response": [worker.stay_on_host]},
+    )
+    with pytest.raises(worker.FetchError):
+        client.get("https://registrar.ku.ac.th/a.pdf")
+
+
+def test_a_redirect_on_the_same_site_is_followed():
+    def handler(request):
+        if request.url.path == "/a.pdf":
+            return httpx.Response(302, headers={"Location": "/b.pdf"})
+        return httpx.Response(200, content=b"%PDF")
+
+    client = httpx.Client(
+        transport=httpx.MockTransport(handler),
+        follow_redirects=True,
+        event_hooks={"response": [worker.stay_on_host]},
+    )
+    assert client.get("https://registrar.ku.ac.th/a.pdf").content == b"%PDF"

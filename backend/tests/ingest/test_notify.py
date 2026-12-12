@@ -1,3 +1,4 @@
+import json
 import logging
 
 import httpx
@@ -131,7 +132,9 @@ def test_say_truncates_message_to_discord_limit():
     assert len(seen) == 1
     method, url, body = seen[0]
     assert (method, url) == ("POST", WEBHOOK)
-    assert body == f'{{"content":"{"x" * DISCORD_LIMIT}"}}'.encode()
+    sent = json.loads(body)
+    assert sent["content"] == "x" * DISCORD_LIMIT
+    assert sent["allowed_mentions"] == {"parse": []}
 
 
 def test_say_without_webhook_makes_no_request():
