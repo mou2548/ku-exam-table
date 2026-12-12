@@ -10,6 +10,7 @@ services:
 
   web:
     image: ghcr.io/mou2548/ku-exam-table-web:${TAG:-latest}
+    ports: !reset []
 
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0
