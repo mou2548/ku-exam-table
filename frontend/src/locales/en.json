@@ -8,7 +8,9 @@
   "hero": {
     "title": "Your exams, on one page",
     "lead": "Date, time and room for every course. See which exams overlap and add them all to your calendar. For Kasetsart students at Bangkhen.",
-    "demo": "See a sample"
+    "demo": "See a sample",
+    "sampleAsk": "Not ready to log in?",
+    "sampleGo": "Try the sample first"
   },
   "login": {
     "title": "Log in",

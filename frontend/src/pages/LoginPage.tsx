@@ -130,26 +130,55 @@ export function LoginPage({ pending, error, expired, initialUsername, onSubmit }
             </form>
           </Card>
         </div>
-        <div className="flex flex-col items-start gap-4 [grid-area:preview]">
-          <Button asChild variant="ghost">
-            <a href={DEMO_PATH} className="no-underline">
-              {t("hero.demo")}
-              <ArrowRight className="size-4" aria-hidden />
-            </a>
-          </Button>
+        <div className="[grid-area:preview]">
           <a
             href={DEMO_PATH}
-            className="mx-auto block w-full max-w-[300px] overflow-hidden rounded-xl border border-line shadow-card md:mx-0 md:max-w-none"
-            tabIndex={-1}
-            aria-hidden
+            className="press flex items-stretch gap-4 overflow-hidden rounded-xl border border-line bg-surface pl-4 text-ink no-underline shadow-card hover:bg-surface-2 md:hidden"
           >
-            {(["light", "dark"] as const).map((theme) => (
-              <picture key={theme} className={`shot-${theme}`}>
-                <source media="(width < 45rem)" srcSet={`/preview-phone-${theme}.webp`} width={780} height={1280} />
-                <img src={`/preview-${theme}.webp`} alt="" width={1280} height={800} loading="lazy" decoding="async" className="block h-auto w-full" />
-              </picture>
-            ))}
+            <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-4">
+              <span className="font-semibold">{t("hero.sampleAsk")}</span>
+              <span className="flex items-center gap-1.5 text-muted">
+                {t("hero.sampleGo")}
+                <ArrowRight className="size-4 shrink-0" aria-hidden />
+              </span>
+            </span>
+            <span className="mt-3 w-28 shrink-0 self-end overflow-hidden rounded-tl-lg border-l border-t border-line">
+              {(["light", "dark"] as const).map((theme) => (
+                <img
+                  key={theme}
+                  src={`/preview-phone-${theme}.webp`}
+                  alt=""
+                  width={780}
+                  height={1280}
+                  loading="lazy"
+                  decoding="async"
+                  className={`shot-${theme} block h-24 w-full object-cover object-top`}
+                />
+              ))}
+            </span>
           </a>
+          <div className="hidden flex-col items-start gap-4 md:flex">
+            <Button asChild variant="ghost">
+              <a href={DEMO_PATH} className="no-underline">
+                {t("hero.demo")}
+                <ArrowRight className="size-4" aria-hidden />
+              </a>
+            </Button>
+            <a href={DEMO_PATH} className="block w-full overflow-hidden rounded-xl border border-line shadow-card" tabIndex={-1} aria-hidden>
+              {(["light", "dark"] as const).map((theme) => (
+                <img
+                  key={theme}
+                  src={`/preview-${theme}.webp`}
+                  alt=""
+                  width={1280}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  className={`shot-${theme} block h-auto w-full`}
+                />
+              ))}
+            </a>
+          </div>
         </div>
       </main>
       <Footer withSource={false} navPad={false} />
