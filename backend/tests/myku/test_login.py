@@ -106,6 +106,32 @@ def test_server_error_never_contains_the_password():
     assert PASSWORD not in str(caught.value)
 
 
+def test_server_error_reports_the_body_keys_and_code_but_not_the_values():
+    body = {"code": "wrong-password", "message": f"no match for {USERNAME}", "echo": PASSWORD}
+    with pytest.raises(MyKUError) as caught:
+        run_login(lambda request: httpx.Response(500, json=body))
+    text = str(caught.value)
+    assert "status 500" in text
+    assert "keys code, echo, message" in text
+    assert "code wrong-password" in text
+    assert PASSWORD not in text
+    assert USERNAME not in text
+
+
+def test_server_error_hides_a_code_that_could_carry_data():
+    with pytest.raises(MyKUError) as caught:
+        run_login(lambda request: httpx.Response(500, json={"code": f"bad login {PASSWORD}", PASSWORD: 1}))
+    text = str(caught.value)
+    assert "code not shown" in text
+    assert PASSWORD not in text
+
+
+def test_server_error_with_a_body_that_is_not_json():
+    with pytest.raises(MyKUError) as caught:
+        run_login(lambda request: httpx.Response(500, text="<html>error</html>"))
+    assert "not JSON" in str(caught.value)
+
+
 def test_missing_fields_report_only_key_names():
     payload = {"code": "success", "accesstoken": "secret-token-value", "other": 1}
     with pytest.raises(MyKUPayloadError) as caught:
