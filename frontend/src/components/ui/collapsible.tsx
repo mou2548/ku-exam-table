@@ -6,7 +6,7 @@ const Collapsible = CollapsiblePrimitive.Root;
 const CollapsibleTrigger = CollapsiblePrimitive.Trigger;
 
 function CollapsibleContent({ className, ...props }: ComponentProps<typeof CollapsiblePrimitive.Content>) {
-  return <CollapsiblePrimitive.Content data-slot="collapsible-content" className={cn("fold overflow-hidden", className)} {...props} />;
+  return <CollapsiblePrimitive.Content data-slot="collapsible-content" className={cn("fold overflow-clip", className)} {...props} />;
 }
 
 export { Collapsible, CollapsibleContent, CollapsibleTrigger };
