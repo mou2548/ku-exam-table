@@ -222,3 +222,28 @@ def test_a_redirect_on_the_same_site_is_followed():
         event_hooks={"response": [worker.stay_on_host]},
     )
     assert client.get("https://registrar.ku.ac.th/a.pdf").content == b"%PDF"
+
+
+def test_test_alerts_sends_one_message_and_one_ping(monkeypatch, capsys):
+    monkeypatch.setattr(worker, "load_settings", lambda: settings())
+    recorder = Recorder()
+    assert worker.main(["--test-alerts"], client=recorder.client()) == 0
+    assert len(recorder.posts()) == 1 and len(recorder.beats()) == 1
+    out = capsys.readouterr().out
+    assert "Discord: sent" in out and "Heartbeat: sent" in out
+    assert "secret" not in out
+
+
+def test_test_alerts_fails_and_says_why_when_discord_refuses(monkeypatch, capsys):
+    monkeypatch.setattr(worker, "load_settings", lambda: settings())
+    assert worker.main(["--test-alerts"], client=Recorder(discord_status=404).client()) == 1
+    assert "Discord: answered 404" in capsys.readouterr().out
+
+
+def test_test_alerts_says_when_nothing_is_set(monkeypatch, capsys):
+    monkeypatch.setattr(
+        worker, "load_settings", lambda: settings(webhook_url=None, heartbeat_url=None)
+    )
+    assert worker.main(["--test-alerts"], client=Recorder().client()) == 1
+    out = capsys.readouterr().out
+    assert "Discord: not set" in out and "Heartbeat: not set" in out

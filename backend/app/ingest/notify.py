@@ -41,19 +41,26 @@ class Notifier:
     def say(self, text, attention=False):
         log.log(logging.WARNING if attention else logging.INFO, text)
         if not self.webhook_url:
-            return
-        try:
-            self.client.post(
-                self.webhook_url,
-                json={"content": text[:DISCORD_LIMIT], "allowed_mentions": {"parse": []}},
-            )
-        except httpx.HTTPError as error:
-            log.warning("could not reach Discord: %s", type(error).__name__)
+            return "not set"
+        return self.send(
+            "Discord",
+            "POST",
+            self.webhook_url,
+            json={"content": text[:DISCORD_LIMIT], "allowed_mentions": {"parse": []}},
+        )
 
     def alive(self):
         if not self.heartbeat_url:
-            return
+            return "not set"
+        return self.send("the heartbeat URL", "GET", self.heartbeat_url)
+
+    def send(self, name, method, url, **options):
         try:
-            self.client.get(self.heartbeat_url)
+            response = self.client.request(method, url, **options)
         except httpx.HTTPError as error:
-            log.warning("could not reach the heartbeat URL: %s", type(error).__name__)
+            log.warning("could not reach %s: %s", name, type(error).__name__)
+            return type(error).__name__
+        if not response.is_success:
+            log.warning("%s answered %s", name, response.status_code)
+            return f"answered {response.status_code}"
+        return "sent"

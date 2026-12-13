@@ -69,10 +69,23 @@ def show_candidates(client, settings):
         print(f"{candidate.publisher}\t{candidate.url}\t{candidate.text}")
 
 
+def test_alerts(notifier):
+    discord = notifier.say("Test message from the KU Exam Table worker. Alerts reach this channel.")
+    heartbeat = notifier.alive()
+    print(f"Discord: {discord}")
+    print(f"Heartbeat: {heartbeat}")
+    return 0 if discord == heartbeat == "sent" else 1
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="python -m app.ingest.worker")
     parser.add_argument("--once", action="store_true", help="check once and exit")
     parser.add_argument("--dry-run", action="store_true", help="list the PDFs found, store nothing")
+    parser.add_argument(
+        "--test-alerts",
+        action="store_true",
+        help="send one test message to Discord and one heartbeat ping, then exit",
+    )
     return parser
 
 
@@ -81,17 +94,20 @@ def main(argv=None, engine=None, client=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = load_settings()
+    notify_client = client or httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=10)
     client = client or httpx.Client(
         headers={"User-Agent": USER_AGENT},
         timeout=30,
         follow_redirects=True,
         event_hooks={"response": [stay_on_host]},
     )
+    notifier = Notifier(notify_client, settings.webhook_url, settings.heartbeat_url)
+    if args.test_alerts:
+        return test_alerts(notifier)
     if args.dry_run:
         show_candidates(client, settings)
         return 0
     engine = engine or make_engine()
-    notifier = Notifier(client, settings.webhook_url, settings.heartbeat_url)
     seen = set()
     while True:
         with Session(engine) as session:

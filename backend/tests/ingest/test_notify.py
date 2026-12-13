@@ -198,3 +198,27 @@ def test_alive_swallows_http_error_and_logs_without_url(caplog):
     assert "ReadTimeout" in caplog.text
     assert "secret-beat-id" not in caplog.text
     assert BEAT not in caplog.text
+
+
+@pytest.mark.parametrize("status", [401, 404, 429, 500])
+def test_say_logs_a_refused_message_with_the_status_but_not_the_url(caplog, status):
+    caplog.set_level(logging.WARNING, logger="ku-exam.fetch")
+    client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(status)))
+    assert Notifier(client, webhook_url=WEBHOOK).say("hello") == f"answered {status}"
+    assert f"Discord answered {status}" in caplog.text
+    assert "secret-webhook-token" not in caplog.text
+
+
+def test_alive_logs_a_refused_ping_with_the_status_but_not_the_url(caplog):
+    caplog.set_level(logging.WARNING, logger="ku-exam.fetch")
+    client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(404)))
+    assert Notifier(client, heartbeat_url=BEAT).alive() == "answered 404"
+    assert "the heartbeat URL answered 404" in caplog.text
+    assert "secret-beat-id" not in caplog.text
+
+
+def test_say_and_alive_report_sent():
+    client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(204)))
+    notifier = Notifier(client, webhook_url=WEBHOOK, heartbeat_url=BEAT)
+    assert notifier.say("hello") == "sent"
+    assert notifier.alive() == "sent"
