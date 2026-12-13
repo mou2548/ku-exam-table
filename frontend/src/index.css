@@ -293,3 +293,36 @@ body {
 }
 
 button { cursor: pointer; }
+
+.landing {
+  grid-template-areas: "intro" "login" "preview";
+}
+
+@media (width >= 45rem) {
+  .landing {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-areas: "intro login" "preview login";
+  }
+}
+
+.shot-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .shot-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .shot-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .shot-light {
+    display: none;
+  }
+
+  :root:not([data-theme]) .shot-dark {
+    display: block;
+  }
+}

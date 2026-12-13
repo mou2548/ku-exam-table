@@ -13,6 +13,7 @@ import { StatusPanel } from "@/components/exams/StatusPanel";
 import { Footer } from "@/components/Footer";
 import { EmptyNote } from "@/components/ui/empty-note";
 import { PageHeader } from "@/components/ui/page-header";
+import { isDemo } from "@/lib/demo";
 import { useLang } from "@/hooks/useLang";
 import { useOwnExams } from "@/hooks/useOwnExams";
 import { dayId } from "@/lib/anchors";
@@ -115,6 +116,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5">
         <PageHeader
           title={t("exams.title")}
+          tag={isDemo() ? t("demo.tag") : undefined}
           subtitle={t("exams.term", { year, n: semester, semester: t(`exams.semester.${semester}`, { defaultValue: data.term }) })}
         >
           <DownloadButton {...download} id="download-top" className="hidden md:block" />

@@ -1,5 +1,6 @@
 import { isOwnExam, type OwnExam } from "./own";
 import type { ExamType } from "./types";
+import { isDemo } from "./demo";
 
 export type OwnApiErrorKind = "unauthorized" | "too_many" | "network" | "unknown";
 
@@ -103,13 +104,13 @@ function writeDemo(list: OwnExam[]) {
 }
 
 export async function fetchOwnExams(token: string): Promise<OwnExam[]> {
-  if (import.meta.env.VITE_DEMO) return readDemo();
+  if (isDemo()) return readDemo();
   const body = (await (await call("/api/own", token)).json()) as { exams?: OwnExamJson[] };
   return (body.exams ?? []).map(fromJson).filter(isOwnExam);
 }
 
 export async function saveOwnExam(token: string, exam: OwnExam): Promise<OwnExam> {
-  if (import.meta.env.VITE_DEMO) {
+  if (isDemo()) {
     const list = readDemo();
     const exists = list.some((item) => item.id === exam.id);
     if (!exists && list.length >= MAX_OWN) throw new OwnApiError("too_many");
@@ -121,7 +122,7 @@ export async function saveOwnExam(token: string, exam: OwnExam): Promise<OwnExam
 }
 
 export async function deleteOwnExam(token: string, id: string): Promise<void> {
-  if (import.meta.env.VITE_DEMO) {
+  if (isDemo()) {
     writeDemo(readDemo().filter((item) => item.id !== id));
     return;
   }
@@ -129,7 +130,7 @@ export async function deleteOwnExam(token: string, id: string): Promise<void> {
 }
 
 export async function deleteOwnExamsForTerm(token: string, term: string): Promise<void> {
-  if (import.meta.env.VITE_DEMO) {
+  if (isDemo()) {
     writeDemo(readDemo().filter((item) => item.term !== term));
     return;
   }

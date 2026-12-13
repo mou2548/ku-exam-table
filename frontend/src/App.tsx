@@ -1,10 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
+import { Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BottomNav, type Tab } from "@/components/Nav";
 import { TopBar } from "@/components/TopBar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
 import { clockNow, todayISO } from "@/lib/dates";
+import { DEMO_TODAY, isDemo, isDemoPage, loadSample } from "@/lib/demo";
 import { demoAutoLogin, devTab, devToday } from "@/lib/devFlags";
 import { clearDraft } from "@/lib/ownDraft";
 import { clearEnded, clearSession, hasEnded, loadSession, markEnded, remainingMs, saveSession, type Session } from "@/lib/session";
@@ -23,7 +27,8 @@ function useNow() {
   return now;
 }
 
-function currentMoment() {
+function currentMoment(demoPage: boolean) {
+  if (demoPage) return { day: DEMO_TODAY, time: "10:00" };
   const override = devToday();
   if (override) return { day: override, time: "00:00" };
   const now = new Date();
@@ -32,14 +37,16 @@ function currentMoment() {
 
 export default function App() {
   const { t } = useTranslation();
-  const [stored, setStored] = useState<Session | null>(() => loadSession());
+  const [demoPage] = useState(isDemoPage);
+  const [stored, setStored] = useState<Session | null>(() => (demoPage ? null : loadSession()));
   const [tab, setTab] = useState<Tab>(() => devTab() ?? "exams");
   const [ended, setEnded] = useState(hasEnded);
   const [lastUsername, setLastUsername] = useState("");
   const [homeKey, setHomeKey] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [sampleFailed, setSampleFailed] = useState(false);
   const now = useNow();
-  const moment = currentMoment();
+  const moment = currentMoment(demoPage);
   const lapsed = stored !== null && remainingMs(stored, now) <= 0 && !busy;
   const session = lapsed ? null : stored;
 
@@ -60,6 +67,22 @@ export default function App() {
     }
   }, [lapsed]);
 
+  useEffect(() => {
+    if (!demoPage) return;
+    let active = true;
+    loadSample().then(
+      (data) => {
+        if (active) setStored({ expiresAt: Number.MAX_SAFE_INTEGER, data });
+      },
+      () => {
+        if (active) setSampleFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [demoPage]);
+
   const autoLogin = demoAutoLogin();
   const { mutate } = login;
   useEffect(() => {
@@ -67,6 +90,10 @@ export default function App() {
   }, [autoLogin, mutate]);
 
   function sessionEnded() {
+    if (demoPage) {
+      location.assign("/");
+      return;
+    }
     clearSession();
     markEnded();
     setEnded(true);
@@ -88,6 +115,10 @@ export default function App() {
   }
 
   function logout() {
+    if (demoPage) {
+      location.assign("/");
+      return;
+    }
     if (stored) clearDraft(stored.data.student_code);
     clearSession();
     clearEnded();
@@ -101,8 +132,29 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      {import.meta.env.VITE_DEMO && <p className="bg-surface-2 px-4 py-1 text-center text-[13px] text-muted">{t("demo")}</p>}
-      <TopBar onHome={home} onLogout={session ? logout : undefined} tab={session ? tab : undefined} onTab={changeTab} />
+      {isDemo() && (
+        <p className="flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 border-b border-line bg-surface-2 px-4 text-center text-sm text-ink">
+          <Info className="size-4 shrink-0 text-muted" aria-hidden />
+          <span>{t("demo.banner")}</span>
+          {demoPage && (
+            <>
+              <span aria-hidden className="hidden sm:inline">
+                ·
+              </span>
+              <a href="/" className="-mt-2 inline-flex min-h-11 basis-full items-center justify-center font-semibold text-ink underline underline-offset-2 sm:mt-0 sm:basis-auto">
+                {t("demo.login")}
+              </a>
+            </>
+          )}
+        </p>
+      )}
+      <TopBar
+        onHome={home}
+        onLogout={session && !demoPage ? logout : undefined}
+        loginHref={demoPage ? "/" : undefined}
+        tab={session ? tab : undefined}
+        onTab={changeTab}
+      />
       {session ? (
         <>
           <div key={homeKey} className="contents">
@@ -115,6 +167,18 @@ export default function App() {
           </div>
           <BottomNav tab={tab} onChange={changeTab} />
         </>
+      ) : demoPage ? (
+        <main className="mx-auto flex w-full max-w-[380px] flex-1 flex-col gap-4 px-4 pt-10">
+          {sampleFailed && (
+            <Card role="alert" className="p-6">
+              <h1 className="text-xl font-bold leading-snug">{t("demo.failedTitle")}</h1>
+              <p className="mb-5 mt-1 text-muted">{t("demo.failedBody")}</p>
+              <Button className="w-full" onClick={() => location.reload()}>
+                {t("demo.reload")}
+              </Button>
+            </Card>
+          )}
+        </main>
       ) : (
         <LoginPage
           pending={login.isPending}

@@ -1,4 +1,5 @@
 import type { ExamsResponse } from "./types";
+import { isDemo, loadSample } from "./demo";
 
 export type ApiErrorKind =
   | "invalid_credentials"
@@ -43,10 +44,9 @@ export async function errorFromResponse(response: Response): Promise<ApiError> {
 }
 
 export async function fetchExams(username: string, password: string): Promise<ExamsResponse> {
-  if (import.meta.env.VITE_DEMO) {
-    const { sampleResponse } = await import("@/dev/sample");
+  if (isDemo()) {
     await new Promise((resolve) => setTimeout(resolve, location.search.includes("autologin") ? 0 : 600));
-    return sampleResponse();
+    return loadSample();
   }
   let response: Response;
   try {

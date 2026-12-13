@@ -1,6 +1,12 @@
 export type Theme = "light" | "dark";
 
 const KEY = "theme";
+const BAR_COLOR: Record<Theme, string> = { light: "#ffffff", dark: "#1d1a11" };
+
+function applyTheme(theme: Theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", BAR_COLOR[theme]);
+}
 
 function storedTheme(): Theme | null {
   try {
@@ -13,7 +19,7 @@ function storedTheme(): Theme | null {
 
 export function applyStoredTheme() {
   const theme = storedTheme();
-  if (theme) document.documentElement.setAttribute("data-theme", theme);
+  if (theme) applyTheme(theme);
 }
 
 export function effectiveTheme(): Theme {
@@ -23,7 +29,7 @@ export function effectiveTheme(): Theme {
 }
 
 export function setTheme(theme: Theme) {
-  document.documentElement.setAttribute("data-theme", theme);
+  applyTheme(theme);
   try {
     localStorage.setItem(KEY, theme);
   } catch {

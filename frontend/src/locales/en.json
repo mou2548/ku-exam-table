@@ -5,6 +5,11 @@
     "toLight": "Switch to light mode"
   },
   "logout": "Log out",
+  "hero": {
+    "title": "Your exams, on one page",
+    "lead": "Date, time and room for every course. See which exams overlap and add them all to your calendar. For Kasetsart students at Bangkhen.",
+    "demo": "See a sample"
+  },
   "login": {
     "title": "Log in",
     "lead": "Use your Nontri account.",
@@ -119,7 +124,14 @@
     "made": "Made with love by Patiphat",
     "official": "Official exam timetable"
   },
-  "demo": "Demo mode: sample data, nothing is sent anywhere.",
+  "demo": {
+    "tag": "Sample",
+    "banner": "Sample data, not a real timetable",
+    "login": "Log in to see yours",
+    "failedTitle": "The sample didn't load",
+    "failedBody": "Please reload the page.",
+    "reload": "Reload"
+  },
   "nav": {
     "label": "Main",
     "exams": "Exams",

@@ -2,7 +2,7 @@
 
 Kasetsart University publishes its exam schedule as PDFs with thousands of rows. This site reads them and shows each student only their own exams. Log in with your Nontri account and you get the date, time and room for every course you're enrolled in, a warning if two exams overlap, and a calendar file to import.
 
-Live at **[ku-exam-table.patiphat.dev](https://ku-exam-table.patiphat.dev)**. A student project, not affiliated with Kasetsart University.
+Live at **[ku-exam-table.patiphat.dev](https://ku-exam-table.patiphat.dev)**. No Nontri account? [Try it with sample data](https://ku-exam-table.patiphat.dev/demo). A student project, not affiliated with Kasetsart University.
 
 <p>
   <img src=".github/assets/desktop.png" alt="Final exam schedule on desktop: a calendar of exam weeks with an overlap flagged, and the day list beside it" width="100%">
@@ -12,7 +12,7 @@ Live at **[ku-exam-table.patiphat.dev](https://ku-exam-table.patiphat.dev)**. A 
   <img src=".github/assets/mobile-dark.png" alt="The day list on a phone in dark mode, with two overlapping exams" width="49%">
 </p>
 
-<sub>Screenshots use the built-in demo data.</sub>
+<sub>Screenshots use the sample data from <code>/demo</code>.</sub>
 
 ## Features
 

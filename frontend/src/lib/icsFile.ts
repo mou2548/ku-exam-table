@@ -24,6 +24,7 @@ interface Options {
   type: ExamType;
   lang: Lang;
   t: TFunction;
+  sample?: boolean;
 }
 
 function eventKey(entry: ExamEntry, term: string, seen: Map<string, number>) {
@@ -48,17 +49,18 @@ function describe(entry: ExamEntry, t: TFunction) {
   return lines.join("\n");
 }
 
-export function buildIcsRequest(entries: ExamEntry[], { term, type, lang, t }: Options): IcsRequest {
+export function buildIcsRequest(entries: ExamEntry[], { term, type, lang, t, sample = false }: Options): IcsRequest {
   const seen = new Map<string, number>();
   const typeLabel = t(`exams.${type}`);
+  const prefix = sample ? `[${t("demo.tag")}] ` : "";
   return {
-    name: t("ics.name", { type: typeLabel, term }),
+    name: prefix + t("ics.name", { type: typeLabel, term }),
     events: entries.map((entry) => {
       const title = courseName(entry, lang, entry.code);
       const label = [entry.code, title].filter((part, index, all) => part && all.indexOf(part) === index).join(" ");
       return {
         key: eventKey(entry, term, seen),
-        summary: `${label} (${typeLabel})`,
+        summary: `${prefix}${label} (${typeLabel})`,
         exam_date: entry.date,
         start_time: entry.start,
         end_time: entry.end,

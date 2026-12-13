@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyNote } from "@/components/ui/empty-note";
 import { PageHeader } from "@/components/ui/page-header";
+import { isDemo } from "@/lib/demo";
 import { useLang } from "@/hooks/useLang";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { groupByDay, parseClasses, referenceDay, weekdayIndex } from "@/lib/classes";
@@ -63,6 +64,7 @@ export function ClassesPage({ data, today }: { data: ExamsResponse; today: strin
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5">
         <PageHeader
           title={t("classes.title")}
+          tag={isDemo() ? t("demo.tag") : undefined}
           subtitle={t("classes.sub", { year, n: semester, semester: t(`exams.semester.${semester}`, { defaultValue: data.term }) })}
         />
         {entries.length === 0 && <EmptyNote>{t("classes.empty")}</EmptyNote>}

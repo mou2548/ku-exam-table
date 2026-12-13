@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/hooks/useLang";
 import type { ExamEntry } from "@/lib/exams";
+import { isDemo } from "@/lib/demo";
 import { buildIcsRequest, fetchIcs, saveFile } from "@/lib/icsFile";
 import type { ExamType } from "@/lib/types";
 
@@ -27,7 +28,7 @@ export function DownloadButton({ entries, term, type, id, className }: Props) {
     setBusy(true);
     setFailed(false);
     try {
-      const blob = await fetchIcs(buildIcsRequest(entries, { term, type, lang, t }));
+      const blob = await fetchIcs(buildIcsRequest(entries, { term, type, lang, t, sample: isDemo() }));
       saveFile(blob, `exam-schedule-${type}-${term.replace("/", "-")}.ics`);
     } catch {
       setFailed(true);

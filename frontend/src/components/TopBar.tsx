@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { LogIn, LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Brand } from "@/components/Brand";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 interface Props {
   onHome: () => void;
   onLogout?: () => void;
+  loginHref?: string;
   tab?: Tab;
   onTab?: (tab: Tab) => void;
 }
 
-export function TopBar({ onHome, onLogout, tab, onTab }: Props) {
+export function TopBar({ onHome, onLogout, loginHref, tab, onTab }: Props) {
   const { t } = useTranslation();
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
@@ -23,6 +24,14 @@ export function TopBar({ onHome, onLogout, tab, onTab }: Props) {
         <div className="ml-auto flex flex-wrap items-center gap-1">
           <ThemeToggle />
           <LanguageToggle />
+          {loginHref && (
+            <Button asChild variant="bare" className="md:min-w-36">
+              <a href={loginHref} aria-label={t("login.submit")} className="no-underline">
+                <LogIn className="size-5" aria-hidden />
+                <span className="hidden md:inline">{t("login.submit")}</span>
+              </a>
+            </Button>
+          )}
           {onLogout && (
             <Button variant="bare" className="md:min-w-36" aria-label={t("logout")} onClick={onLogout}>
               <LogOut className="size-5" />
