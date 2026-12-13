@@ -10,6 +10,7 @@ from app.myku.models import MyKUPayloadError
 
 DEFAULT_LOGIN_URL = f"{BASE_URL}/v2/user-login/login"
 REJECTED_STATUSES = (400, 401, 403)
+REJECTED_CODES = ("ldap_error",)
 SAFE_WORD = re.compile(r"[A-Za-z0-9_.-]{1,40}")
 
 
@@ -31,6 +32,14 @@ def encrypt_field(text, public_key_pem):
         ),
     )
     return base64.b64encode(encrypted).decode()
+
+
+def failure_code(response):
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+    return payload.get("code") if isinstance(payload, dict) else None
 
 
 def describe_failure(response):
@@ -86,7 +95,7 @@ async def login(client, username, password, app_key, public_key_pem, login_url=D
         },
         timeout=REQUEST_TIMEOUT_SECONDS,
     )
-    if response.status_code in REJECTED_STATUSES:
+    if response.status_code in REJECTED_STATUSES or failure_code(response) in REJECTED_CODES:
         raise MyKUAuthError("MyKU rejected the login")
     if response.status_code != 200:
         raise MyKUError(f"MyKU returned status {response.status_code} with {describe_failure(response)}")

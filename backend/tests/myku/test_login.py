@@ -106,6 +106,18 @@ def test_server_error_never_contains_the_password():
     assert PASSWORD not in str(caught.value)
 
 
+def test_ldap_error_is_a_wrong_password():
+    body = {"code": "ldap_error", "message": "invalid credentials", "user": None}
+    with pytest.raises(MyKUAuthError):
+        run_login(lambda request: httpx.Response(500, json=body))
+
+
+def test_other_server_errors_stay_unavailable():
+    with pytest.raises(MyKUError) as caught:
+        run_login(lambda request: httpx.Response(500, json={"code": "db_down"}))
+    assert not isinstance(caught.value, MyKUAuthError)
+
+
 def test_server_error_reports_the_body_keys_and_code_but_not_the_values():
     body = {"code": "wrong-password", "message": f"no match for {USERNAME}", "echo": PASSWORD}
     with pytest.raises(MyKUError) as caught:

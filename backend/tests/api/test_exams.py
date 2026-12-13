@@ -361,6 +361,12 @@ def test_myku_down_is_502(api):
     assert post(api(login_response=httpx.Response(500, text="boom"))).status_code == 502
 
 
+def test_myku_ldap_error_is_a_wrong_password(api):
+    response = post(api(login_response=httpx.Response(500, json={"code": "ldap_error", "message": "x", "user": None})))
+    assert response.status_code == 401
+    assert response.json() == {"detail": "invalid_credentials"}
+
+
 def test_kill_switch_is_503(api):
     response = post(api(login_enabled=False))
     assert response.status_code == 503
