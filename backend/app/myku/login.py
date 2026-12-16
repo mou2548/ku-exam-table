@@ -5,7 +5,13 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from pydantic import BaseModel, SecretStr
 
-from app.myku.client import BASE_URL, REQUEST_TIMEOUT_SECONDS, MyKUAuthError, MyKUError
+from app.myku.client import (
+    BASE_URL,
+    REQUEST_TIMEOUT_SECONDS,
+    MyKUAuthError,
+    MyKUError,
+    MyKUServerError,
+)
 from app.myku.models import MyKUPayloadError
 
 DEFAULT_LOGIN_URL = f"{BASE_URL}/v2/user-login/login"
@@ -51,7 +57,9 @@ def describe_failure(response):
         return "a JSON body that is not an object"
     keys = sorted(key for key in payload if isinstance(key, str) and SAFE_WORD.fullmatch(key))[:10]
     code = payload.get("code")
-    shown_code = code if isinstance(code, str | int) and SAFE_WORD.fullmatch(str(code)) else "not shown"
+    shown_code = (
+        code if isinstance(code, str | int) and SAFE_WORD.fullmatch(str(code)) else "not shown"
+    )
     return f"keys {', '.join(keys) or 'none'}, code {shown_code}"
 
 
@@ -98,5 +106,8 @@ async def login(client, username, password, app_key, public_key_pem, login_url=D
     if response.status_code in REJECTED_STATUSES or failure_code(response) in REJECTED_CODES:
         raise MyKUAuthError("MyKU rejected the login")
     if response.status_code != 200:
-        raise MyKUError(f"MyKU returned status {response.status_code} with {describe_failure(response)}")
+        error_type = MyKUServerError if response.status_code >= 500 else MyKUError
+        raise error_type(
+            f"MyKU returned status {response.status_code} with {describe_failure(response)}"
+        )
     return parse_login_response(response.json())

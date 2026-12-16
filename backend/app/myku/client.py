@@ -12,6 +12,10 @@ class MyKUAuthError(MyKUError):
     pass
 
 
+class MyKUServerError(MyKUError):
+    pass
+
+
 async def fetch_class_schedule(
     client, access_token, app_key, internal_student_id, academic_year, semester
 ):
@@ -31,6 +35,8 @@ async def fetch_class_schedule(
     )
     if response.status_code in (401, 403):
         raise MyKUAuthError("MyKU rejected the token")
+    if response.status_code >= 500:
+        raise MyKUServerError(f"MyKU returned status {response.status_code}")
     if response.status_code != 200:
         raise MyKUError(f"MyKU returned status {response.status_code}")
     return parse_class_entries(response.json())
