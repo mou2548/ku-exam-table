@@ -142,6 +142,15 @@ describe("ExamsPage", () => {
     expect(document.getElementById("day-2027-03-17")).not.toBeNull();
   });
 
+  it("explains only the calendar marks that appear on it", async () => {
+    await show();
+    const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
+    expect(within(group).getByText("Key:")).toBeInTheDocument();
+    expect(within(group).getByText("Today")).toBeInTheDocument();
+    expect(within(group).queryByText("Overlap")).not.toBeInTheDocument();
+    expect(within(group).queryByText("Check")).not.toBeInTheDocument();
+  });
+
   it("shows no session countdown or warning, even in the last minutes", async () => {
     await show();
     expect(screen.queryByText(/Signed in until/)).not.toBeInTheDocument();
