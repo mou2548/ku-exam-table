@@ -330,9 +330,53 @@ class TestLectureAndLab:
         result = match_exams(classes, STUDENT, rows)
         assert rooms(result) == ["LH 1 - 331", "SC 45 - 301"]
 
-    def test_lab_section_does_not_count_as_a_lecture_section(self):
-        rows = [make_row(part="lect", sections=[11])]
-        assert match_exams([make_class(section="11", kind="Laboratory")], STUDENT, rows).found == []
+    def test_lab_section_is_not_used_when_the_lecture_section_fits_a_lecture_row(self):
+        rows = [
+            make_row(part="lect", sections=[1], room="LH 1 - 331"),
+            make_row(part="lect", sections=[11], room="LH 3 - 401"),
+        ]
+        classes = [
+            make_class(section="1", kind="Lecture"),
+            make_class(section="11", kind="Laboratory"),
+        ]
+        result = match_exams(classes, STUDENT, rows)
+        assert rooms(result) == ["LH 1 - 331"]
+        assert not result.found[0].check_again
+
+    def test_lecture_rooms_split_by_lab_section_use_the_lab_section_and_ask_to_check(self):
+        rows = [
+            make_row(part="lect", sections=[11, 14], room="LH 3 - 401"),
+            make_row(part="lect", sections=[12, 13], room="LH 3 - 301"),
+            make_row(part="lab", sections=[11], exam_date=date(2026, 10, 7), room="SC 45 - 301"),
+        ]
+        classes = [
+            make_class(section="1", kind="Lecture"),
+            make_class(section="11", kind="Laboratory"),
+        ]
+        result = match_exams(classes, STUDENT, rows)
+        assert rooms(result) == ["LH 3 - 401", "SC 45 - 301"]
+        lecture, lab = result.found
+        assert lecture.check_again
+        assert not lab.check_again
+        assert result.missing == []
+
+    def test_a_lab_section_in_no_lecture_row_borrows_nothing(self):
+        rows = [make_row(part="lect", sections=[12, 13])]
+        classes = [
+            make_class(section="1", kind="Lecture"),
+            make_class(section="11", kind="Laboratory"),
+        ]
+        result = match_exams(classes, STUDENT, rows)
+        assert result.found == []
+        assert len(result.missing) == 1
+
+    def test_borrowing_a_lab_section_still_needs_the_student_id_to_fit(self):
+        rows = [make_row(part="lect", sections=[11], id_years=[65])]
+        classes = [
+            make_class(section="1", kind="Lecture"),
+            make_class(section="11", kind="Laboratory"),
+        ]
+        assert match_exams(classes, STUDENT, rows).found == []
 
     def test_lab_row_without_sections_applies_to_every_lab_section(self):
         row = make_row(part="lab", sections=[])

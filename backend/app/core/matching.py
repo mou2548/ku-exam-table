@@ -113,6 +113,24 @@ def unique_classes(classes):
             yield entry
 
 
+def lecture_rows_by_lab_section(entries, rows, student_code):
+    lectures = [entry for entry in entries if read_part(entry.section_type_en) == "lect"]
+    labs = [entry for entry in entries if read_part(entry.section_type_en) == "lab"]
+    lecture_rows = [
+        row for row in rows if row.part == "lect" and row.sections and row.problem is None
+    ]
+    if not labs or not lecture_rows:
+        return []
+    if any(row_applies(row, entry, student_code) for row in lecture_rows for entry in lectures):
+        return []
+    return [
+        (entry, row)
+        for entry in labs
+        for row in lecture_rows
+        if suffix_fits(row, entry) and section_fits(row, entry) and id_fits(row, student_code)
+    ]
+
+
 def match_exams(classes, student_code, rows):
     student_code = read_student_code(student_code)
     rows_by_course = {}
@@ -122,11 +140,13 @@ def match_exams(classes, student_code, rows):
     found = []
     seen = set()
     first_entry = {}
+    entries_by_course = {}
     matched_courses = set()
     unsure = set()
     for entry in unique_classes(classes):
         course = course_key(entry)
         first_entry.setdefault(course, entry)
+        entries_by_course.setdefault(course, []).append(entry)
         for row in rows_by_course.get(entry.course_id, []):
             if row.problem is not None:
                 if suffix_fits(row, entry):
@@ -139,7 +159,19 @@ def match_exams(classes, student_code, rows):
                 seen.add(exam_key(row))
                 found.append(ExamMatch(entry, row))
 
+    borrowed = []
+    for course, entries in entries_by_course.items():
+        rows_of_course = rows_by_course.get(course[0], [])
+        for entry, row in lecture_rows_by_lab_section(entries, rows_of_course, student_code):
+            matched_courses.add(course)
+            if exam_key(row) not in seen:
+                seen.add(exam_key(row))
+                borrowed.append(ExamMatch(entry, row))
+    found += borrowed
+
     found.sort(key=lambda match: (match.row.exam_date, match.row.start_time, match.row.course_id))
     flag_uncertain(found, unsure)
+    for match in borrowed:
+        match.check_again = True
     missing = [entry for course, entry in first_entry.items() if course not in matched_courses]
     return ExamMatches(found, missing, unsure)
