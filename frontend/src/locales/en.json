@@ -213,6 +213,10 @@
       "label": "This exam is the",
       "cancel": "Not separate"
     },
+    "partExam": {
+      "lect": "Lecture exam",
+      "lab": "Lab exam"
+    },
     "alsoOn": "Already on {{date}}: {{list}}.",
     "andMore": "and {{count}} more",
     "clash": "This overlaps {{list}}.",

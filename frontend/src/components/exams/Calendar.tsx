@@ -60,7 +60,9 @@ export function Calendar({ weeks, overlapKeys, today, onDay, onAdd }: Props) {
     overlap: entries.some((entry) => overlapKeys.has(entry.key)),
     check: entries.some(needsCheck),
     today: days.some((day) => day.iso === today),
+    add: onAdd !== undefined && days.some((day) => day.entries.length === 0 && day.iso >= today),
   };
+  const hasMarks = shown.overlap || shown.check || shown.today;
   return (
     <Card role="group" aria-label={t("calendar.label")} className="mb-3.5 overflow-clip">
       <div className="grid grid-cols-7 border-b border-line bg-surface-2">
@@ -103,7 +105,7 @@ export function Calendar({ weeks, overlapKeys, today, onDay, onAdd }: Props) {
                     type="button"
                     onClick={() => onAdd(day.iso)}
                     aria-label={t("calendar.addOn", { date: longDate(day.iso, lang) })}
-                    className="group absolute inset-0 flex items-end justify-end p-1.5 hover:bg-surface-2 focus-visible:bg-surface-2"
+                    className="group absolute inset-0 flex items-end justify-end p-1.5 hover:bg-accent-tint focus-visible:bg-accent-tint"
                   >
                     <Plus className="size-4 text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
                   </button>
@@ -142,33 +144,35 @@ export function Calendar({ weeks, overlapKeys, today, onDay, onAdd }: Props) {
           })}
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-line px-3.5 py-2 text-xs text-muted">
-        <span>{t("calendar.key")}</span>
-        {shown.overlap && (
-          <span className="inline-flex items-center gap-1">
-            <CircleAlert className="size-3 text-clash-ink" aria-hidden />
-            {t("calendar.overlap")}
-          </span>
-        )}
-        {shown.check && (
-          <span className="inline-flex items-center gap-1">
-            <TriangleAlert className="size-3 text-warn-ink" aria-hidden />
-            {t("calendar.check")}
-          </span>
-        )}
-        {shown.today && (
-          <span className="inline-flex items-center gap-1">
-            <i aria-hidden className="inline-block size-3 rounded-full bg-accent" />
-            {t("calendar.today")}
-          </span>
-        )}
-        {onAdd && (
-          <span className="inline-flex items-center gap-1">
-            <Plus className="size-3" aria-hidden />
-            {t("calendar.addHint")}
-          </span>
-        )}
-      </div>
+      {(hasMarks || shown.add) && (
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-line px-3.5 py-2 text-xs text-muted">
+          {hasMarks && <span>{t("calendar.key")}</span>}
+          {shown.overlap && (
+            <span className="inline-flex items-center gap-1">
+              <CircleAlert className="size-3 text-clash-ink" aria-hidden />
+              {t("calendar.overlap")}
+            </span>
+          )}
+          {shown.check && (
+            <span className="inline-flex items-center gap-1">
+              <TriangleAlert className="size-3 text-warn-ink" aria-hidden />
+              {t("calendar.check")}
+            </span>
+          )}
+          {shown.today && (
+            <span className="inline-flex items-center gap-1">
+              <i aria-hidden className="inline-block size-3 rounded-full bg-accent" />
+              {t("calendar.today")}
+            </span>
+          )}
+          {shown.add && (
+            <span className="ml-auto inline-flex items-center gap-1">
+              <Plus className="size-3" aria-hidden />
+              {t("calendar.addHint")}
+            </span>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

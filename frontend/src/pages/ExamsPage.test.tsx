@@ -255,6 +255,7 @@ describe("ExamsPage", () => {
       expect(server.raw()[0]).toMatchObject({ course_id: "01401114", part: "lect", sections: ["1", "11"] });
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       expect(screen.getByText("No lab exam date yet")).toBeInTheDocument();
+      expect(within(document.getElementById("day-2027-03-20")!).getByText("Lecture exam")).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: /Add date and time: 01401114/ }));
       expect(screen.getByRole("button", { name: "Laboratory" })).toHaveAttribute("aria-pressed", "true");
@@ -637,6 +638,20 @@ describe("ExamsPage list", () => {
     await show(spread(), "2027-04-01");
     expect(document.getElementById("day-2027-03-15")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /past day/ })).not.toBeInTheDocument();
+  });
+
+  it("leaves out the key and the add hint when the calendar has nothing to explain and no day left to add to", async () => {
+    await show(spread(), "2027-04-01");
+    const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
+    expect(within(group).queryByText("Key:")).not.toBeInTheDocument();
+    expect(within(group).queryByText("Tap an empty day to add an exam")).not.toBeInTheDocument();
+  });
+
+  it("shows the add hint without a key when only the hint applies", async () => {
+    await show(spread(), "2027-03-10");
+    const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
+    expect(within(group).queryByText("Key:")).not.toBeInTheDocument();
+    expect(within(group).getByText("Tap an empty day to add an exam")).toBeInTheDocument();
   });
 
   it("opens an earlier day when it is picked on the calendar", async () => {
