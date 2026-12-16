@@ -38,6 +38,7 @@ interface FormTarget {
   exam?: OwnExam;
   original?: OfficialEntry;
   preselectCode?: string;
+  presetDate?: string;
 }
 
 export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Props) {
@@ -149,7 +150,13 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
             )}
           </div>
           <div className="lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:col-start-1 lg:row-start-2 lg:self-start">
-            <Calendar weeks={weeks} overlapKeys={overlaps.keys} today={today} onDay={(iso) => iso < today && setEarlierFor(type)} />
+            <Calendar
+              weeks={weeks}
+              overlapKeys={overlaps.keys}
+              today={today}
+              onDay={(iso) => iso < today && setEarlierFor(type)}
+              onAdd={(iso) => openForm({ presetDate: iso })}
+            />
             {current.length > 0 && <DownloadButton {...download} id="download-list" className="mb-3.5 md:hidden" />}
           </div>
           <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -179,6 +186,7 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
           onDelete={removable && !form.original ? removeEditing : undefined}
           onRevert={removable && form.original ? removeEditing : undefined}
           preselectCode={form.preselectCode}
+          presetDate={form.presetDate}
           choices={view.choices}
           defaultType={type}
           today={today}

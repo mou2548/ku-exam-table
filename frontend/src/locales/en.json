@@ -113,7 +113,9 @@
     "overlap": "Overlap",
     "check": "Check",
     "today": "Today",
-    "showExam": "Show {{name}}, {{start}} to {{end}}, in the list"
+    "showExam": "Show {{name}}, {{start}} to {{end}}, in the list",
+    "addOn": "Add an exam on {{date}}",
+    "addHint": "Tap an empty day to add an exam"
   },
   "missing": {
     "title": "No exam date yet",

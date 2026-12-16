@@ -16,6 +16,7 @@ interface Props {
   onRevert?: () => void;
   onDelete?: () => void;
   preselectCode?: string;
+  presetDate?: string;
   choices: CourseChoice[];
   defaultType: ExamType;
   today: string;
@@ -26,7 +27,7 @@ interface Props {
   onSaved: (exam: OwnExam) => void;
 }
 
-export function OwnExamSheet({ open, onOpenChange, owner, term, editing, original, onRevert, onDelete, preselectCode, choices, defaultType, today, monthHint, scheduled, onDirty, onSave, onSaved }: Props) {
+export function OwnExamSheet({ open, onOpenChange, owner, term, editing, original, onRevert, onDelete, preselectCode, presetDate, choices, defaultType, today, monthHint, scheduled, onDirty, onSave, onSaved }: Props) {
   const { t } = useTranslation();
   const [formKey, setFormKey] = useState(0);
   const attemptId = useRef<string | null>(null);
@@ -55,6 +56,7 @@ export function OwnExamSheet({ open, onOpenChange, owner, term, editing, origina
         onDelete={onDelete}
         choices={choices}
         preselectCode={preselectCode}
+        presetDate={presetDate}
         today={today}
         monthHint={monthHint}
         scheduled={scheduled}

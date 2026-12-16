@@ -26,6 +26,7 @@ interface Props {
   onDelete?: () => void;
   choices: CourseChoice[];
   preselectCode?: string;
+  presetDate?: string;
   defaultType: ExamType;
   today: string;
   monthHint: string;
@@ -41,10 +42,10 @@ type Picker = "date" | "start" | "end";
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
 const NONE: Record<ExamType, ExamEntry[]> = { midterm: [], final: [] };
 
-export function OwnExamForm({ owner, initial, original, onRevert, onDelete, choices, preselectCode, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, original, onRevert, onDelete, choices, preselectCode, presetDate, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
-  const own = useOwnExamDraft({ owner, initial, choices, preselectCode, defaultType, onDirty });
+  const own = useOwnExamDraft({ owner, initial, choices, preselectCode, presetDate, defaultType, onDirty });
   const { draft, errors, linked, matched, set } = own;
   const [picker, setPicker] = useState<Picker | null>(null);
   const [saving, setSaving] = useState(false);

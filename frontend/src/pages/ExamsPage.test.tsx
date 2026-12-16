@@ -211,6 +211,28 @@ describe("ExamsPage", () => {
       expect(server.raw()[0]).toMatchObject({ course_id: "01005101", course_suffix: "67" });
     });
 
+    it("opens the form with the date filled in when an empty upcoming day is picked on the calendar", async () => {
+      const user = userEvent.setup();
+      await show();
+      const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
+      await user.click(within(group).getByRole("button", { name: "Add an exam on Thursday, 18 March 2027" }));
+      expect(screen.getByRole("dialog", { name: "Add an exam" })).toBeInTheDocument();
+      await user.type(screen.getByLabelText(/Course or exam name/), "Make-up quiz");
+      await pickTime(user, "Starts", "09:00");
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(server.list()).toHaveLength(1));
+      expect(server.list()[0]).toMatchObject({ date: "2027-03-18", start: "09:00", end: "11:00" });
+    });
+
+    it("only offers to add on empty days from today on", async () => {
+      await show();
+      const group = screen.getByRole("group", { name: "Calendar of your exam weeks" });
+      expect(within(group).getByRole("button", { name: /^Add an exam on Tuesday, 16 March 2027/ })).toBeInTheDocument();
+      expect(within(group).queryByRole("button", { name: /Wednesday, 17 March 2027/ })).not.toBeInTheDocument();
+      expect(within(group).queryByRole("button", { name: /Monday, 15 March 2027/ })).not.toBeInTheDocument();
+      expect(within(group).getByRole("link", { name: /^Wednesday, 17 March 2027/ })).toBeInTheDocument();
+    });
+
     it("starts on the first course without a date when adding from the top button", async () => {
       const user = userEvent.setup();
       await show(thaiMissing());

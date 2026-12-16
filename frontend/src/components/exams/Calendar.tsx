@@ -1,4 +1,4 @@
-import { CircleAlert, MapPin, TriangleAlert } from "lucide-react";
+import { CircleAlert, MapPin, Plus, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
 import { useLang } from "@/hooks/useLang";
@@ -14,6 +14,7 @@ interface Props {
   overlapKeys: Set<string>;
   today: string;
   onDay?: (iso: string) => void;
+  onAdd?: (iso: string) => void;
 }
 
 const MARK = "size-[13px]";
@@ -48,7 +49,7 @@ function Chip({ entry, overlapping, onJump }: { entry: ExamEntry; overlapping: b
   );
 }
 
-export function Calendar({ weeks, overlapKeys, today, onDay }: Props) {
+export function Calendar({ weeks, overlapKeys, today, onDay, onAdd }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   if (!weeks.length) return null;
@@ -69,6 +70,7 @@ export function Calendar({ weeks, overlapKeys, today, onDay }: Props) {
             const hasOverlap = day.entries.some((entry) => overlapKeys.has(entry.key));
             const hasCheck = day.entries.some(needsCheck);
             const isToday = day.iso === today;
+            const addable = !has && day.iso >= today && onAdd !== undefined;
             const dayNumber = Number(day.iso.slice(8));
             const label = dayNumber === 1 || day.iso === firstIso ? dayMonth(day.iso, lang) : dayNumber;
             return (
@@ -88,6 +90,16 @@ export function Calendar({ weeks, overlapKeys, today, onDay }: Props) {
                     aria-label={`${longDate(day.iso, lang)}, ${t("exams.exam", { count: day.entries.length })}${hasOverlap ? `, ${t("calendar.overlap")}` : ""}${hasCheck ? `, ${t("calendar.check")}` : ""}`}
                     className="absolute inset-0"
                   />
+                )}
+                {addable && (
+                  <button
+                    type="button"
+                    onClick={() => onAdd(day.iso)}
+                    aria-label={t("calendar.addOn", { date: longDate(day.iso, lang) })}
+                    className="group absolute inset-0 flex items-end justify-end p-1.5 hover:bg-surface-2 focus-visible:bg-surface-2"
+                  >
+                    <Plus className="size-4 text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
+                  </button>
                 )}
                 <span
                   className={cn(
@@ -136,6 +148,12 @@ export function Calendar({ weeks, overlapKeys, today, onDay }: Props) {
           <i aria-hidden className="inline-block size-4 rounded-full bg-accent" />
           {t("calendar.today")}
         </span>
+        {onAdd && (
+          <span className="inline-flex items-center gap-1.5">
+            <Plus className="size-[15px]" aria-hidden />
+            {t("calendar.addHint")}
+          </span>
+        )}
       </div>
     </Card>
   );

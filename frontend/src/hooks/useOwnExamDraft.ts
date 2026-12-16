@@ -19,15 +19,16 @@ interface Options {
   initial?: OwnExam;
   choices: CourseChoice[];
   preselectCode?: string;
+  presetDate?: string;
   defaultType: ExamType;
   onDirty?: (dirty: boolean) => void;
 }
 
 const FIELD_ORDER: OwnField[] = ["title", "date", "start", "end"];
 
-export function useOwnExamDraft({ owner, initial, choices, preselectCode, defaultType, onDirty }: Options) {
+export function useOwnExamDraft({ owner, initial, choices, preselectCode, presetDate, defaultType, onDirty }: Options) {
   const [options] = useState(choices);
-  const [restored] = useState(() => (initial || preselectCode ? null : loadDraft(owner)));
+  const [restored] = useState(() => (initial || preselectCode || presetDate ? null : loadDraft(owner)));
   const first = initial
     ? undefined
     : (options.find((choice) => choice.code === preselectCode && choice.examType === defaultType) ?? options.find((choice) => choice.examType === defaultType));
@@ -40,7 +41,7 @@ export function useOwnExamDraft({ owner, initial, choices, preselectCode, defaul
     examType: initial?.examType ?? defaultType,
     title: initial?.title ?? first?.title ?? "",
     code: initial?.code ?? first?.code ?? "",
-    date: initial?.date ?? "",
+    date: initial?.date ?? presetDate ?? "",
     start: initial?.start ?? "",
     end: initial?.end ?? "",
     room: initial?.room ?? "",
