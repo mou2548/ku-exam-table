@@ -1,4 +1,4 @@
-import { isOwnExam, type OwnExam } from "./own";
+import { isOwnExam, type ExamPart, type OwnExam } from "./own";
 import type { ExamType } from "./types";
 import { isDemo } from "./demo";
 
@@ -29,6 +29,8 @@ interface OwnExamJson {
   note: string;
   course_id: string | null;
   course_suffix: string | null;
+  sections?: string[];
+  part?: ExamPart | null;
 }
 
 type OwnBody = Omit<OwnExamJson, "id">;
@@ -46,6 +48,8 @@ function toBody(exam: OwnExam): OwnBody {
     note: exam.note,
     course_id: exam.courseId ?? null,
     course_suffix: exam.courseId ? (exam.suffix ?? null) : null,
+    sections: exam.courseId ? (exam.sections ?? []) : [],
+    part: exam.courseId ? (exam.part ?? null) : null,
   };
 }
 
@@ -62,6 +66,8 @@ function fromJson(json: OwnExamJson): OwnExam {
     room: json.room,
     note: json.note,
     ...(json.course_id ? { courseId: json.course_id, suffix: json.course_suffix } : {}),
+    ...(json.course_id && json.sections?.length ? { sections: json.sections } : {}),
+    ...(json.course_id && json.part ? { part: json.part } : {}),
   };
 }
 

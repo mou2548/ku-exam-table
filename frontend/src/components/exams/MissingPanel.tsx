@@ -6,11 +6,11 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { useLang } from "@/hooks/useLang";
 import { MISSING_ID } from "@/lib/anchors";
 import { courseCode, courseName, tintFor } from "@/lib/course";
-import type { MissingItem } from "@/lib/types";
+import type { MissingView } from "@/lib/own";
 
 interface Props {
-  items: MissingItem[];
-  onAdd?: (item: MissingItem) => void;
+  items: MissingView[];
+  onAdd?: (item: MissingView) => void;
 }
 
 export function MissingPanel({ items, onAdd }: Props) {
@@ -43,7 +43,7 @@ export function MissingPanel({ items, onAdd }: Props) {
                 ) : (
                   <span className="inline-flex items-center gap-2 text-sm text-muted">
                     <Info className="size-4 shrink-0" aria-hidden />
-                    {t("missing.notFound")}
+                    {item.part ? t(`missing.partLeft.${item.part}`) : t("missing.notFound")}
                   </span>
                 )}
               </div>

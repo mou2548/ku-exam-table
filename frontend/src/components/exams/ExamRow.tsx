@@ -81,6 +81,9 @@ export function ExamRow({ entry, overlapping, overlapNames, next, past, onEdit }
             {t("exams.section", { section: source.sectionCode })} · {sectionLabel(source.sectionType, t)}
           </div>
         )}
+        {entry.kind === "own" && entry.part && !source && (
+          <div className="text-sm text-muted">{t(entry.part === "lab" ? "exams.laboratory" : "exams.lecture")}</div>
+        )}
         {!official && entry.note && <div className="text-sm text-muted">{entry.note}</div>}
         {original && (
           <div className="text-sm text-muted">

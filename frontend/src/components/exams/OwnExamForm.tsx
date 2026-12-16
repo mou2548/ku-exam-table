@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CourseChip } from "@/components/CourseChip";
 import { CoursePicker } from "@/components/exams/CoursePicker";
 import { DateSection } from "@/components/exams/DateSection";
+import { PartChoice } from "@/components/exams/PartChoice";
 import { TimeRangeSection } from "@/components/exams/TimeRangeSection";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { TextField } from "@/components/ui/text-field";
 import { useLang } from "@/hooks/useLang";
 import { useOwnExamDraft } from "@/hooks/useOwnExamDraft";
 import { dayMonth } from "@/lib/dates";
-import { tintFor } from "@/lib/course";
+import { courseCode, tintFor } from "@/lib/course";
 import { LIMITS, type CourseChoice, type OwnExam, type OwnExamDraft, type OwnField } from "@/lib/own";
 import { clashesWith, type ExamEntry, type OfficialEntry } from "@/lib/exams";
 import { OwnApiError } from "@/lib/ownApi";
@@ -27,6 +28,7 @@ interface Props {
   choices: CourseChoice[];
   preselectCode?: string;
   presetDate?: string;
+  splitCodes?: Set<string>;
   defaultType: ExamType;
   today: string;
   monthHint: string;
@@ -41,8 +43,9 @@ type Picker = "date" | "start" | "end";
 
 const EXAM_TYPES: ExamType[] = ["midterm", "final"];
 const NONE: Record<ExamType, ExamEntry[]> = { midterm: [], final: [] };
+const NO_SPLITS = new Set<string>();
 
-export function OwnExamForm({ owner, initial, original, onRevert, onDelete, choices, preselectCode, presetDate, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
+export function OwnExamForm({ owner, initial, original, onRevert, onDelete, choices, preselectCode, presetDate, splitCodes = NO_SPLITS, defaultType, today, monthHint, scheduled = NONE, onDirty, onStartOver, onSave, onCancel }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   const own = useOwnExamDraft({ owner, initial, choices, preselectCode, presetDate, defaultType, onDirty });
@@ -145,6 +148,9 @@ export function OwnExamForm({ owner, initial, original, onRevert, onDelete, choi
             </fieldset>
           )}
           {choosing && <CoursePicker options={own.typeOptions} value={own.courseKey} onChange={own.pickCourse} />}
+          {linked && splitCodes.has(courseCode(linked.courseId, linked.suffix)) && (
+            <PartChoice key={linked.code} value={draft.part} onChange={own.setPart} />
+          )}
           {!linked && (
             <>
               <TextField

@@ -1,7 +1,7 @@
 import { clockTime, minutes } from "./dates";
-import { tintFor } from "./course";
+import { courseCode, tintFor } from "./course";
 import type { OfficialEntry, OwnEntry } from "./exams";
-import type { ExamType, MissingItem } from "./types";
+import type { ClassItem, ExamType, MissingItem } from "./types";
 
 export interface OwnExam {
   id: string;
@@ -16,7 +16,11 @@ export interface OwnExam {
   note: string;
   courseId?: string;
   suffix?: string | null;
+  sections?: string[];
+  part?: ExamPart;
 }
+
+export type ExamPart = "lect" | "lab";
 
 export interface CourseChoice {
   courseId: string;
@@ -24,6 +28,29 @@ export interface CourseChoice {
   code: string;
   title: string;
   examType: ExamType;
+  part?: ExamPart;
+}
+
+export type MissingView = MissingItem & { part?: ExamPart };
+
+export function isExamPart(value: unknown): value is ExamPart {
+  return value === "lect" || value === "lab";
+}
+
+export function readPart(sectionType: string): ExamPart | undefined {
+  const kind = sectionType.trim().toLowerCase();
+  if (kind.startsWith("lect")) return "lect";
+  if (kind.startsWith("lab")) return "lab";
+  return undefined;
+}
+
+export function splitCourses(classes: ClassItem[]) {
+  const parts = new Map<string, Set<ExamPart | undefined>>();
+  for (const item of classes) {
+    const code = courseCode(item.course_id, item.course_suffix);
+    parts.set(code, (parts.get(code) ?? new Set()).add(readPart(item.section_type)));
+  }
+  return new Set([...parts].filter(([, found]) => found.has("lect") && found.has("lab")).map(([code]) => code));
 }
 
 export type OwnExamDraft = Omit<OwnExam, "id" | "term">;
@@ -96,6 +123,8 @@ export function isOwnExam(value: unknown): value is OwnExam {
   if (item.examType !== "midterm" && item.examType !== "final") return false;
   if (item.courseId !== undefined && typeof item.courseId !== "string") return false;
   if (item.suffix !== undefined && item.suffix !== null && typeof item.suffix !== "string") return false;
+  if (item.sections !== undefined && !(Array.isArray(item.sections) && item.sections.every((section) => typeof section === "string"))) return false;
+  if (item.part !== undefined && !isExamPart(item.part)) return false;
   const draft = item as unknown as OwnExam;
   return Object.keys(validateDraft(draft)).length === 0;
 }
@@ -131,6 +160,7 @@ export function ownToEntry(exam: OwnExam, original?: OfficialEntry): OwnEntry {
     tint: exam.courseId ? tintFor(exam.courseId) : "slate",
     note: exam.note.trim(),
     ownId: exam.id,
+    ...(exam.courseId && exam.part ? { part: exam.part } : {}),
     ...(original ? { original } : {}),
   };
 }
@@ -152,12 +182,29 @@ export function overrideFrom(entry: OfficialEntry, term: string, title: string):
   };
 }
 
-export function coversMissing(own: OwnExam[], item: MissingItem, term: string) {
-  return own.some(
+const SECTION = /^\d{1,4}$/;
+const MAX_SECTIONS = 4;
+
+export function withSections(exam: OwnExam, classes: ClassItem[]): OwnExam {
+  if (!exam.courseId) return exam;
+  const codes = classes
+    .filter((item) => item.course_id === exam.courseId && (item.course_suffix ?? null) === (exam.suffix ?? null))
+    .map((item) => item.section_code.trim())
+    .filter((code) => SECTION.test(code));
+  const sections = [...new Set(codes)].sort((a, b) => Number(a) - Number(b)).slice(0, MAX_SECTIONS);
+  return { ...exam, sections };
+}
+
+export function stillMissing(own: OwnExam[], item: MissingItem, term: string): MissingView | null {
+  const added = own.filter(
     (exam) =>
       exam.term === term &&
       exam.examType === item.exam_type &&
       exam.courseId === item.course_id &&
       (exam.suffix ?? null) === item.course_suffix,
   );
+  if (!added.length) return item;
+  const parts = new Set(added.map((exam) => exam.part));
+  if (parts.has(undefined) || (parts.has("lect") && parts.has("lab"))) return null;
+  return { ...item, part: parts.has("lect") ? "lab" : "lect" };
 }

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { findOverlaps, groupExams } from "./exams";
-import { exam } from "@/test/factories";
+import { classItem, exam, missing } from "@/test/factories";
 import {
   matchChoice,
   newId,
   ownToEntry,
   switchExamType,
+  splitCourses,
+  stillMissing,
   validateDraft,
+  withSections,
   type CourseChoice,
   type OwnExam,
   type OwnExamDraft,
@@ -142,5 +145,70 @@ describe("switchExamType", () => {
 
   it("offers the first choice when nothing was typed or picked", () => {
     expect(switchExamType([thaiFinal], blank, undefined, "final").courseKey).toBe("01005101-67");
+  });
+});
+
+describe("withSections", () => {
+  const calculus = own({ courseId: "01419211", suffix: "67" });
+
+  it("takes every section of the linked course once, in number order", () => {
+    const classes = [
+      classItem({ section_code: "11", section_type: "Laboratory" }),
+      classItem({ section_code: "1", day: "MON" }),
+      classItem({ section_code: "1", day: "WED" }),
+    ];
+    expect(withSections(calculus, classes).sections).toEqual(["1", "11"]);
+  });
+
+  it("ignores the same course under another curriculum suffix and other courses", () => {
+    const classes = [classItem({ course_suffix: "60", section_code: "2" }), classItem({ course_id: "01999111", section_code: "3" }), classItem({ section_code: "5" })];
+    expect(withSections(calculus, classes).sections).toEqual(["5"]);
+  });
+
+  it("skips section codes that are not plain numbers", () => {
+    expect(withSections(calculus, [classItem({ section_code: "A1" }), classItem({ section_code: " 7 " })]).sections).toEqual(["7"]);
+  });
+
+  it("leaves an exam typed by hand as it is", () => {
+    expect(withSections(own(), [classItem()])).toEqual(own());
+  });
+});
+
+describe("stillMissing", () => {
+  const item = missing({ course_id: "01401114", course_suffix: null });
+  const added = (part?: "lect" | "lab") => own({ id: `x-${part ?? "one"}`, courseId: "01401114", suffix: null, ...(part ? { part } : {}) });
+
+  it("keeps a course with nothing added", () => {
+    expect(stillMissing([], item, "2569/2")).toEqual(item);
+  });
+
+  it("drops a course once its one exam is added", () => {
+    expect(stillMissing([added()], item, "2569/2")).toBeNull();
+  });
+
+  it("keeps a course whose lecture exam is added and says the lab exam is still missing", () => {
+    expect(stillMissing([added("lect")], item, "2569/2")).toEqual({ ...item, part: "lab" });
+    expect(stillMissing([added("lab")], item, "2569/2")).toEqual({ ...item, part: "lect" });
+  });
+
+  it("drops a course once both its lecture and lab exams are added", () => {
+    expect(stillMissing([added("lect"), added("lab")], item, "2569/2")).toBeNull();
+  });
+
+  it("ignores exams of another term or type", () => {
+    expect(stillMissing([added()], item, "2569/1")).toEqual(item);
+    expect(stillMissing([{ ...added(), examType: "midterm" }], item, "2569/2")).toEqual(item);
+  });
+});
+
+describe("splitCourses", () => {
+  it("lists only courses where the student has both a lecture and a lab section", () => {
+    const classes = [
+      classItem({ course_id: "01401114", course_suffix: null, section_code: "1", section_type: "Lecture" }),
+      classItem({ course_id: "01401114", course_suffix: null, section_code: "11", section_type: "Laboratory" }),
+      classItem({ course_id: "01419211", course_suffix: "67", section_code: "1", section_type: "Lecture" }),
+      classItem({ course_id: "01204111", course_suffix: "65", section_code: "21", section_type: "Laboratory" }),
+    ];
+    expect([...splitCourses(classes)]).toEqual(["01401114"]);
   });
 });

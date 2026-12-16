@@ -22,7 +22,7 @@ import { courseCode, courseName } from "@/lib/course";
 import { devForm } from "@/lib/devFlags";
 import { buildExamView, initialExamType } from "@/lib/examView";
 import { versionKey, type ExamEntry, type OfficialEntry } from "@/lib/exams";
-import { overrideFrom, type OwnExam } from "@/lib/own";
+import { overrideFrom, withSections, type OwnExam } from "@/lib/own";
 import type { Session } from "@/lib/session";
 import type { ExamType } from "@/lib/types";
 
@@ -187,13 +187,14 @@ export function ExamsPage({ session, today, time, onBusy, onSessionEnded }: Prop
           onRevert={removable && form.original ? removeEditing : undefined}
           preselectCode={form.preselectCode}
           presetDate={form.presetDate}
+          splitCodes={view.splitCodes}
           choices={view.choices}
           defaultType={type}
           today={today}
           monthHint={current[0]?.date ?? today}
           scheduled={view.scheduled}
           onDirty={onBusy}
-          onSave={ownExams.save}
+          onSave={(exam) => ownExams.save(withSections(exam, data.classes))}
           onSaved={saved}
         />
       )}

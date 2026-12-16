@@ -2,7 +2,7 @@ import { buildWeeks } from "./calendar";
 import { courseCode, courseName } from "./course";
 import type { Lang } from "./dates";
 import { byTime, courseSlot, defaultExamType, findOverlaps, groupExams, nextExam, overlapPartners, selectDocuments, visibleMissing, type OfficialEntry } from "./exams";
-import { coversMissing, ownToEntry, type CourseChoice, type OwnExam } from "./own";
+import { ownToEntry, splitCourses, stillMissing, type CourseChoice, type OwnExam } from "./own";
 import type { ExamsResponse, ExamType } from "./types";
 
 interface Input {
@@ -56,13 +56,16 @@ export function buildExamView({ data, chosen, own, ownLoading, type, today, time
   const days = [...new Set(current.map((entry) => entry.date))];
   const earlierDays = days.filter((iso) => iso < today);
   const documents = data.documents.filter((document) => document.exam_type === type);
-  const unscheduled = ownLoading ? [] : visibleMissing(data.missing, selected).filter((item) => !coversMissing(own, item, data.term));
+  const unscheduled = ownLoading
+    ? []
+    : visibleMissing(data.missing, selected).flatMap((item) => stillMissing(own, item, data.term) ?? []);
   const choices: CourseChoice[] = unscheduled.map((item) => ({
     courseId: item.course_id,
     suffix: item.course_suffix,
     code: courseCode(item.course_id, item.course_suffix),
     title: courseName({ nameEn: item.name_en, nameTh: item.name_th }, lang, item.course_id),
     examType: item.exam_type,
+    ...(item.part ? { part: item.part } : {}),
   }));
 
   return {
@@ -81,5 +84,6 @@ export function buildExamView({ data, chosen, own, ownLoading, type, today, time
     documents,
     missing: unscheduled.filter((item) => item.exam_type === type),
     choices,
+    splitCodes: splitCourses(data.classes),
   };
 }

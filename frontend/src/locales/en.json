@@ -121,7 +121,11 @@
   "missing": {
     "title": "No exam date yet",
     "notFound": "Not listed yet",
-    "add": "Add date and time"
+    "add": "Add date and time",
+    "partLeft": {
+      "lect": "No lecture exam date yet",
+      "lab": "No lab exam date yet"
+    }
   },
   "footer": {
     "source": "Not official. Dates come from the exam PDFs and can be wrong or out of date.",
@@ -204,6 +208,11 @@
     "timeTitle": "Exam time",
     "restored": "Your unsaved exam was brought back.",
     "startOver": "Start over",
+    "split": {
+      "ask": "Lecture and lab tested separately?",
+      "label": "This exam is the",
+      "cancel": "Not separate"
+    },
     "alsoOn": "Already on {{date}}: {{list}}.",
     "andMore": "and {{count}} more",
     "clash": "This overlaps {{list}}.",
@@ -265,7 +274,7 @@
     },
     "privacy": {
       "title": "Privacy",
-      "body": "Your Nontri password is only used to log in to MyKU and read your courses. It is never stored or logged. The only thing kept about you is the exams you add or edit, saved under an anonymous code that doesn't show your student ID. Your schedule stays in this tab until you close it or log out. No cookies, no trackers."
+      "body": "Your Nontri password is only used to log in to MyKU and read your courses. It is never stored or logged. The only thing kept about you is the exams you add or edit, with the course code and section each one belongs to, saved under an anonymous code that doesn't show your student ID. Your schedule stays in this tab until you close it or log out. No cookies, no trackers."
     },
     "availability": {
       "title": "Availability",

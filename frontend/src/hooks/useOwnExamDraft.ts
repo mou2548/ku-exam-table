@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { addMinutes } from "@/lib/pickers";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/ownDraft";
 import {
+  isExamPart,
   MANUAL_COURSE,
   matchChoice,
   switchExamType,
   validateDraft,
   type CourseChoice,
+  type ExamPart,
   type OwnErrors,
   type OwnExam,
   type OwnExamDraft,
@@ -26,6 +28,10 @@ interface Options {
 
 const FIELD_ORDER: OwnField[] = ["title", "date", "start", "end"];
 
+function withoutBadPart(draft: OwnExamDraft): OwnExamDraft {
+  return draft.part === undefined || isExamPart(draft.part) ? draft : { ...draft, part: undefined };
+}
+
 export function useOwnExamDraft({ owner, initial, choices, preselectCode, presetDate, defaultType, onDirty }: Options) {
   const [options] = useState(choices);
   const [restored] = useState(() => (initial || preselectCode || presetDate ? null : loadDraft(owner)));
@@ -37,6 +43,7 @@ export function useOwnExamDraft({ owner, initial, choices, preselectCode, preset
     const stillThere = options.some((choice) => choice.code === restored.courseKey && choice.examType === restored.draft.examType);
     return stillThere ? restored.courseKey : MANUAL_COURSE;
   });
+  const startPart = initial ? initial.part : first?.part;
   const blank = (): OwnExamDraft => ({
     examType: initial?.examType ?? defaultType,
     title: initial?.title ?? first?.title ?? "",
@@ -46,8 +53,9 @@ export function useOwnExamDraft({ owner, initial, choices, preselectCode, preset
     end: initial?.end ?? "",
     room: initial?.room ?? "",
     note: initial?.note ?? "",
+    ...(startPart ? { part: startPart } : {}),
   });
-  const [draft, setDraft] = useState<OwnExamDraft>(() => restored?.draft ?? blank());
+  const [draft, setDraft] = useState<OwnExamDraft>(() => (restored ? withoutBadPart(restored.draft) : blank()));
   const [errors, setErrors] = useState<OwnErrors>({});
   const endTouched = useRef(Boolean(initial?.end) || Boolean(restored?.endTouched));
   const untouched = useRef(JSON.stringify(blank()));
@@ -73,14 +81,18 @@ export function useOwnExamDraft({ owner, initial, choices, preselectCode, preset
   function pickCourse(key: string) {
     setCourseKey(key);
     const next = typeOptions.find((choice) => choice.code === key);
-    setDraft((current) => ({ ...current, title: next?.title ?? "", code: next?.code ?? "" }));
+    setDraft((current) => ({ ...current, title: next?.title ?? "", code: next?.code ?? "", part: next?.part }));
   }
 
   function pickType(examType: ExamType) {
     if (examType === draft.examType) return;
     const next = switchExamType(options, draft, chosen, examType);
     setCourseKey(next.courseKey);
-    setDraft((current) => ({ ...current, examType, title: next.title, code: next.code }));
+    setDraft((current) => ({ ...current, examType, title: next.title, code: next.code, part: undefined }));
+  }
+
+  function setPart(part: ExamPart | undefined) {
+    setDraft((current) => ({ ...current, part }));
   }
 
   function setStart(start: string) {
@@ -109,17 +121,19 @@ export function useOwnExamDraft({ owner, initial, choices, preselectCode, preset
 
   function toSave(): OwnExamDraft {
     const link = linked ?? matched;
+    const { part, ...rest } = draft;
     return {
-      ...draft,
+      ...rest,
       title: draft.title.trim(),
       code: draft.code.trim(),
       room: draft.room.trim(),
       note: draft.note.trim(),
       ...(link ? { courseId: link.courseId, suffix: link.suffix } : {}),
+      ...(link && part ? { part } : {}),
     };
   }
 
   const discard = () => clearDraft(owner);
 
-  return { restored: restored !== null, draft, courseKey, errors, typeOptions, linked, matched, set, setStart, setEnd, applySlot, pickCourse, pickType, validate, toSave, discard };
+  return { restored: restored !== null, draft, courseKey, errors, typeOptions, linked, matched, set, setStart, setEnd, applySlot, pickCourse, pickType, setPart, validate, toSave, discard };
 }

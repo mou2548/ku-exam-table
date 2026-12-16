@@ -34,6 +34,7 @@ export interface OwnEntry extends EntryBase {
   kind: "own";
   ownId: string;
   original?: OfficialEntry;
+  part?: "lect" | "lab";
 }
 
 export type ExamEntry = OfficialEntry | OwnEntry;

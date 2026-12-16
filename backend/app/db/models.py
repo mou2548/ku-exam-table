@@ -9,6 +9,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -67,6 +68,7 @@ class OwnExam(Base):
     __tablename__ = "own_exams"
     __table_args__ = (
         CheckConstraint("exam_type IN ('midterm', 'final')", name="own_exam_type_known"),
+        CheckConstraint("part IN ('lect', 'lab')", name="own_exam_part_known"),
         Index("ix_own_exams_owner_term", "owner", "term"),
     )
 
@@ -83,6 +85,8 @@ class OwnExam(Base):
     note: Mapped[str] = mapped_column(String(200))
     course_id: Mapped[str | None] = mapped_column(String(8))
     course_suffix: Mapped[str | None] = mapped_column(String(4))
+    sections: Mapped[list[str]] = mapped_column(JSON, default=list, server_default=text("'[]'"))
+    part: Mapped[str | None] = mapped_column(String(4))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

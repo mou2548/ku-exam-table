@@ -64,12 +64,30 @@ describe("own exams over the network", () => {
       note: "Bring ID",
       course_id: "01005101",
       course_suffix: "67",
+      sections: [],
+      part: null,
     });
   });
 
-  it("sends null for the course of an exam typed by hand", async () => {
-    await saveOwnExam(TOKEN, exam());
-    expect(server.calls[0].body).toMatchObject({ course_id: null, course_suffix: null });
+  it("sends and reads back whether a linked exam is the lecture or the lab exam, never for one typed by hand", async () => {
+    const lab = exam({ courseId: "01401114", suffix: null, part: "lab" });
+    await saveOwnExam(TOKEN, lab);
+    expect(server.calls[0].body).toMatchObject({ part: "lab" });
+    expect(await fetchOwnExams(TOKEN)).toEqual([lab]);
+    await saveOwnExam(TOKEN, exam({ id: "b2", part: "lect" }));
+    expect(server.calls[2].body).toMatchObject({ course_id: null, part: null });
+  });
+
+  it("sends null for the course of an exam typed by hand, and no sections", async () => {
+    await saveOwnExam(TOKEN, exam({ sections: ["1"] }));
+    expect(server.calls[0].body).toMatchObject({ course_id: null, course_suffix: null, sections: [] });
+  });
+
+  it("sends and reads back the sections of a linked exam", async () => {
+    const linked = exam({ courseId: "01005101", suffix: "67", sections: ["1", "11"] });
+    await saveOwnExam(TOKEN, linked);
+    expect(server.calls[0].body).toMatchObject({ sections: ["1", "11"] });
+    expect(await fetchOwnExams(TOKEN)).toEqual([linked]);
   });
 
   it("gives back what the server stored", async () => {

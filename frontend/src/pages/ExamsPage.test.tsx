@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { document as doc, exam, missing, response } from "@/test/factories";
+import { classItem, document as doc, exam, missing, response } from "@/test/factories";
 import type { OwnExam } from "@/lib/own";
 import { saveSession } from "@/lib/session";
 import { installFakeOwnServer, TOKEN, type FakeOwnServer } from "@/test/fakeOwnServer";
@@ -218,6 +218,76 @@ describe("ExamsPage", () => {
       await waitFor(() => expect(server.list()).toHaveLength(1));
       expect(server.list()[0]).toMatchObject({ courseId: "01005101", suffix: "67", examType: "final" });
       expect(server.raw()[0]).toMatchObject({ course_id: "01005101", course_suffix: "67" });
+    });
+
+    it("saves the student's sections of the course with an added exam", async () => {
+      const user = userEvent.setup();
+      const classes = [
+        classItem({ course_id: "01005101", course_suffix: "67", section_code: "12", section_type: "Laboratory" }),
+        classItem({ course_id: "01005101", course_suffix: "67", section_code: "2" }),
+        classItem({ section_code: "9" }),
+      ];
+      await show({ ...thaiMissing(), classes });
+      await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
+      await pickDate(user, "2027-03-20");
+      await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(server.list()).toHaveLength(1));
+      expect(server.raw()[0]).toMatchObject({ course_id: "01005101", sections: ["2", "12"] });
+    });
+
+    it("adds the lecture and the lab exam of one course separately, keeping the course listed until both are in", async () => {
+      const user = userEvent.setup();
+      const botany = { course_id: "01401114", course_suffix: null, name_en: "Botany" };
+      const classes = [
+        classItem({ ...botany, section_code: "1", section_type: "Lecture" }),
+        classItem({ ...botany, section_code: "11", section_type: "Laboratory" }),
+      ];
+      await show({ ...response({ missing: [missing(botany)] }), classes });
+
+      await user.click(screen.getByRole("button", { name: /Add date and time: 01401114/ }));
+      await user.click(screen.getByRole("button", { name: "Lecture and lab tested separately?" }));
+      await user.click(screen.getByRole("button", { name: "Lecture" }));
+      await pickDate(user, "2027-03-20");
+      await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(server.list()).toHaveLength(1));
+      expect(server.raw()[0]).toMatchObject({ course_id: "01401114", part: "lect", sections: ["1", "11"] });
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(screen.getByText("No lab exam date yet")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /Add date and time: 01401114/ }));
+      expect(screen.getByRole("button", { name: "Laboratory" })).toHaveAttribute("aria-pressed", "true");
+      await pickDate(user, "2027-03-22");
+      await user.click(screen.getByRole("button", { name: "12:00–14:00" }));
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(server.list()).toHaveLength(2));
+      expect(server.raw()[1]).toMatchObject({ part: "lab" });
+      expect(document.getElementById("missing")).toBeNull();
+    });
+
+    it("saves one exam for a lecture and lab course when the student never says they are separate", async () => {
+      const user = userEvent.setup();
+      const botany = { course_id: "01401114", course_suffix: null, name_en: "Botany" };
+      const classes = [
+        classItem({ ...botany, section_code: "1", section_type: "Lecture" }),
+        classItem({ ...botany, section_code: "11", section_type: "Laboratory" }),
+      ];
+      await show({ ...response({ missing: [missing(botany)] }), classes });
+      await user.click(screen.getByRole("button", { name: /Add date and time: 01401114/ }));
+      await pickDate(user, "2027-03-20");
+      await user.click(screen.getByRole("button", { name: "09:00–11:00" }));
+      await user.click(screen.getByRole("button", { name: "Add exam" }));
+      await waitFor(() => expect(server.list()).toHaveLength(1));
+      expect(server.raw()[0]).toMatchObject({ part: null });
+      expect(document.getElementById("missing")).toBeNull();
+    });
+
+    it("does not ask about lecture and lab for a course with only one kind of section", async () => {
+      const user = userEvent.setup();
+      await show(thaiMissing());
+      await user.click(screen.getByRole("button", { name: /Add date and time: 01005101-67/ }));
+      expect(screen.queryByRole("button", { name: "Lecture and lab tested separately?" })).not.toBeInTheDocument();
     });
 
     it("opens the form with the date filled in when an empty upcoming day is picked on the calendar", async () => {

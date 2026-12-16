@@ -16,6 +16,8 @@ export interface OwnJson {
   note: string;
   course_id: string | null;
   course_suffix: string | null;
+  sections?: string[];
+  part?: "lect" | "lab" | null;
 }
 
 export interface OwnCall {
@@ -47,6 +49,8 @@ function toJson(exam: OwnExam): OwnJson {
     note: exam.note,
     course_id: exam.courseId ?? null,
     course_suffix: exam.courseId ? (exam.suffix ?? null) : null,
+    sections: exam.courseId ? (exam.sections ?? []) : [],
+    part: exam.courseId ? (exam.part ?? null) : null,
   };
 }
 
@@ -63,6 +67,8 @@ function fromJson(json: OwnJson): OwnExam {
     room: json.room,
     note: json.note,
     ...(json.course_id ? { courseId: json.course_id, suffix: json.course_suffix } : {}),
+    ...(json.course_id && json.sections?.length ? { sections: json.sections } : {}),
+    ...(json.course_id && json.part ? { part: json.part } : {}),
   };
 }
 

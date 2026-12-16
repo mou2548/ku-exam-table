@@ -55,6 +55,8 @@ def exam(**changes):
         "note": "bring a calculator",
         "course_id": None,
         "course_suffix": None,
+        "sections": [],
+        "part": None,
     }
     return {**values, **changes}
 
@@ -121,7 +123,26 @@ def test_optional_text_fields_default_to_empty(client):
     body.update(start_time="09:00", end_time="10:00")
     stored = put(client, "exam-0001", body).json()
     assert (stored["code"], stored["room"], stored["note"]) == ("", "", "")
-    assert (stored["course_id"], stored["course_suffix"]) == (None, None)
+    assert (stored["course_id"], stored["course_suffix"], stored["sections"]) == (None, None, [])
+    assert stored["part"] is None
+
+
+def test_a_linked_exam_keeps_whether_it_is_the_lecture_or_the_lab_exam(client):
+    for part in ("lect", "lab", None):
+        body = exam(course_id="01401114", sections=["1", "11"], part=part)
+        assert put(client, "exam-0001", body).json()["part"] == part
+        assert client.get("/api/own", headers=bearer()).json()["exams"][0]["part"] == part
+
+
+def test_the_sections_of_a_linked_course_are_kept_in_order_without_repeats(client):
+    body = exam(course_id="01422111", course_suffix="68", sections=["11", "1", "11"])
+    assert put(client, "exam-0001", body).json()["sections"] == ["1", "11"]
+    assert client.get("/api/own", headers=bearer()).json()["exams"][0]["sections"] == ["1", "11"]
+
+
+def test_changing_the_course_can_clear_the_sections(client):
+    put(client, "exam-0001", exam(course_id="01422111", sections=["2"]))
+    assert put(client, "exam-0001", exam()).json()["sections"] == []
 
 
 def test_the_list_is_ordered_by_date_then_start_then_id(client):
@@ -168,6 +189,17 @@ def test_the_id_in_the_path_wins_over_one_in_the_body(client):
         {"course_suffix": "68"},
         {"course_id": "01422111", "course_suffix": ""},
         {"course_id": "01422111", "course_suffix": "12345"},
+        {"sections": ["1"]},
+        {"course_id": "01422111", "sections": ["A1"]},
+        {"course_id": "01422111", "sections": [""]},
+        {"course_id": "01422111", "sections": ["12345"]},
+        {"course_id": "01422111", "sections": [1]},
+        {"course_id": "01422111", "sections": "1"},
+        {"course_id": "01422111", "sections": ["1", "2", "3", "4", "5"]},
+        {"part": "lect"},
+        {"course_id": "01422111", "part": "lecture"},
+        {"course_id": "01422111", "part": "LAB"},
+        {"course_id": "01422111", "part": ""},
     ],
 )
 def test_invalid_bodies_are_422(client, changes):

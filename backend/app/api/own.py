@@ -27,6 +27,8 @@ MAX_OWN_EXAMS = 200
 TIME_PATTERN = re.compile(r"\d{2}:\d{2}(:\d{2})?")
 TERM_PATTERN = r"^\d{4}/\d$"
 ID_PATTERN = r"^[A-Za-z0-9-]{8,64}$"
+SECTION_PATTERN = r"^\d{1,4}$"
+MAX_SECTIONS = 4
 
 
 class OwnExamBody(BaseModel):
@@ -41,6 +43,10 @@ class OwnExamBody(BaseModel):
     note: str = Field(default="", max_length=200)
     course_id: str | None = Field(default=None, pattern=r"^\d{8}$")
     course_suffix: str | None = Field(default=None, min_length=1, max_length=4)
+    sections: list[Annotated[str, Field(pattern=SECTION_PATTERN)]] = Field(
+        default_factory=list, max_length=MAX_SECTIONS
+    )
+    part: str | None = Field(default=None, pattern=r"^(lect|lab)$")
 
     @field_validator("title")
     @classmethod
@@ -75,6 +81,11 @@ class OwnExamBody(BaseModel):
             raise ValueError("an exam must end after it starts")
         if self.course_suffix is not None and self.course_id is None:
             raise ValueError("a suffix needs a course id")
+        if self.sections and self.course_id is None:
+            raise ValueError("sections need a course id")
+        if self.part is not None and self.course_id is None:
+            raise ValueError("a part needs a course id")
+        self.sections = sorted(set(self.sections), key=int)
         return self
 
 
