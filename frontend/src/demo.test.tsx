@@ -37,6 +37,33 @@ describe("landing page", () => {
   });
 });
 
+describe("while login is closed", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_LOGIN_OPEN", "");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("says the site no longer works instead of showing the login, and points to the registrar and the sample", () => {
+    renderApp();
+    expect(screen.getByRole("heading", { level: 1, name: "Sorry, this site doesn't work any more" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Log in" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Nontri username")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See the registrar's timetable/ })).toHaveAttribute("href", "https://registrar.ku.ac.th/exam");
+    expect(screen.getByRole("link", { name: /See what this site used to look like/ })).toHaveAttribute("href", "/demo");
+  });
+
+  it("drops the log in links from the sample", async () => {
+    window.history.pushState({}, "", "/demo");
+    renderApp();
+    expect(await screen.findByText("Sample data, not a real timetable")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Log in to see yours" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
+  });
+});
+
 describe("/demo", () => {
   beforeEach(() => {
     window.history.pushState({}, "", "/demo");

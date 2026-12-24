@@ -10,9 +10,11 @@ import { ApiError, fetchExams, type ApiErrorKind } from "@/lib/api";
 import { clockNow, todayISO } from "@/lib/dates";
 import { DEMO_TODAY, isDemo, isDemoPage, loadSample } from "@/lib/demo";
 import { demoAutoLogin, devTab, devToday } from "@/lib/devFlags";
+import { loginOpen } from "@/lib/loginOpen";
 import { clearDraft } from "@/lib/ownDraft";
 import { clearEnded, clearSession, hasEnded, loadSession, markEnded, remainingMs, saveSession, type Session } from "@/lib/session";
 import { ClassesPage } from "@/pages/ClassesPage";
+import { ClosedPage } from "@/pages/ClosedPage";
 import { ExamsPage } from "@/pages/ExamsPage";
 import { LoginPage } from "@/pages/LoginPage";
 
@@ -136,7 +138,7 @@ export default function App() {
         <p className="flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 border-b border-line bg-surface-2 px-4 text-center text-sm text-ink">
           <Info className="size-4 shrink-0 text-muted" aria-hidden />
           <span>{t("demo.banner")}</span>
-          {demoPage && (
+          {demoPage && loginOpen() && (
             <>
               <span aria-hidden className="hidden sm:inline">
                 ·
@@ -151,7 +153,7 @@ export default function App() {
       <TopBar
         onHome={home}
         onLogout={session && !demoPage ? logout : undefined}
-        loginHref={demoPage ? "/" : undefined}
+        loginHref={demoPage && loginOpen() ? "/" : undefined}
         tab={session ? tab : undefined}
         onTab={changeTab}
       />
@@ -179,6 +181,8 @@ export default function App() {
             </Card>
           )}
         </main>
+      ) : !loginOpen() ? (
+        <ClosedPage />
       ) : (
         <LoginPage
           pending={login.isPending}

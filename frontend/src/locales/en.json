@@ -12,6 +12,12 @@
     "sampleAsk": "Not ready to log in?",
     "sampleGo": "Try the sample first"
   },
+  "closed": {
+    "title": "Sorry, this site doesn't work any more",
+    "body": "MyKU now signs you in through KU ALL-Login with two-step verification, so this site can't get your courses from MyKU any more. Check your exams on the registrar's site instead.",
+    "official": "See the registrar's timetable",
+    "sample": "See what this site used to look like"
+  },
   "login": {
     "title": "Log in",
     "lead": "Use your Nontri account.",
